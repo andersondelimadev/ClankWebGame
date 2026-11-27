@@ -1,0 +1,44 @@
+[
+  {
+    "id": "GHSA-mwcw-c2x4-8c55",
+    "package": "nanoid",
+    "nodes": ["node_modules/nanoid"],
+    "reviewBy": "2027-02-28",
+    "reason": "nanoid 2 vem do Colyseus 0.16. A falha exige um tamanho não inteiro; o Colyseus gera ids sempre com o tamanho padrão, e ninguém de fora escolhe esse valor. Correção: migrar para o Colyseus 0.18."
+  },
+  {
+    "id": "GHSA-28wg-ghj8-5hjv",
+    "package": "nanoid",
+    "nodes": ["node_modules/nanoid"],
+    "reviewBy": "2027-02-28",
+    "reason": "Mesma origem. A falha exige tamanho negativo, que o Colyseus nunca passa."
+  },
+  {
+    "id": "GHSA-2v37-7h3g-55p8",
+    "package": "nanoid",
+    "nodes": ["node_modules/nanoid"],
+    "reviewBy": "2027-02-28",
+    "reason": "Mesma origem. A falha exige tamanho zero em um gerador personalizado, que o Colyseus não usa."
+  },
+  {
+    "id": "GHSA-xwg4-73v4-xw9w",
+    "package": "nanoid",
+    "nodes": ["node_modules/nanoid"],
+    "reviewBy": "2027-02-28",
+    "reason": "Mesma origem. Estouro numérico ligado ao tamanho pedido; o Colyseus usa o tamanho fixo (9)."
+  },
+  {
+    "id": "GHSA-3g3m-2fjr-6pw4",
+    "package": "glob",
+    "nodes": ["node_modules/glob"],
+    "reviewBy": "2027-02-28",
+    "reason": "Só desenvolvimento: dependência de um plugin do Storybook carregado apenas com reactDocgen 'react-docgen-typescript', e a configuração fixa 'react-docgen'. Correção depende do Storybook."
+  },
+  {
+    "id": "GHSA-g3hv-75wg-m249",
+    "package": "minimatch",
+    "nodes": ["node_modules/minimatch"],
+    "reviewBy": "2027-02-28",
+    "reason": "Mesmo caminho do glob: plugin do Storybook que não é carregado."
+  }
+]

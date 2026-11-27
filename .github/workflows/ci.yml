@@ -47,11 +47,10 @@ jobs:
         run: |
           npm run build:client
           npm run build-storybook --workspace client
-      # Só informa, por enquanto: há vulnerabilidades conhecidas a corrigir (ADR 0002).
-      # Depois da correção, remover `continue-on-error` para passar a barrar.
-      - name: Auditoria de dependências de produção (informativa)
-        continue-on-error: true
-        run: npm audit --omit=dev --audit-level=high
+      # Barra qualquer vulnerabilidade que não esteja justificada em
+      # scripts/audit-allowlist.json. Roda por último para não esconder falha de teste.
+      - name: Auditoria de dependências
+        run: npm run audit
 
   navegador:
     name: Partidas no navegador

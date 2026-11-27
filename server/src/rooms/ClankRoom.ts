@@ -2,7 +2,7 @@
  * Controlador da sala: recebe o que vem da rede e delega. As regras estão no motor; a sala
  * de espera em `lobby.ts`; a cópia do estado em `stateMirror.ts`; o bot em `bot.ts`.
  */
-import { Room, Client } from "colyseus";
+import { Room, Client } from "@colyseus/core";
 import { GameEngine } from "@clank/engine";
 import { runBotTurns } from "../bot.js";
 import { GAME_ACTIONS } from "../gameActions.js";
