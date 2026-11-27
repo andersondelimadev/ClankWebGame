@@ -180,8 +180,8 @@ Em aberto: horas por semana; região e capacidade A1 da conta Oracle.
 - [ ] Refatoração R0 a R4 (`docs/adr/0002-ordem-da-refatoracao.md`), antes das próximas fases
   - [x] R0: rede de segurança e linha de base (falta o pipeline)
   - [x] Correção: nocaute no próprio turno travava a partida
-  - [ ] R1, motor: pendências, mercado, pontuação, dragão, contagem, movimento, salas e
-    tesouros feitos; faltam cartas, turno e os demais eventos
+  - [ ] R1, motor: pendências, mercado, pontuação, dragão, contagem, movimento, salas,
+    tesouros e cartas feitos; faltam turno, preparação da partida e dois eventos
 - [ ] Servidor na Oracle
 
 Requisito transversal: **SOLID e GRASP** em todo código (`CLAUDE.md` e `docs/adr/0001`).

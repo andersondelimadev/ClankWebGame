@@ -1,5 +1,18 @@
 # Registro de uso de IA
 
+## 2026-11-27: R1, passo 6 (Aula 08)
+
+- **Pedido:** commitar a correção e seguir pelas cartas.
+- **Gerado pela IA:** commit da correção; teste de nocaute ao lutar; `effects.ts`,
+  `acquisition.ts`, `dungeonRow.ts`, testes de eventos, aula 08.
+- **Verificação:** teste novo falha sem a correção; 142 testes, checagem de tipos e retratos
+  inalterados; 4 partidas pelo container com 59 compras, 10 lutas e 21 cartas da Reserva.
+- **Problema no roteiro de teste:** a primeira execução parou ao encerrar um turno; causa
+  provável: o roteiro não jogava cartas compradas durante o turno.
+- **Erro da IA de 08/2026:** respondeu que o efeito das gemas ao adquirir estava correto. As
+  imagens das cartas mostram que o jogador tinha razão.
+- **Revisão humana:** pendente.
+
 ## 2026-11-27: correção do travamento por nocaute (Aula 07)
 
 - **Pedido:** commitar o passo 5 e corrigir o travamento.

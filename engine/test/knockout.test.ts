@@ -71,6 +71,18 @@ describe("nocaute no próprio turno", () => {
     game.playAllCards("p2"); // não está bloqueado
   });
 
+  it("por ataque do dragão ao vencer um monstro: a vez passa", () => {
+    const { game, a } = almostDead();
+    a.clank = 1;
+    a.resources.swords = 5;
+    game.state.dungeonRow.slots[0] = "kobold";
+    game.state.dungeonRow.drawPile.unshift("diamond"); // a reposição dispara o ataque
+    game.fightMonster("p1", 0);
+
+    expect(a.knockedOut).toBe(true);
+    expect(game.currentPlayer.id).toBe("p2");
+  });
+
   it("quem caiu primeiro anda na contagem regressiva quando a vez dele voltaria", () => {
     const { game } = dieInTunnel();
     expect(game.state.countdownTrack).toBe(1);

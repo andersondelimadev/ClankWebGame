@@ -61,17 +61,25 @@ const MARKET_ITEMS: Record<MarketItemId, MarketItem> = {
   crown,
 };
 
-/** Cobra e entrega o item. Devolve a linha do log; lança erro se a compra não puder acontecer. */
-export function buyFromMarket(itemId: MarketItemId, player: PlayerState, market: MarketState): string {
+/**
+ * Cobra e entrega o item. Devolve o que foi de fato comprado e a linha do log; lança erro
+ * se a compra não puder acontecer.
+ */
+export function buyFromMarket(
+  itemId: MarketItemId,
+  player: PlayerState,
+  market: MarketState,
+): { item: MarketItemId; log: string } {
   if (player.gold < MARKET_ITEM_COST) {
     throw new Error(`Gold insuficiente pra comprar no Mercado (precisa ${MARKET_ITEM_COST}, tem ${player.gold}).`);
   }
   // Um id desconhecido (o servidor repassa o que o cliente mandar) compra uma coroa:
   // comportamento herdado, mantido nesta refatoração (ver ADR 0001, item 9).
-  const item = Object.hasOwn(MARKET_ITEMS, itemId) ? MARKET_ITEMS[itemId] : MARKET_ITEMS.crown;
+  const bought: MarketItemId = Object.hasOwn(MARKET_ITEMS, itemId) ? itemId : "crown";
+  const item = MARKET_ITEMS[bought];
   const refusal = item.refusal(player, market);
   if (refusal) throw new Error(refusal);
 
   player.gold -= MARKET_ITEM_COST;
-  return `${player.name} ${item.deliver(player, market)}`;
+  return { item: bought, log: `${player.name} ${item.deliver(player, market)}` };
 }

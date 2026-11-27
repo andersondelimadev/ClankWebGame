@@ -106,3 +106,45 @@ describe("eventos de movimento e salas", () => {
   });
 });
 
+describe("eventos de cartas e Clank!", () => {
+  const clankEvents = (g: GameEngine) => g.state.events.filter((e) => e.type === "clankChanged");
+
+  it("jogar carta anuncia a carta e o Clank! que mudou", () => {
+    const g = game();
+    g.currentPlayer.hand = ["stumble"];
+    g.playCard("p1", "stumble");
+    expect(g.state.events).toEqual([
+      { type: "cardPlayed", playerId: "p1", cardId: "stumble" },
+      { type: "clankChanged", playerId: "p1", delta: 1 },
+    ]);
+  });
+
+  it("não há evento de Clank! quando nada muda (já em zero, ou anulado pelo crédito)", () => {
+    const g = game();
+    g.currentPlayer.hand = ["move-silently", "stumble"]; // -2 com 0 no saco; depois +1 anulado
+    g.playCard("p1", "move-silently");
+    g.playCard("p1", "stumble");
+    expect(clankEvents(g)).toEqual([]);
+  });
+
+  it("comprar da Reserva e vencer o Goblin geram eventos diferentes", () => {
+    const g = game();
+    g.currentPlayer.resources.skill = 9;
+    g.currentPlayer.resources.swords = 9;
+    g.acquireFromReserve("p1", "explore");
+    g.acquireFromReserve("p1", "goblin");
+    expect(g.state.events).toEqual([
+      { type: "cardAcquired", playerId: "p1", cardId: "explore", from: "reserve" },
+      { type: "monsterDefeated", playerId: "p1", cardId: "goblin", from: "reserve" },
+    ]);
+  });
+
+  it("compra recusada não cobra nada nem gera evento", () => {
+    const g = game();
+    g.currentPlayer.resources.skill = 1;
+    expect(() => g.acquireFromReserve("p1", "explore")).toThrow(/skill insuficiente/i);
+    expect(g.currentPlayer.resources.skill).toBe(1);
+    expect(g.state.events).toEqual([]);
+  });
+});
+

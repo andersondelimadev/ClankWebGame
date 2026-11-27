@@ -3,6 +3,8 @@
  * precisar interpretar o texto do log (ver docs/visual/PLANO-VISUAL.md). O motor não
  * conhece quem consome.
  */
+import type { MarketItemId } from "./types.js";
+
 export type DamageSource = "dragon" | "tunnel" | "countdown";
 
 export type Treasure =
@@ -10,7 +12,16 @@ export type Treasure =
   | { kind: "monkeyIdol"; name: string }
   | { kind: "secret"; name: string; major: boolean };
 
+/** De onde uma carta foi obtida. */
+export type CardSource = "dungeonRow" | "reserve";
+
 export type GameEvent =
+  | { type: "cardPlayed"; playerId: string; cardId: string }
+  | { type: "cardAcquired"; playerId: string; cardId: string; from: CardSource }
+  | { type: "monsterDefeated"; playerId: string; cardId: string; from: CardSource }
+  /** Só quando o Clank! de fato muda (ganho ou remoção); o do ataque está em `dragonAttacked`. */
+  | { type: "clankChanged"; playerId: string; delta: number }
+  | { type: "itemBought"; playerId: string; item: MarketItemId }
   | { type: "playerMoved"; playerId: string; from: string; to: string; by: "tunnel" | "teleport" }
   | { type: "roomEffect"; playerId: string; roomId: string; effect: "healingFountain" | "crystalCave" }
   | { type: "treasureObtained"; playerId: string; roomId: string; treasure: Treasure }

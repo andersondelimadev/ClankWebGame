@@ -1,5 +1,5 @@
+import { acquisitionOf, payForCard } from "./acquisition.js";
 import {
-  buildDungeonDeck,
   getCard,
   RESERVE_INFINITE,
   RESERVE_STARTING_COUNTS,
@@ -11,8 +11,10 @@ import { buyFromMarket } from "./market.js";
 import { payTunnel, requireAdjacentRoom } from "./movement.js";
 import { PENDING_RULES } from "./pending.js";
 import { drawCards, shuffle, type Rng } from "./deck.js";
+import { cardInSlot, countDangerCards, createDungeonRow, refillSlot, type DungeonRowState } from "./dungeonRow.js";
+import { applyCardEffects } from "./effects.js";
 import { createDragon, cubesPerAttack, drawCubes, returnBlackCubes } from "./dragon.js";
-import type { DamageSource, GameEvent } from "./events.js";
+import type { CardSource, DamageSource, GameEvent } from "./events.js";
 import { createPlayer, drawHand, HAND_SIZE } from "./player.js";
 import { ROOM_ENTRY_EFFECTS } from "./roomEntry.js";
 import { computeFinalScores, pickWinner } from "./scoring.js";
@@ -38,8 +40,6 @@ import {
   HEALTH_TRACK_SIZE,
 } from "./types.js";
 
-/** CONFIRMADO no manual oficial: "Shuffle the Dungeon Deck and deal six cards..." */
-export const DUNGEON_ROW_SIZE = 6;
 
 
 /**
@@ -70,38 +70,6 @@ function excludedArtifactRooms(playerCount: number, rng: Rng): Record<string, bo
  * de ter Clank! acumulado antes do primeiro ataque do dragão.
  */
 const STARTING_CLANK_BY_POSITION = [3, 2, 1, 0];
-
-/**
- * Monta a Dungeon Row inicial (6 cartas) — CONFIRMADO no manual oficial: "If any of
- * those cards have the Dragon Attack symbol..., replace them with other cards until
- * none of them show the symbol, then shuffle any replaced cards back into the Dungeon
- * Deck." Sem isso, a primeira reposição do turno 1 podia disparar um ataque do dragão
- * antes de qualquer jogador ter feito Clank! algum.
- */
-function dealInitialDungeonRow(shuffledDeck: string[], rng: Rng): { slots: (string | null)[]; drawPile: string[] } {
-  const remaining = [...shuffledDeck];
-  const slots: string[] = [];
-  const replaced: string[] = [];
-  while (slots.length < DUNGEON_ROW_SIZE && remaining.length > 0) {
-    const cardId = remaining.shift()!;
-    if (getCard(cardId).triggersDragonAttack) {
-      replaced.push(cardId);
-    } else {
-      slots.push(cardId);
-    }
-  }
-  const drawPile = replaced.length > 0 ? shuffle([...remaining, ...replaced], rng) : remaining;
-  const paddedSlots: (string | null)[] = [...slots];
-  while (paddedSlots.length < DUNGEON_ROW_SIZE) paddedSlots.push(null); // nunca deveria faltar carta, mas não trava se faltar
-  return { slots: paddedSlots, drawPile };
-}
-
-export interface DungeonRowState {
-  /** 5 posições visíveis; null enquanto o monte de compra estiver vazio. */
-  slots: (string | null)[];
-  drawPile: string[];
-  discardPile: string[];
-}
 
 export interface GameState extends CountdownState, TreasureState {
   players: PlayerState[];
@@ -140,13 +108,12 @@ export class GameEngine {
       p.clank = Math.max(0, STARTING_CLANK_BY_POSITION[i] ?? 0);
     });
 
-    const shuffledDeck = shuffle(buildDungeonDeck(), rng);
-    const { slots, drawPile: dungeonDeck } = dealInitialDungeonRow(shuffledDeck, rng);
+    const dungeonRow = createDungeonRow(rng);
 
     this.state = {
       players: players.map((p) => drawHand(p, rng)),
       currentPlayerIndex: 0,
-      dungeonRow: { slots, drawPile: dungeonDeck, discardPile: [] },
+      dungeonRow,
       reserve: { remaining: { ...RESERVE_STARTING_COUNTS } },
       dragon: createDragon(playerInfos.length),
       market: { masterKeysRemaining: 2, backpacksRemaining: 2, crownsAvailable: [...CROWN_VALUES] },
@@ -263,10 +230,7 @@ export class GameEngine {
     const discardedCard = getCard(discardCardId);
     player.hand.splice(handIndex, 1);
     player.discardPile.push(discardCardId);
-    const { drawn, drawPile, discardPile } = drawCards(player.drawPile, player.discardPile, pending.drawCount, this.rng);
-    player.hand.push(...drawn);
-    player.drawPile = drawPile;
-    player.discardPile = discardPile;
+    this.applyEffects(player, { drawCards: pending.drawCount });
     this.pushLog(`${player.name} descartou ${discardedCard.nomePt} (${pending.cardName}) e comprou ${pending.drawCount} carta(s).`);
     this.state.pending = null;
   }
@@ -305,64 +269,11 @@ export class GameEngine {
     this.checkGameEnd();
   }
 
-  /**
-   * CONFIRMADO no manual oficial: "For each negative Clank! you get, remove one of
-   * your Clank! from the Clank! Area. If you don't have enough Clank! there, you can
-   * instead avoid adding Clank! later in the turn if an effect would make you do so.
-   * Any leftover negative Clank! is lost when your turn ends." Ou seja, Clank!
-   * negativo que sobra (jogador já em 0) não é simplesmente descartado — vira um
-   * crédito (`pendingClankOffset`) que cancela Clank! positivo de cartas jogadas
-   * DEPOIS na mesma mão, e só é perdido no fim do turno (ver `endTurn`).
-   */
-  private applyClankDelta(player: PlayerState, delta: number) {
-    if (delta > 0 && player.pendingClankOffset > 0) {
-      const offset = Math.min(delta, player.pendingClankOffset);
-      delta -= offset;
-      player.pendingClankOffset -= offset;
-    }
-    if (delta > 0) {
-      player.clank += delta;
-    } else if (delta < 0) {
-      const removable = Math.min(player.clank, -delta);
-      player.clank -= removable;
-      player.pendingClankOffset += -delta - removable;
-    }
-  }
-
+  /** Aplica efeitos de carta ou token (ver `effects.ts`) e anuncia a mudança de Clank!. */
   private applyEffects(player: PlayerState, effects: CardEffects | undefined) {
     if (!effects) return;
-    if (effects.skill) player.resources.skill += effects.skill;
-    if (effects.swords) player.resources.swords += effects.swords;
-    if (effects.boots) player.resources.boots += effects.boots;
-    if (effects.gold) player.gold += effects.gold;
-    if (effects.clank) this.applyClankDelta(player, effects.clank);
-    if (effects.heal) player.damage = Math.max(0, player.damage - effects.heal);
-    if (effects.drawCards) {
-      const { drawn, drawPile, discardPile } = drawCards(
-        player.drawPile,
-        player.discardPile,
-        effects.drawCards,
-        this.rng,
-      );
-      player.hand.push(...drawn);
-      player.drawPile = drawPile;
-      player.discardPile = discardPile;
-    }
-  }
-
-  /**
-   * Algumas cartas só podem ser adquiridas/enfrentadas numa sala com determinada flag
-   * (ex: "Deep" = só nas Profundezas; Crystal Golem/Crystal Kobold = só na Caverna de
-   * Cristal). CONFIRMADO no manual oficial e em fotos das cartas físicas.
-   */
-  private checkRoomRequirement(player: PlayerState, card: CardDefinition) {
-    if (!card.requiresRoomFlag) return;
-    const room = BOARD.rooms[player.roomId];
-    if (!room?.[card.requiresRoomFlag]) {
-      throw new Error(
-        `${card.nomePt} só pode ser adquirida/enfrentada numa sala do tipo "${card.requiresRoomFlag}" (você está em ${room?.name ?? player.roomId}).`,
-      );
-    }
+    const { clankChange } = applyCardEffects(player, effects, this.rng);
+    if (clankChange !== 0) this.emit({ type: "clankChanged", playerId: player.id, delta: clankChange });
   }
 
   private emit(event: GameEvent) {
@@ -472,7 +383,9 @@ export class GameEngine {
     if (!room?.isMarket) {
       throw new Error(`Precisa estar numa sala de Mercado pra comprar (está em ${room?.name ?? player.roomId}).`);
     }
-    this.pushLog(buyFromMarket(item, player, this.state.market));
+    const bought = buyFromMarket(item, player, this.state.market);
+    this.pushLog(bought.log);
+    this.emit({ type: "itemBought", playerId, item: bought.item });
   }
 
   /** Pega o Artefato da sala atual (regras em `treasures.ts`). */
@@ -485,21 +398,12 @@ export class GameEngine {
   }
 
   /**
-   * PERIGO (Danger) — CONFIRMADO no manual oficial: cada carta com esse marcador
-   * presente na Dungeon Row soma +1 cubo extra em TODO ataque do dragão, enquanto
-   * ficar lá sem ser adquirida/vencida. Reserva não conta (regra é só "in the Dungeon Row").
-   */
-  private countDangerCards(): number {
-    return this.state.dungeonRow.slots.filter((id) => id && getCard(id).isDanger).length;
-  }
-
-  /**
    * Coordena um ataque: o dragão sorteia (ver `dragon.ts`) e aqui cada cubo vira
    * consequência. Cada cubo de jogador = 1 dano. Soma `extraCubes` (Contagem Regressiva)
    * e +1 por carta com PERIGO atualmente na Dungeon Row.
    */
   private triggerDragonAttack(extraCubes = 0) {
-    const drawCount = cubesPerAttack(this.state.dragon, extraCubes + this.countDangerCards());
+    const drawCount = cubesPerAttack(this.state.dragon, extraCubes + countDangerCards(this.state.dungeonRow));
     if (drawCount === 0) return;
 
     const cubes = drawCubes(this.state.dragon, this.state.players, drawCount, this.rng);
@@ -590,26 +494,26 @@ export class GameEngine {
     // CONFIRMADO pelo usuário via playtest: precisa dar pra acompanhar o que os outros
     // jogadores estão fazendo (carta jogada, recursos ganhos), não só o resultado final.
     this.pushLog(`${player.name} jogou ${card.nomePt}.`);
+    this.emit({ type: "cardPlayed", playerId, cardId });
     this.applyEffectsOrSetChoice(player, card, card.playEffects, card.playChoices);
     this.maybeGrantTeleport(player, card);
     this.applyPlayBonuses(player, card);
-    // CONFIRMADO no manual oficial: "Discard a card to draw two cards." A carta em si
-    // já saiu da mão — se sobrar pelo menos 1 carta, o jogador escolhe qual
-    // descartar (ver `resolveDiscardChoice`); se a mão já estiver vazia, o efeito
-    // simplesmente não acontece ("If you don't have a card in your hand to discard,
-    // you don't get to draw two cards").
-    if (card.discardToDrawCount) {
-      if (player.hand.length > 0) {
-        this.setPending({
-          type: "discard",
-          cardId: card.id,
-          cardName: card.nomePt,
-          drawCount: card.discardToDrawCount,
-        });
-      } else {
-        this.pushLog(`${player.name} não tinha carta pra descartar — efeito de ${card.nomePt} não aconteceu.`);
-      }
+    this.requireDiscardIfNeeded(player, card);
+  }
+
+  /**
+   * CONFIRMADO no manual oficial: "Discard a card to draw two cards." A carta jogada já
+   * saiu da mão — se sobrar pelo menos 1, o jogador escolhe qual descartar (ver
+   * `resolveDiscardChoice`); com a mão vazia o efeito não acontece ("If you don't have a
+   * card in your hand to discard, you don't get to draw two cards").
+   */
+  private requireDiscardIfNeeded(player: PlayerState, card: CardDefinition) {
+    if (!card.discardToDrawCount) return;
+    if (player.hand.length === 0) {
+      this.pushLog(`${player.name} não tinha carta pra descartar — efeito de ${card.nomePt} não aconteceu.`);
+      return;
     }
+    this.setPending({ type: "discard", cardId: card.id, cardName: card.nomePt, drawCount: card.discardToDrawCount });
   }
 
   /**
@@ -639,97 +543,57 @@ export class GameEngine {
     }
   }
 
-  /**
-   * Compra uma carta da Dungeon Row pagando Skill. Devices são regra especial: dão o
-   * efeito de "USE" na hora e vão pro descarte da MASMORRA (não entram no baralho do
-   * jogador, regra oficial: "do not become part of your deck"); as demais vão pro
-   * descarte do jogador normalmente.
-   */
+  /** Compra uma carta da Dungeon Row pagando Skill. */
   acquireCard(playerId: string, slotIndex: number) {
     const player = this.requireCurrentPlayer(playerId);
-    const cardId = this.state.dungeonRow.slots[slotIndex];
-    if (!cardId) throw new Error(`Posição ${slotIndex} da Dungeon Row está vazia.`);
-
-    const card = getCard(cardId);
+    const card = cardInSlot(this.state.dungeonRow, slotIndex);
     if (card.kind === "monster") throw new Error(`${card.nomePt} é um monstro — use fightMonster.`);
-    this.checkRoomRequirement(player, card);
-    const cost = card.skillCost ?? 0;
-    if (player.resources.skill < cost) {
-      throw new Error(`Skill insuficiente pra comprar ${card.nomePt} (precisa ${cost}, tem ${player.resources.skill}).`);
-    }
-
-    player.resources.skill -= cost;
-    if (card.kind === "device") {
-      this.state.dungeonRow.discardPile.push(cardId);
-    } else {
-      player.discardPile.push(cardId);
-    }
-    this.pushLog(`${player.name} comprou ${card.nomePt} da Dungeon Row.`);
-    this.applyEffectsOrSetChoice(player, card, card.acquireEffects, card.acquireChoices);
-    this.maybeGrantTeleport(player, card);
-    this.refillDungeonSlot(slotIndex);
-    this.passTurnIfKnockedOut(player);
+    this.takeFromRow(player, card, slotIndex);
   }
 
-  /** Luta um monstro na Dungeon Row pagando Swords — vai pro descarte da masmorra, não pro baralho do jogador. */
+  /** Luta um monstro da Dungeon Row pagando Swords. */
   fightMonster(playerId: string, slotIndex: number) {
     const player = this.requireCurrentPlayer(playerId);
-    const cardId = this.state.dungeonRow.slots[slotIndex];
-    if (!cardId) throw new Error(`Posição ${slotIndex} da Dungeon Row está vazia.`);
-
-    const card = getCard(cardId);
+    const card = cardInSlot(this.state.dungeonRow, slotIndex);
     if (card.kind !== "monster") throw new Error(`${card.nomePt} não é um monstro — use acquireCard.`);
-    this.checkRoomRequirement(player, card);
-    const cost = card.swordCost ?? 0;
-    if (player.resources.swords < cost) {
-      throw new Error(`Swords insuficientes pra vencer ${card.nomePt} (precisa ${cost}, tem ${player.resources.swords}).`);
-    }
+    this.takeFromRow(player, card, slotIndex);
+  }
 
-    player.resources.swords -= cost;
-    this.state.dungeonRow.discardPile.push(cardId);
-    this.pushLog(`${player.name} derrotou ${card.nomePt} na Dungeon Row.`);
-    this.applyEffectsOrSetChoice(player, card, card.acquireEffects, card.acquireChoices);
+  /** Paga, guarda a carta no lugar certo, aplica o que ela dá e repõe a posição. */
+  private takeFromRow(player: PlayerState, card: CardDefinition, slotIndex: number) {
+    payForCard(player, card);
+    const pile = acquisitionOf(card).joinsDeck ? player.discardPile : this.state.dungeonRow.discardPile;
+    pile.push(card.id);
+    this.gainCard(player, card, "dungeonRow");
     this.refillDungeonSlot(slotIndex);
     this.passTurnIfKnockedOut(player);
   }
 
   /**
-   * Adquire uma carta da Reserva (pilha fixa ao lado da Dungeon Row, não embaralhada).
-   * Monstros (ex: Goblin) pagam Swords e NUNCA esgotam a pilha — podem ser lutados
-   * várias vezes por turno. As demais pagam Skill e consomem uma cópia da pilha; ao
-   * zerar, aquela carta some da Reserva pro resto do jogo.
+   * Obtém uma carta da Reserva (pilhas fixas ao lado da Dungeon Row). Monstros (ex:
+   * Goblin) pagam Swords e podem ser lutados várias vezes por turno; as demais pagam
+   * Skill, vão para o descarte do jogador e consomem uma cópia da pilha.
    */
   acquireFromReserve(playerId: string, cardId: string) {
     const player = this.requireCurrentPlayer(playerId);
     const card = getCard(cardId);
     const remaining = this.state.reserve.remaining[cardId] ?? 0;
     if (remaining <= 0) throw new Error(`${card.nomePt} esgotou na Reserva.`);
-    this.checkRoomRequirement(player, card);
 
-    if (card.kind === "monster") {
-      const cost = card.swordCost ?? 0;
-      if (player.resources.swords < cost) {
-        throw new Error(`Swords insuficientes pra vencer ${card.nomePt} (precisa ${cost}, tem ${player.resources.swords}).`);
-      }
-      player.resources.swords -= cost;
-      this.pushLog(`${player.name} derrotou ${card.nomePt} na Reserva.`);
-      this.applyEffectsOrSetChoice(player, card, card.acquireEffects, card.acquireChoices);
-      if (!RESERVE_INFINITE.has(cardId)) {
-        this.state.reserve.remaining[cardId] = remaining - 1;
-      }
-      return;
-    }
+    payForCard(player, card);
+    if (acquisitionOf(card).joinsDeck) player.discardPile.push(cardId);
+    this.gainCard(player, card, "reserve");
+    if (!RESERVE_INFINITE.has(cardId)) this.state.reserve.remaining[cardId] = remaining - 1;
+  }
 
-    const cost = card.skillCost ?? 0;
-    if (player.resources.skill < cost) {
-      throw new Error(`Skill insuficiente pra comprar ${card.nomePt} (precisa ${cost}, tem ${player.resources.skill}).`);
-    }
-    player.resources.skill -= cost;
-    player.discardPile.push(cardId);
-    this.pushLog(`${player.name} comprou ${card.nomePt} da Reserva.`);
+  /** O que acontece quando uma carta é comprada ou um monstro é vencido. */
+  private gainCard(player: PlayerState, card: CardDefinition, from: CardSource) {
+    const how = acquisitionOf(card);
+    const origin = from === "reserve" ? "Reserva" : "Dungeon Row";
+    this.pushLog(`${player.name} ${how.verb} ${card.nomePt} ${how.preposition} ${origin}.`);
+    this.emit({ type: how.eventType, playerId: player.id, cardId: card.id, from });
     this.applyEffectsOrSetChoice(player, card, card.acquireEffects, card.acquireChoices);
-    this.maybeGrantTeleport(player, card);
-    this.state.reserve.remaining[cardId] = remaining - 1;
+    if (how.mayTeleport) this.maybeGrantTeleport(player, card);
   }
 
   /**
@@ -757,20 +621,10 @@ export class GameEngine {
   }
 
   private refillDungeonSlot(slotIndex: number) {
-    const row = this.state.dungeonRow;
-    if (row.drawPile.length === 0 && row.discardPile.length > 0) {
-      row.drawPile = shuffle(row.discardPile, this.rng);
-      row.discardPile = [];
-    }
-    const newCardId = row.drawPile.shift() ?? null;
-    row.slots[slotIndex] = newCardId;
-    if (newCardId) {
-      const card = getCard(newCardId);
-      this.applyArriveEffects(card);
-      if (card.triggersDragonAttack) {
-        this.triggerDragonAttack();
-      }
-    }
+    const card = refillSlot(this.state.dungeonRow, slotIndex, this.rng);
+    if (!card) return;
+    this.applyArriveEffects(card);
+    if (card.triggersDragonAttack) this.triggerDragonAttack();
   }
 
   /**
