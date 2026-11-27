@@ -1,5 +1,20 @@
 # Registro de uso de IA
 
+## 2026-11-27: R2, servidor (Aula 11)
+
+- **Pedido:** commitar o fechamento da R1 e começar a R2.
+- **Gerado pela IA:** commits; `lobby.ts`, `gameActions.ts`, `stateMirror.ts`, `bot.ts`,
+  `roomCodes.ts`, `roomLog.ts`, `schema.ts`; `pendingJson` e mensagem `events` (servidor e
+  navegador); 23 testes novos; `tsconfig.test.json`; aula 11.
+- **Verificação:** retrato do bot idêntico após reorganizar, e falhou diante de um defeito
+  introduzido de propósito; testes novos de protocolo falharam antes da implementação; 184
+  testes; tipos e build; escolha, descarte e teleporte conferidos no navegador com um servidor
+  temporário que forçava as cartas; 6 partidas pelo container sem parada nem erro.
+- **Erros encontrados:** um teste do bot montava uma sala cujo artefato estava fora da partida;
+  um teste importava um tipo inexistente (o Vitest não confere tipos).
+- **Achado, não corrigido:** o bot oscila perto da Entrada (ADR 0001, item 17).
+- **Revisão humana:** pendente.
+
 ## 2026-11-27: fim da R1 e trilha de dados (Aula 10)
 
 - **Pedido:** commitar a correção das gemas, fechar a R1 e incluir qualificações de dados de uma

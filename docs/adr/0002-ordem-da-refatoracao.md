@@ -1,7 +1,7 @@
 # ADR 0002: refatorar antes das próximas fases
 
 - **Data:** 27/11/2026
-- **Status:** aceito. R1 concluída em 27/11/2026, com uma ressalva (ADR 0001, item 16)
+- **Status:** aceito. R1 concluída em 27/11/2026, com uma ressalva (ADR 0001, item 16); R2 concluída em 27/11/2026
 
 ## Contexto
 

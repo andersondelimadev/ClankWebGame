@@ -54,7 +54,7 @@ Já emitidos pelo motor (nomes em inglês no código, `engine/src/events.ts`):
 `dragonAttacked` (inclui os cubos sorteados), `playerDamaged`, `playerKnockedOut`,
 `countdownAdvanced`, `playerMoved`, `roomEffect`, `treasureObtained`, `playerEscaped`,
 `cardPlayed`, `cardAcquired`, `monsterDefeated`, `clankChanged`, `itemBought`, `turnChanged`
-e `gameEnded`. Com isso os 16 momentos têm evento; o servidor passa a transmiti-los na R2.
+e `gameEnded`. Com isso os 16 momentos têm evento; o servidor os transmite desde a R2 (mensagem `events`).
 
 ## Arte gerada por IA
 

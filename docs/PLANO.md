@@ -188,7 +188,8 @@ Em aberto: horas por semana; região e capacidade A1 da conta Oracle.
   - [x] Correção: nocaute no próprio turno travava a partida
   - [x] Correção: gemas compravam carta ao serem adquiridas
   - [x] R1: motor refatorado e eventos tipados (aula 10)
-  - [ ] R2: servidor
+  - [x] R2: servidor refatorado, protocolo com eventos (aula 11)
+  - [ ] R3: testes de ponta a ponta da interface
 - [ ] Servidor na Oracle
 
 Requisito transversal: **SOLID e GRASP** em todo código (`CLAUDE.md` e `docs/adr/0001`).
