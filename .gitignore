@@ -19,3 +19,4 @@ dist
 # Saídas dos testes de navegador
 e2e/results/
 e2e/report/
+storybook-static/

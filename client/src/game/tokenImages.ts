@@ -2,7 +2,7 @@
  * Arte real dos tokens/artefatos — mesmo placeholder autorizado pelo usuário usado em
  * `cardImages.ts` (projeto pessoal, sem restrição de IP). Arquivos em `src/assets/tokens/`.
  */
-import type { ChoiceIcon } from "./useClankRoom";
+import type { ChoiceIcon } from "../net/snapshot";
 
 const modules = import.meta.glob<{ default: string }>("../assets/tokens/*.png", { eager: true });
 

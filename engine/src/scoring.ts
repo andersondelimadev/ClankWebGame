@@ -33,14 +33,21 @@ export function computeFinalScores(players: PlayerState[]): Record<string, numbe
   return scores;
 }
 
+/** O que decide a classificação de um jogador. */
+export interface Standing {
+  score: number;
+  artifactPoints: number;
+}
+
 /**
- * Desempate — CONFIRMADO no manual oficial: "In the case of a tie, the tied player with
- * the most valuable Artifact is the winner."
+ * Ordem da classificação (o melhor primeiro). Desempate CONFIRMADO no manual oficial: "In
+ * the case of a tie, the tied player with the most valuable Artifact is the winner."
  */
+export function compareStandings(a: Standing, b: Standing): number {
+  return b.score - a.score || b.artifactPoints - a.artifactPoints;
+}
+
 export function pickWinner(players: PlayerState[], scores: Record<string, number>): PlayerState | undefined {
-  return [...players].sort((a, b) => {
-    const scoreDiff = (scores[b.id] ?? 0) - (scores[a.id] ?? 0);
-    if (scoreDiff !== 0) return scoreDiff;
-    return b.artifactPoints - a.artifactPoints;
-  })[0];
+  const standing = (p: PlayerState) => ({ score: scores[p.id] ?? 0, artifactPoints: p.artifactPoints });
+  return [...players].sort((a, b) => compareStandings(standing(a), standing(b)))[0];
 }

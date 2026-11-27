@@ -8,11 +8,15 @@ test("uma partida inteira contra bots chega à tela final", async ({ page }) => 
   await ana.ready();
   await ana.start();
 
+  // Os avisos somem sozinhos; basta ter visto algum enquanto a partida corria.
+  const notice = page.getByRole("status").getByText(/dragão atacou|nocauteado|escapou|pegou/);
+  let noticeSeen = false;
   let turns = 0;
   while (!(await ana.gameOver.isVisible()) && turns < 60) {
     if ((await ana.myTurnBanner.isVisible()) && (await ana.handCards.count()) > 0) {
       await ana.playWholeHand();
       await ana.endTurn();
+      noticeSeen ||= (await notice.count()) > 0;
       turns++;
     } else {
       await expect
@@ -22,6 +26,7 @@ test("uma partida inteira contra bots chega à tela final", async ({ page }) => 
   }
 
   await expect(ana.gameOver).toBeVisible();
+  expect(noticeSeen).toBe(true);
   // A mesma frase também está no registro de eventos; aqui interessa o destaque do topo.
   await expect(page.locator("header").getByText(/venceu com \d+ pontos/)).toBeVisible();
   await expect(page.getByText(/^-?\d+ pts$/)).toHaveCount(4);
