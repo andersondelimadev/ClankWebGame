@@ -1,0 +1,9 @@
+# Todo arquivo de texto é guardado e aberto com fim de linha LF, em qualquer sistema.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.pdf binary
+*.xlsx binary
