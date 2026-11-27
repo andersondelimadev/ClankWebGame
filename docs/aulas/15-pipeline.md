@@ -68,10 +68,18 @@ npm run test:e2e
 docker compose up --build --wait
 ```
 
-## O que a simulação não prova
+## A primeira execução
 
-O arquivo só é executado de verdade no GitHub, depois do envio. A primeira execução pode
-mostrar diferenças da máquina deles.
+A simulação não substitui a execução real. Em 27/11/2026 a primeira passou:
+
+| Job | Duração aproximada |
+|---|---|
+| Tipos, lint e testes | 52 s |
+| Imagem Docker | 36 s |
+| Partidas no navegador | 55 s |
+
+Do início ao fim, menos de 2 minutos. A página mostra um **aviso vermelho** mesmo com tudo
+verde: é a auditoria, que falha de propósito sem barrar.
 
 ## Sua vez
 

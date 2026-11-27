@@ -29,9 +29,9 @@ Correções de bug ficam em mudanças separadas.
 
 | Item | Quando |
 |---|---|
-| Pipeline de testes: escrita no GitHub Actions (aula 15), aguardando a primeira execução; Azure Pipelines fica para quando houver conta Microsoft | R0 |
-| Dependências vulneráveis: 16 em produção, 1 crítica (`proxy-addr`), 2 altas | Antes de publicar; as de `proxy-addr` e `body-parser` têm correção sem salto de versão |
-| `nanoid`: a correção exige subir o Colyseus de versão | Depois de R2 |
+| Pipeline de testes: **feita** no GitHub Actions, verde na primeira execução em 27/11/2026 (aula 15); Azure Pipelines fica para quando houver conta Microsoft | R0 |
+| Dependências vulneráveis | **Tratadas** em 27/11/2026: de 28 alertas para 7, todos justificados em `scripts/audit-allowlist.json` com revisão até 28/02/2027; a pipeline barra novos (aula 16) |
+| `nanoid`: a correção exige migrar para o Colyseus 0.18 | Antes do prazo de revisão |
 | Servidor fora do ar | Depois de R2, ou antes se alguém precisar jogar |
 | Teleporte ao comprar carta | Mudança própria |
 

@@ -1,5 +1,22 @@
 # Registro de uso de IA
 
+## 2026-11-27: vulnerabilidades e animações (Aulas 16 e 17)
+
+- **Pedido:** tratar as vulnerabilidades, testar e conferir se as animações são boas, fiéis e
+  imersivas sem atrapalhar o jogo.
+- **Gerado pela IA:** atualização de dependências; troca de `colyseus` por `@colyseus/core`;
+  `audit-gate` com lista de exceções; camada `effects/`, cena do dragão, selos, faixa para
+  celular, peão deslizante, carta saindo; correção do selo sobre a carta errada e dos recursos
+  sobrepostos no celular; testes; aulas 16 e 17.
+- **Verificação:** testes de unidade e de navegador, incluindo fidelidade (cubos e dano contra
+  o registro) e clique atravessando a cena; fotos em computador e celular; medição de quadros
+  (engasgo de até 270 ms apenas no primeiro desenho do dragão; depois 10 a 30 ms); imagem
+  Docker reconstruída.
+- **Erros encontrados no próprio trabalho:** um teste instável causado pelo atraso novo dos
+  avisos; selos cobrindo a pontuação e invisíveis no celular, vistos nas fotos.
+- **Arte:** nenhuma imagem gerada; o dragão é um caractere do sistema, provisório.
+- **Revisão humana:** pendente.
+
 ## 2026-11-27: pipeline no GitHub Actions (Aula 15)
 
 - **Pedido:** commitar a R4 e fazer a pipeline no GitHub Actions.
@@ -8,7 +25,8 @@
   aula 15.
 - **Verificação:** a correção do mapa passou nos testes de navegador sozinha, antes da R4;
   passos da pipeline repetidos em container Linux (12 rodadas de testes sem falha), testes
-  de navegador no Chrome e imagem Docker saudável. A execução no GitHub ainda não aconteceu.
+  de navegador no Chrome e imagem Docker saudável. Após o push autorizado, a primeira
+  execução no GitHub passou nos três jobs.
 - **Achado:** teste do servidor falhou uma vez no Linux; havia portas recusadas pelo `fetch`
   na faixa sorteada (causa provável, não comprovada).
 - **Revisão humana:** pendente.

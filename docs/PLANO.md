@@ -185,7 +185,7 @@ Em aberto: horas por semana; região e capacidade A1 da conta Oracle.
 - [x] Aula 03: rede de segurança
 - [ ] Refatoração R0 a R4 (`docs/adr/0002-ordem-da-refatoracao.md`), antes das próximas fases
   - [x] R0: rede de segurança e linha de base
-  - [ ] Pipeline no GitHub Actions: escrita (aula 15), falta a primeira execução
+  - [x] Pipeline no GitHub Actions, verde na primeira execução (aula 15)
   - [x] Correção: nocaute no próprio turno travava a partida
   - [x] Correção: gemas compravam carta ao serem adquiridas
   - [x] R1: motor refatorado e eventos tipados (aula 10)
@@ -194,7 +194,11 @@ Em aberto: horas por semana; região e capacidade A1 da conta Oracle.
   - [x] R3: testes de ponta a ponta no navegador (aula 13)
   - [x] Correção: botão e avisos encobriam o topo do mapa
   - [x] R4: interface refatorada, com Zustand e Storybook (aula 14)
+- [x] Vulnerabilidades tratadas; auditoria barrando na pipeline (aula 16)
 - [ ] Fase V: visual e animações
+  - [x] Animações disparadas por eventos, versão reduzida e testes (aula 17)
+  - [ ] Arte própria do dragão (precisa de créditos do Figma, a autorizar)
+  - [ ] Efeitos sonoros
 - [ ] Servidor na Oracle
 
 Requisito transversal: **SOLID e GRASP** em todo código (`CLAUDE.md` e `docs/adr/0001`).

@@ -31,6 +31,8 @@ uma violação concreta.
   telas em `screens/`.
 - `net/` não conhece React; avisos vêm dos eventos (`notices/`), nunca do texto do registro.
 - Nada por cima do mapa que possa receber ou bloquear cliques.
+- Animação nasce de evento: regra em `effects/effectRules.ts` (pura e testada), sem cliques,
+  com versão reduzida e sem atrasar a jogada.
 
 ## Como trabalhar
 
@@ -40,5 +42,7 @@ uma violação concreta.
   interface ou o protocolo, também `npm run test:e2e`. A pipeline (`.github/workflows/ci.yml`)
   roda os mesmos comandos.
 - Ações do GitHub fixadas pelo commit, com a versão no comentário.
+- `npm run audit` barra vulnerabilidade nova; exceção só com justificativa e prazo em
+  `scripts/audit-allowlist.json`. Preferir remover a dependência.
 - O repositório é público: nunca versionar chaves, senhas ou `.env`.
 - Commit e push só quando pedidos.
