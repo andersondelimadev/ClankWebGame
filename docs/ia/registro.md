@@ -1,5 +1,18 @@
 # Registro de uso de IA
 
+## 2026-11-27: correção do bot (Aula 12)
+
+- **Pedido:** commitar a R2 e corrigir o bot.
+- **Gerado pela IA:** três commits da R2; testes de rota (antes da correção); `botRoute.ts`
+  (Dijkstra); novo passo de movimento em `bot.ts`; aula 12.
+- **Verificação:** 5 testes falharam antes e passaram depois; 189 testes; checagem de tipos;
+  500 partidas simuladas antes e depois (terminam: 70 → 500; escapes: 0 → 752); 6 partidas
+  pelo container, todas até o fim, sem erro.
+- **Erro encontrado:** o teste do cadeado passava antes da correção, por coincidência; foi
+  reforçado.
+- **Retratos:** regravados de propósito.
+- **Revisão humana:** pendente.
+
 ## 2026-11-27: R2, servidor (Aula 11)
 
 - **Pedido:** commitar o fechamento da R1 e começar a R2.

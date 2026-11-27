@@ -33,7 +33,7 @@ por testes, junto com a fase que mexer nele. Não haverá reescrita geral.
 | 14 | Bug (relatado em playtest em 08/2026): as 5 gemas compram a carta ao serem **adquiridas**; na carta, isso é efeito ao **jogar**, e adquirir dá só +2 Clank! | Regra do jogo | correção própria | **resolvido** (aula 09) |
 | 15 | O Olho de Dragão vale 10 pontos com um token de Mastery; não modelado (hoje vale 0) | Regra do jogo | correção própria | aberto |
 | 16 | `types.ts` reúne tipos de vários assuntos | Alta coesão | quando um assunto precisar mudar | aberto |
-| 17 | Bug: o bot anda sempre pelo primeiro túnel que consegue pagar e fica indo e voltando perto da Entrada; não busca artefato e quase nunca termina a partida (37 de 40 simulações só de bots) | Qualidade do bot | correção própria | aberto |
+| 17 | Bug: o bot andava sempre pelo primeiro túnel que conseguia pagar, não buscava artefato e quase nunca terminava a partida | Qualidade do bot | correção própria | **resolvido** (`botRoute.ts`, aula 12) |
 
 Observação: `GameScreen.tsx` contém um caractere nulo no texto, e algumas ferramentas o tratam
 como binário. Corrigir junto com o item 7.

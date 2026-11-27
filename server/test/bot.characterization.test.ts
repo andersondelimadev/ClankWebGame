@@ -55,8 +55,14 @@ describe("comportamento do bot", () => {
   it("exercita as ações que um jogador faz", () => {
     const seen = new Set<GameEvent["type"]>(games.flatMap((g) => g.state.events.map((e) => e.type)));
     expect([...seen].sort()).toMatchSnapshot();
-    for (const type of ["cardPlayed", "cardAcquired", "monsterDefeated", "playerMoved", "gameEnded"] as const) {
+    const expected = ["cardPlayed", "cardAcquired", "monsterDefeated", "playerMoved", "treasureObtained", "playerEscaped", "gameEnded"] as const;
+    for (const type of expected) {
       expect(seen).toContain(type);
     }
+  });
+
+  it("leva as partidas até o fim", () => {
+    const unfinished = SEEDS.filter((_, i) => games[i].state.phase !== "ended");
+    expect(unfinished).toEqual([]);
   });
 });

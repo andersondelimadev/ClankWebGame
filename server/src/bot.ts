@@ -1,9 +1,11 @@
 /**
  * IA bem simples só pra dar um oponente pra testar sozinho — não é estratégica de verdade.
- * O turno segue o `TURN_PLAN`; qualquer decisão pendente recebe a primeira alternativa. O
- * bot não conhece as regras: tenta a jogada e, se o motor recusar, segue em frente.
+ * O turno segue o `TURN_PLAN`; escolhas e descartes recebem a primeira alternativa, e o
+ * caminho vem de `botRoute.ts`. O bot não aplica regras: tenta a jogada e, se o motor
+ * recusar, segue em frente.
  */
-import { BOARD, bootCostOf, getCard, type CardDefinition, type GameEngine, type PendingType, type PlayerState } from "@clank/engine";
+import { BOARD, getCard, type CardDefinition, type GameEngine, type PendingType, type PlayerState } from "@clank/engine";
+import { nextStepToGoal } from "./botRoute.js";
 
 /** O que cada passo enxerga. */
 interface BotTurn {
@@ -33,7 +35,8 @@ const PENDING_ANSWERS: Record<PendingType, (turn: BotTurn) => boolean> = {
     return cardId !== undefined && attempt(() => engine.resolveDiscardChoice(botId, cardId));
   },
   teleport: ({ engine, botId, me }) => {
-    const target = BOARD.rooms[me().roomId]?.tunnels[0]?.to;
+    // O teleporte é obrigatório: sem objetivo à vista, vai para a primeira sala vizinha.
+    const target = nextStepToGoal(engine.state, me()) ?? BOARD.rooms[me().roomId]?.tunnels[0]?.to;
     return target !== undefined && attempt(() => engine.teleportTo(botId, target));
   },
 };
@@ -124,16 +127,14 @@ const takeArtifact: Step = ({ engine, botId }) => {
   attempt(() => engine.takeArtifact(botId));
 };
 
-/** Anda pelo primeiro túnel que consegue pagar (pula os trancados sem chave-mestra). */
+/** Anda em direção ao objetivo, pegando o artefato assim que chega até ele. */
 const walk: Step = (turn) => {
   for (let guard = 0; guard < 10; guard++) {
-    const me = turn.me();
-    if (me.resources.boots <= 0) return;
-    const tunnel = BOARD.rooms[me.roomId]?.tunnels.find(
-      (t) => (!t.icon?.locked || me.hasMasterKey) && bootCostOf(t) <= me.resources.boots,
-    );
-    if (!tunnel || !attempt(() => turn.engine.movePlayer(turn.botId, tunnel.to))) return;
+    const roomId = nextStepToGoal(turn.engine.state, turn.me());
+    // O motor recusa quando faltam Boots; o bot então espera o próximo turno.
+    if (!roomId || !attempt(() => turn.engine.movePlayer(turn.botId, roomId))) return;
     answerPending(turn);
+    takeArtifact(turn);
   }
 };
 

@@ -189,6 +189,7 @@ Em aberto: horas por semana; região e capacidade A1 da conta Oracle.
   - [x] Correção: gemas compravam carta ao serem adquiridas
   - [x] R1: motor refatorado e eventos tipados (aula 10)
   - [x] R2: servidor refatorado, protocolo com eventos (aula 11)
+  - [x] Correção: o bot não buscava artefato nem terminava partidas (aula 12)
   - [ ] R3: testes de ponta a ponta da interface
 - [ ] Servidor na Oracle
 
