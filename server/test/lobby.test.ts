@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { Lobby, MAX_PLAYERS } from "../src/lobby.js";
+import { ClankRoomState, PLAYER_COLORS } from "../src/schema.js";
+
+function setup() {
+  const state = new ClankRoomState();
+  return { state, lobby: new Lobby(state) };
+}
+
+describe("sala de espera", () => {
+  it("senta quem chega com nome e cor próprios", () => {
+    const { state, lobby } = setup();
+    lobby.join("a");
+    lobby.join("b");
+    expect(state.players.get("b")!.name).toBe("Jogador 2");
+    expect(state.players.get("a")!.color).not.toBe(state.players.get("b")!.color);
+  });
+
+  it("apara o nome, limita a 20 letras e ignora nome vazio", () => {
+    const { state, lobby } = setup();
+    lobby.join("a");
+    lobby.setName("a", "  " + "x".repeat(30));
+    lobby.setName("a", "   ");
+    expect(state.players.get("a")!.name).toBe("x".repeat(20));
+  });
+
+  it("só aceita cor da paleta, e só antes de a partida começar", () => {
+    const { state, lobby } = setup();
+    lobby.join("a");
+    lobby.setColor("a", "#000000");
+    expect(state.players.get("a")!.color).toBe(PLAYER_COLORS[0]);
+    state.phase = "playing";
+    lobby.setColor("a", PLAYER_COLORS[3]);
+    expect(state.players.get("a")!.color).toBe(PLAYER_COLORS[0]);
+  });
+
+  it(`adiciona bots prontos até o limite de ${MAX_PLAYERS} assentos e permite removê-los`, () => {
+    const { state, lobby } = setup();
+    lobby.join("a");
+    for (let i = 0; i < 6; i++) lobby.addBot();
+    expect(state.players.size).toBe(MAX_PLAYERS);
+    expect(state.players.get("bot-1")).toMatchObject({ name: "Bot 1", isBot: true, ready: true });
+    lobby.removeBot("a");
+    lobby.removeBot("bot-1");
+    expect([...state.players.keys()]).toEqual(["a", "bot-2", "bot-3"]);
+  });
+
+  it("lista apenas quem está conectado", () => {
+    const { state, lobby } = setup();
+    lobby.join("a");
+    lobby.join("b");
+    lobby.toggleReady("a");
+    state.players.get("b")!.connected = false;
+    expect(lobby.connectedPlayers()).toEqual([{ id: "a", name: "Jogador 1", ready: true }]);
+  });
+});

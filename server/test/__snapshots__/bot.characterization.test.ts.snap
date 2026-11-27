@@ -1,0 +1,62 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`comportamento do bot > exercita as ações que um jogador faz 1`] = `
+[
+  "cardAcquired",
+  "cardPlayed",
+  "clankChanged",
+  "countdownAdvanced",
+  "dragonAttacked",
+  "gameEnded",
+  "monsterDefeated",
+  "playerDamaged",
+  "playerKnockedOut",
+  "playerMoved",
+  "turnChanged",
+]
+`;
+
+exports[`comportamento do bot > joga sempre do mesmo jeito diante da mesma sorte 1`] = `
+[
+  "1 turno=201 playing room-25:1:38:0 room-25:1:71:0 entrance:0:94:0 log=f0257dc4",
+  "2 turno=201 playing entrance:1:59:0 room-25:2:60:0 room-25:1:26:0 entrance:1:32:0 log=72553815",
+  "3 turno=201 playing entrance:3:104:0 entrance:6:237:0 log=db8dcff7",
+  "4 turno=64 ended entrance:10:33:0 entrance:10:27:0 room-25:10:43:0 log=c50edac7",
+  "5 turno=201 playing room-25:2:39:0 room-25:2:39:0 room-25:3:46:0 room-25:2:37:0 log=a64cfae7",
+  "6 turno=200 playing room-25:7:216:0 entrance:5:125:0 log=26027d89",
+  "7 turno=201 playing room-25:2:67:0 entrance:1:103:0 room-25:0:73:0 log=1836c9d6",
+  "8 turno=201 playing entrance:1:70:0 entrance:1:56:0 entrance:0:79:0 room-25:1:82:0 log=ad09888f",
+  "9 turno=201 playing room-25:1:136:0 room-25:0:99:0 log=1aaf729d",
+  "10 turno=201 playing entrance:0:100:0 entrance:3:66:0 room-25:3:54:0 log=14601ce1",
+  "11 turno=200 playing room-25:8:74:0 entrance:6:84:0 entrance:2:60:0 entrance:2:70:0 log=818f2438",
+  "12 turno=42 ended entrance:10:41:0 entrance:10:37:0 log=0d08fbde",
+  "13 turno=201 playing room-25:2:60:0 room-25:2:119:0 room-25:4:95:0 log=95786f6a",
+  "14 turno=200 playing room-25:7:53:0 entrance:2:100:0 entrance:3:75:0 entrance:3:49:0 log=ce762bc3",
+  "15 turno=201 playing room-25:6:80:0 room-25:4:162:0 log=052550b4",
+  "16 turno=201 playing entrance:3:99:0 room-25:1:40:0 entrance:2:69:0 log=8e9dad77",
+  "17 turno=86 ended entrance:10:29:0 room-25:10:18:0 room-25:10:32:0 entrance:10:30:0 log=ae52e55a",
+  "18 turno=201 playing room-25:3:120:0 room-25:6:139:0 log=127ac2d9",
+  "19 turno=197 playing entrance:5:106:0 room-25:3:85:0 entrance:3:102:0 log=b2bebede",
+  "20 turno=201 playing entrance:2:88:0 room-25:0:101:0 room-25:1:24:0 entrance:1:38:0 log=83995d99",
+  "21 turno=201 playing room-25:5:151:0 room-25:5:151:0 log=2e4469c9",
+  "22 turno=199 playing room-25:4:87:0 entrance:4:105:0 entrance:1:59:0 log=96a0d3c3",
+  "23 turno=201 playing room-25:1:54:0 room-25:1:40:0 entrance:0:50:0 room-25:1:46:0 log=a67d8156",
+  "24 turno=201 playing room-25:0:107:0 room-25:1:146:0 log=89501e0b",
+  "25 turno=201 playing entrance:0:117:0 entrance:1:49:0 room-25:0:93:0 log=d19987ba",
+  "26 turno=201 playing entrance:0:42:0 entrance:0:76:0 entrance:0:56:0 entrance:0:51:0 log=082ca94a",
+  "27 turno=200 playing entrance:5:134:0 room-25:5:154:0 log=a21960cb",
+  "28 turno=201 playing room-25:3:31:0 room-25:1:79:0 entrance:2:99:0 log=982f1c10",
+  "29 turno=201 playing room-25:3:74:0 room-25:3:73:0 entrance:2:44:0 entrance:4:41:0 log=1c6d9d03",
+  "30 turno=201 playing room-25:0:155:0 room-25:0:142:0 log=f55360f8",
+  "31 turno=201 playing entrance:4:88:0 room-25:5:75:0 room-25:6:96:0 log=9766084e",
+  "32 turno=201 playing entrance:5:85:0 entrance:5:69:0 room-25:4:64:0 entrance:3:61:0 log=133b7aae",
+  "33 turno=201 playing room-25:2:126:0 entrance:1:170:0 log=1a5931ef",
+  "34 turno=201 playing room-25:6:89:0 room-25:4:178:0 entrance:4:66:0 log=3e8fd563",
+  "35 turno=201 playing entrance:6:30:0 room-25:3:110:0 entrance:3:57:0 room-25:2:45:0 log=f1537325",
+  "36 turno=201 playing room-25:1:110:0 room-25:0:158:0 log=d65d2758",
+  "37 turno=201 playing entrance:3:79:0 entrance:4:92:0 entrance:2:58:0 log=d0a96b7f",
+  "38 turno=201 playing entrance:3:27:0 entrance:5:62:0 entrance:2:55:0 entrance:2:98:0 log=669adc57",
+  "39 turno=201 playing entrance:5:127:0 room-25:0:109:0 log=9ec90520",
+  "40 turno=201 playing entrance:1:59:0 room-25:1:90:0 room-25:1:107:0 log=943a8a66",
+]
+`;

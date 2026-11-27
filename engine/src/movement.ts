@@ -1,6 +1,10 @@
 /** Regras dos túneis: para onde dá para ir e quanto custa. Não move o peão nem aplica dano. */
 import { BOARD } from "./board.js";
-import type { PlayerState } from "./types.js";
+import type { PlayerState, Tunnel } from "./types.js";
+
+export function bootCostOf(tunnel: Tunnel): number {
+  return tunnel.icon?.footprint ? 2 : 1;
+}
 
 /** Teleporte: basta a sala ser vizinha; ignora Boots, cadeado e monstro. */
 export function requireAdjacentRoom(fromRoomId: string, toRoomId: string) {
@@ -27,7 +31,7 @@ export function payTunnel(player: PlayerState, toRoomId: string): number {
   if (player.bootsExhausted) {
     throw new Error(`${player.name} está exausto de uma Caverna de Cristal — sem Boots até o próximo turno.`);
   }
-  const bootCost = tunnel.icon?.footprint ? 2 : 1;
+  const bootCost = bootCostOf(tunnel);
   if (player.resources.boots < bootCost) {
     throw new Error(`Boots insuficientes pra mover (precisa ${bootCost}, tem ${player.resources.boots}).`);
   }
