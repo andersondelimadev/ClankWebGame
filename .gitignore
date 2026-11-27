@@ -15,3 +15,7 @@ dist
 # local como fonte, nao versionar. As versoes ja recortadas/processadas que o client de
 # fato usa ficam em client/src/assets/ (essas sim sao versionadas - ver CREDITS.md).
 /images/
+
+# Saídas dos testes de navegador
+e2e/results/
+e2e/report/

@@ -1,5 +1,18 @@
 # Registro de uso de IA
 
+## 2026-11-27: R3, testes no navegador (Aula 13)
+
+- **Pedido:** commitar a correção do bot e começar a R3.
+- **Autorização:** instalação do Playwright 1.65.1 aprovada antes do download.
+- **Gerado pela IA:** commit do bot; `e2e/` (configuração, Page Object, apoio, 7 cenários);
+  salas do mapa como botões acessíveis por teclado; janelas de decisão como diálogos; aula 13.
+- **Verificação:** 8 execuções de teste (7 cenários, um deles também em celular) passando em
+  3 rodadas seguidas e novamente após ajustes; falha confirmada diante de um defeito
+  introduzido de propósito; 189 testes de motor e servidor; tipos; lint sem aviso novo; imagem
+  Docker sem o Playwright e 6 partidas completas.
+- **Erro encontrado:** um seletor do teste casava com duas partes da tela.
+- **Revisão humana:** pendente.
+
 ## 2026-11-27: correção do bot (Aula 12)
 
 - **Pedido:** commitar a R2 e corrigir o bot.

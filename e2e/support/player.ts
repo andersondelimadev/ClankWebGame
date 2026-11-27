@@ -1,0 +1,130 @@
+/**
+ * Um jogador no navegador (padrão "Page Object"): os testes dizem O QUE a pessoa faz, e só
+ * aqui se sabe ONDE clicar. Se a tela mudar, muda este arquivo.
+ */
+import { expect, type Locator, type Page } from "@playwright/test";
+
+export class Player {
+  /** Erros do navegador; um teste saudável termina com a lista vazia. */
+  readonly errors: string[] = [];
+
+  readonly handCards: Locator;
+  readonly endTurnButton: Locator;
+  readonly myTurnBanner: Locator;
+  readonly gameOver: Locator;
+  readonly decisionDialog: Locator;
+  readonly teleportBanner: Locator;
+  readonly reachableRooms: Locator;
+
+  constructor(readonly page: Page) {
+    page.on("pageerror", (error) => this.errors.push(error.message));
+    page.on("console", (message) => {
+      if (message.type() === "error") this.errors.push(message.text());
+    });
+    this.handCards = page.getByRole("button", { name: /^Jogar (?!Todas$)/ });
+    this.endTurnButton = page.getByRole("button", { name: "Terminar Turno" });
+    this.myTurnBanner = page.getByText("Sua vez!");
+    this.gameOver = page.getByRole("heading", { name: "Partida encerrada!" });
+    this.decisionDialog = page.getByRole("dialog");
+    this.teleportBanner = page.getByText("escolha uma câmara adjacente");
+    this.reachableRooms = page.getByRole("button", { name: /^Ir para / });
+  }
+
+  /** Cria uma sala e devolve o código de 4 dígitos. */
+  async createRoom(name: string): Promise<string> {
+    await this.enterName(name);
+    await this.page.getByRole("button", { name: "Criar sala nova" }).click();
+    const code = this.page.getByRole("button", { name: /^\d{4} / });
+    await expect(code).toBeVisible();
+    return (await code.innerText()).slice(0, 4);
+  }
+
+  async joinRoom(name: string, code: string) {
+    await this.enterName(name);
+    await this.page.getByPlaceholder("Código da sala").fill(code);
+    await this.page.getByRole("button", { name: "Entrar", exact: true }).click();
+  }
+
+  async addBot() {
+    const bots = this.page.getByRole("button", { name: "Remover" });
+    const before = await bots.count();
+    await this.page.getByRole("button", { name: "Adicionar Bot" }).click();
+    await expect(bots).toHaveCount(before + 1);
+  }
+
+  async ready() {
+    await this.page.getByRole("button", { name: "Pronto / Não pronto" }).click();
+  }
+
+  get startButton(): Locator {
+    return this.page.getByRole("button", { name: "Começar partida" });
+  }
+
+  async start() {
+    await this.startButton.click();
+    await this.enterGame();
+  }
+
+  /** Espera a tela da partida e fecha o tutorial de quem entra pela primeira vez. */
+  async enterGame() {
+    await this.page.getByRole("button", { name: "Entendi, vamos lá!" }).click();
+    await expect(this.endTurnButton).toBeVisible();
+  }
+
+  async cardNames(): Promise<string[]> {
+    return this.handCards.evaluateAll((cards) => cards.map((card) => card.getAttribute("aria-label") ?? ""));
+  }
+
+  /** Valor de um dos contadores do turno (Skill, Swords, Boots ou Gold). */
+  async resource(label: "Skill" | "Swords" | "Boots" | "Gold"): Promise<number> {
+    const value = this.page.getByText(label, { exact: true }).locator("xpath=preceding-sibling::span");
+    return Number(await value.innerText());
+  }
+
+  /** Responde a decisão aberta, se houver, sempre com a primeira alternativa. */
+  async answerDecision(): Promise<boolean> {
+    if (await this.decisionDialog.isVisible()) {
+      await this.actAndWait(() => this.decisionDialog.getByRole("button").first().click());
+      return true;
+    }
+    if (await this.teleportBanner.isVisible()) {
+      await this.actAndWait(() => this.reachableRooms.first().click());
+      return true;
+    }
+    return false;
+  }
+
+  /** Joga a mão inteira, respondendo o que aparecer no caminho. */
+  async playWholeHand() {
+    for (let step = 0; step < 30; step++) {
+      if (await this.answerDecision()) continue;
+      const cards = await this.handCards.count();
+      if (cards === 0) return;
+      const playAll = this.page.getByRole("button", { name: "Jogar Todas" });
+      await this.actAndWait(() => (cards > 1 ? playAll.click() : this.handCards.last().click()));
+    }
+    throw new Error("a mão não terminou depois de 30 passos");
+  }
+
+  /** Termina o turno e espera a mão nova (ou o fim da partida). */
+  async endTurn() {
+    await this.endTurnButton.click();
+    await expect
+      .poll(async () => (await this.gameOver.isVisible()) || (await this.handCards.count()) > 0 || !(await this.myTurnBanner.isVisible()))
+      .toBe(true);
+  }
+
+  /** Executa uma ação e espera a tela reagir, para não clicar duas vezes na mesma coisa. */
+  private async actAndWait(action: () => Promise<unknown>) {
+    const picture = async () =>
+      [await this.handCards.count(), await this.decisionDialog.count(), await this.teleportBanner.count()].join();
+    const before = await picture();
+    await action();
+    await expect.poll(picture).not.toBe(before);
+  }
+
+  private async enterName(name: string) {
+    await this.page.goto("/");
+    await this.page.getByLabel("Seu nome").fill(name);
+  }
+}

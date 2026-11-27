@@ -29,6 +29,7 @@ uma violação concreta.
 
 - Refatoração não muda comportamento e passa nos testes antes e depois.
 - Correção de bug e refatoração vão em mudanças separadas.
-- `npm run test:engine` e checagem de tipos antes de dizer que terminou.
+- `npm test` e checagem de tipos antes de dizer que terminou; mudou a interface ou o protocolo,
+  também `npm run test:e2e`.
 - O repositório é público: nunca versionar chaves, senhas ou `.env`.
 - Commit e push só quando pedidos.

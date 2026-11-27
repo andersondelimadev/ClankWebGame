@@ -68,6 +68,9 @@ export function ChoiceModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 px-4"
     >
       <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${choice.cardName}: escolha um efeito`}
         initial={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         className="w-full max-w-sm rounded-2xl bg-slate-900 p-5 shadow-2xl ring-1 ring-white/10"

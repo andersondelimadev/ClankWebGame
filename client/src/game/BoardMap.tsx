@@ -323,7 +323,7 @@ export function BoardMap({ players, claimedArtifacts, currentRoomId, onRoomClick
         <svg
           viewBox="0 0 1200 1200"
           className="absolute inset-0 h-full w-full select-none"
-          role="img"
+          role="group"
           aria-label="Mapa da masmorra"
           preserveAspectRatio="xMidYMid meet"
         >
@@ -371,21 +371,31 @@ export function BoardMap({ players, claimedArtifacts, currentRoomId, onRoomClick
         const hasArtifact = !!room.artifactValue && !claimedArtifacts[room.id];
         const occupants = playersByRoom.get(room.id) ?? [];
 
+        // Só é um botão a sala para onde dá para ir agora.
+        const enter =
+          onRoomClick && isReachable
+            ? () => {
+                if (justDraggedRef.current) {
+                  justDraggedRef.current = false;
+                  return;
+                }
+                onRoomClick(room.id);
+              }
+            : undefined;
+
         return (
           <g
             key={room.id}
-            onClick={
-              onRoomClick && isReachable
-                ? () => {
-                    if (justDraggedRef.current) {
-                      justDraggedRef.current = false;
-                      return;
-                    }
-                    onRoomClick(room.id);
-                  }
-                : undefined
-            }
-            style={{ cursor: onRoomClick && isReachable ? "pointer" : "default" }}
+            role={enter ? "button" : undefined}
+            tabIndex={enter ? 0 : undefined}
+            aria-label={enter ? `Ir para ${room.name}` : undefined}
+            onClick={enter}
+            onKeyDown={(e) => {
+              if (!enter || (e.key !== "Enter" && e.key !== " ")) return;
+              e.preventDefault();
+              enter();
+            }}
+            style={{ cursor: enter ? "pointer" : "default" }}
           >
             <circle
               cx={pos.x}
