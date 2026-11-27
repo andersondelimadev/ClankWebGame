@@ -1,0 +1,151 @@
+/**
+ * Teste de integração em caixa-preta: sobe o servidor de verdade e conversa com ele como
+ * o navegador conversa (HTTP + WebSocket). Não conhece a estrutura interna de
+ * `ClankRoom`, então continua valendo depois de refatorá-la.
+ */
+import { spawn, type ChildProcess } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { Client, type Room } from "colyseus.js";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+
+const PORT = 3900 + Math.floor(Math.random() * 500);
+const HTTP = `http://127.0.0.1:${PORT}`;
+let server: ChildProcess;
+const rooms: Room[] = [];
+
+beforeAll(async () => {
+  server = spawn(process.execPath, ["--import", "tsx", "src/index.ts"], {
+    cwd: fileURLToPath(new URL("..", import.meta.url)),
+    env: { ...process.env, PORT: String(PORT) },
+    stdio: "pipe",
+  });
+  await waitFor(async () => (await fetch(`${HTTP}/health`).catch(() => null))?.ok, 20_000);
+}, 30_000);
+
+afterEach(async () => {
+  await Promise.all(rooms.splice(0).map((r) => r.leave().catch(() => undefined)));
+});
+
+afterAll(() => {
+  server.kill();
+});
+
+async function waitFor(check: () => unknown, timeoutMs = 4000) {
+  const end = Date.now() + timeoutMs;
+  while (!(await check())) {
+    if (Date.now() > end) throw new Error(`condição não aconteceu: ${check.toString()}`);
+    await new Promise((r) => setTimeout(r, 25));
+  }
+}
+
+interface Seat {
+  room: Room<any>;
+  hands: string[][];
+  errors: string[];
+}
+
+function seat(room: Room<any>): Seat {
+  rooms.push(room);
+  const s: Seat = { room, hands: [], errors: [] };
+  room.onMessage("hand", (cards: string[]) => s.hands.push(cards));
+  room.onMessage("error", (message: string) => s.errors.push(message));
+  return s;
+}
+
+const client = () => new Client(`ws://127.0.0.1:${PORT}`);
+const state = (s: Seat) => s.room.state as any;
+const lastHand = (s: Seat) => s.hands[s.hands.length - 1];
+
+async function createWithName(name: string) {
+  const s = seat(await client().create("clank", {}));
+  s.room.send("set_name", name);
+  await waitFor(() => state(s).roomCode && state(s).players?.get(s.room.sessionId)?.name === name);
+  return s;
+}
+
+async function twoPlayersStarted() {
+  const a = await createWithName("Ana");
+  const b = seat(await client().joinById(a.room.roomId, {}));
+  b.room.send("set_name", "Bia");
+  a.room.send("toggle_ready");
+  b.room.send("toggle_ready");
+  await waitFor(() => [...state(a).players.values()].every((p: any) => p.ready) && state(a).players.size === 2);
+  a.room.send("start_game");
+  await waitFor(() => state(b).phase === "playing" && a.hands.length > 0 && b.hands.length > 0);
+  const current = state(a).currentPlayerId === a.room.sessionId ? a : b;
+  return { a, b, current, other: current === a ? b : a };
+}
+
+describe("servidor", () => {
+  it("responde /health", async () => {
+    const res = await fetch(`${HTTP}/health`);
+    expect(await res.json()).toEqual({ ok: true });
+  });
+
+  it("resolve o código de 4 dígitos para a sala, e devolve 404 para código inexistente", async () => {
+    const a = await createWithName("Ana");
+    expect(state(a).roomCode).toMatch(/^[1-9]\d{3}$/);
+    const ok = await fetch(`${HTTP}/room-code/${state(a).roomCode}`);
+    expect(await ok.json()).toEqual({ roomId: a.room.roomId });
+    expect((await fetch(`${HTTP}/room-code/0000`)).status).toBe(404);
+  });
+
+  it("não começa a partida se alguém não está pronto", async () => {
+    const a = await createWithName("Ana");
+    a.room.send("start_game");
+    await waitFor(() => a.errors.length > 0);
+    expect(a.errors[0]).toMatch(/pronto/i);
+    expect(state(a).phase).toBe("lobby");
+  });
+
+  it("entrega a cada jogador apenas a própria mão de 5 cartas", async () => {
+    const { a, b } = await twoPlayersStarted();
+    expect(lastHand(a)).toHaveLength(5);
+    expect(lastHand(b)).toHaveLength(5);
+    expect(state(a).players.get(b.room.sessionId).handCount).toBe(5);
+    expect(state(a).players.get(b.room.sessionId).hand).toBeUndefined();
+  });
+
+  it("recusa ação de quem não está na vez", async () => {
+    const { other } = await twoPlayersStarted();
+    other.room.send("end_turn");
+    await waitFor(() => other.errors.length > 0);
+    expect(other.errors[0]).toMatch(/não é a vez/i);
+  });
+
+  it("joga a mão, passa a vez e registra no log", async () => {
+    const { current, other } = await twoPlayersStarted();
+    current.room.send("play_all_cards");
+    await waitFor(() => lastHand(current).length === 0);
+    current.room.send("end_turn");
+    await waitFor(() => state(current).currentPlayerId === other.room.sessionId);
+    expect([...state(current).log].some((l: string) => l.includes("jogou"))).toBe(true);
+  });
+
+  it("o bot joga o turno dele e devolve a vez", async () => {
+    const a = await createWithName("Ana");
+    a.room.send("add_bot");
+    a.room.send("toggle_ready");
+    await waitFor(() => state(a).players.size === 2 && state(a).players.get(a.room.sessionId).ready);
+    a.room.send("start_game");
+    await waitFor(() => state(a).phase === "playing" && a.hands.length > 0);
+    a.room.send("play_all_cards");
+    await waitFor(() => lastHand(a).length === 0);
+    a.room.send("end_turn");
+    await waitFor(() => state(a).currentPlayerId === a.room.sessionId && lastHand(a).length === 5);
+    expect([...state(a).log].some((l: string) => l.startsWith("Bot 1 jogou"))).toBe(true);
+  });
+
+  it("depois de uma queda, reconecta no mesmo assento e recebe a mão de novo", async () => {
+    const { a } = await twoPlayersStarted();
+    const hand = lastHand(a);
+    const { reconnectionToken, sessionId } = a.room;
+    await a.room.leave(false);
+    // Essa conexão já caiu: sair dela de novo no `afterEach` nunca terminaria.
+    rooms.splice(rooms.indexOf(a.room), 1);
+    const back = seat(await client().reconnect(reconnectionToken));
+    await waitFor(() => back.hands.length > 0);
+    expect(back.room.sessionId).toBe(sessionId);
+    expect(lastHand(back)).toEqual(hand);
+  });
+});
