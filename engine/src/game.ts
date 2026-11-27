@@ -410,6 +410,7 @@ export class GameEngine {
     }
     this.enterRoom(player, toRoomId);
     this.checkGameEnd();
+    this.passTurnIfKnockedOut(player);
   }
 
   /** Coloca o peão na sala e aplica os efeitos de chegada (ver `roomEntry.ts`). */
@@ -667,6 +668,7 @@ export class GameEngine {
     this.applyEffectsOrSetChoice(player, card, card.acquireEffects, card.acquireChoices);
     this.maybeGrantTeleport(player, card);
     this.refillDungeonSlot(slotIndex);
+    this.passTurnIfKnockedOut(player);
   }
 
   /** Luta um monstro na Dungeon Row pagando Swords — vai pro descarte da masmorra, não pro baralho do jogador. */
@@ -688,6 +690,7 @@ export class GameEngine {
     this.pushLog(`${player.name} derrotou ${card.nomePt} na Dungeon Row.`);
     this.applyEffectsOrSetChoice(player, card, card.acquireEffects, card.acquireChoices);
     this.refillDungeonSlot(slotIndex);
+    this.passTurnIfKnockedOut(player);
   }
 
   /**
@@ -786,12 +789,7 @@ export class GameEngine {
       throw new Error(`${player.name} precisa jogar todas as cartas da mão antes de terminar o turno.`);
     }
 
-    player.discardPile.push(...player.playedThisTurn);
-    player.hand = [];
-    player.playedThisTurn = [];
-    player.resources = emptyResources();
-    player.bootsExhausted = false;
-    player.pendingClankOffset = 0;
+    this.clearTurnArea(player);
 
     // Muta o mesmo objeto (em vez de substituí-lo no array) pra qualquer referência
     // externa ao jogador (ex: sync do Colyseus) continuar válida depois do turno.
@@ -800,6 +798,29 @@ export class GameEngine {
     player.drawPile = drawPile;
     player.discardPile = discardPile;
 
+    this.advanceTurn();
+  }
+
+  /** Fim da área de jogo do turno: cartas para o descarte, recursos e travas zerados. */
+  private clearTurnArea(player: PlayerState) {
+    player.discardPile.push(...player.hand, ...player.playedThisTurn);
+    player.hand = [];
+    player.playedThisTurn = [];
+    player.resources = emptyResources();
+    player.bootsExhausted = false;
+    player.pendingClankOffset = 0;
+  }
+
+  /**
+   * Chamar ao FIM de toda ação que pode causar dano ao próprio jogador da vez. Quem foi
+   * nocauteado não joga mais (regra oficial), então a vez precisa passar sozinha: sem isso
+   * ele não poderia encerrar o turno e ninguém mais jogaria.
+   */
+  private passTurnIfKnockedOut(player: PlayerState) {
+    if (this.state.phase === "ended" || !player.knockedOut || this.currentPlayer !== player) return;
+    this.state.pending = null;
+    this.clearTurnArea(player);
+    this.pushLog(`${player.name} foi nocauteado no próprio turno — a vez passou.`);
     this.advanceTurn();
   }
 

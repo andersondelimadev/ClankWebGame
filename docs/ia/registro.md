@@ -1,5 +1,16 @@
 # Registro de uso de IA
 
+## 2026-11-27: correção do travamento por nocaute (Aula 07)
+
+- **Pedido:** commitar o passo 5 e corrigir o travamento.
+- **Gerado pela IA:** commit do passo 5; `knockout.test.ts` (escrito antes da correção),
+  `passTurnIfKnockedOut`, aula 07.
+- **Verificação:** 5 testes falhando antes e passando depois; 137 testes no total; das 80
+  partidas de caracterização, 12 não terminavam e passaram a terminar, e só elas mudaram;
+  pelo container, com dois jogadores, o nocaute no próprio turno passou a vez e a partida
+  chegou ao fim.
+- **Revisão humana:** pendente.
+
 ## 2026-11-27: R1, passo 5 (Aula 06)
 
 - **Pedido:** commitar o passo 4 e seguir pelo movimento.

@@ -28,8 +28,8 @@ por testes, junto com a fase que mexer nele. Não haverá reescrita geral.
 | 9 | Bug: um id de item desconhecido enviado pelo cliente compra uma coroa | Validação de entrada | correção própria | aberto |
 | 10 | A regra de desempate está repetida na tela final (`App.tsx`) e em `scoring.ts` | Especialista na informação | R4 | aberto |
 | 11 | Bug: comprar o Invoker of the Ancients concede teleporte sem jogar a carta | Regra do jogo | correção própria | aberto |
-| 12 | **Bug grave:** jogador nocauteado no próprio turno trava a partida (não pode encerrar o turno) | Regra do jogo | **correção própria, prioritária** | aberto |
-| 13 | Bug: o motor permite atravessar túnel com monstro mesmo que o dano complete a trilha de vida (o manual proíbe) | Regra do jogo | correção própria | aberto |
+| 12 | Bug grave: jogador nocauteado no próprio turno travava a partida | Regra do jogo | correção própria | **resolvido** (aula 07) |
+| 13 | Bug: o motor permite atravessar túnel com monstro mesmo que o dano complete a trilha de vida (o manual proíbe); quem cai assim ainda recebe os efeitos e tokens da sala de destino | Regra do jogo | correção própria | aberto |
 
 Observação: `GameScreen.tsx` contém um caractere nulo no texto, e algumas ferramentas o tratam
 como binário. Corrigir junto com o item 7.
