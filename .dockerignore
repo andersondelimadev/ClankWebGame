@@ -1,0 +1,21 @@
+# Tudo que NÃO deve ser enviado ao Docker na hora de construir a imagem.
+# Menos arquivos = build mais rápido, imagem menor e nenhum segredo vazando.
+
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+**/*.log
+
+.git
+.claude
+docs
+research
+
+# Material local, fora do jogo
+images
+*.pdf
+*.xlsx
+map.json
+map_save.json
+map_maker.html
