@@ -77,7 +77,7 @@ Navegador
 | Node/Colyseus (existe) | Partidas em tempo real; o motor TypeScript continua sendo a única fonte das regras |
 | Django REST | Contas, login (JWT), histórico de partidas, painel administrativo |
 | Spring Boot | Cálculo de ranking (Elo) e classificação, com banco próprio (schema separado) |
-| FastAPI (opcional) | Só se surgir uma função própria, como estatísticas ou assistente. Django já cobre a API |
+| FastAPI | Servir o modelo de TensorFlow (fase D3). Django cobre o restante da API |
 
 Trade-off assumido: três linguagens de servidor é mais do que um jogo deste tamanho precisa.
 É uma escolha de aprendizado e será registrada como decisão de arquitetura (ADR).
@@ -98,6 +98,7 @@ Trade-off assumido: três linguagens de servidor é mais do que um jogo deste ta
 | Kubernetes, Terraform | k3s na VM, Helm, infraestrutura como código | `terraform apply` recria o ambiente | 8 |
 | Observabilidade | Métricas, logs, alertas | Painel e alerta disparado em teste | 8 |
 | AWS e GCP | Mesmo chart em outra nuvem | Vídeo curto e código | 9 |
+| ETL, banco relacional, DataOps, desempenho, TensorFlow, GCP | Trilha de dados (`docs/dados/PLANO-DADOS.md`) | Pipeline, métricas e modelo | D1–D3 |
 | Uso de IA | Seção 7 | `docs/ia/` | Todas |
 
 ## 6. Fases
@@ -113,15 +114,20 @@ Cada fase termina com algo funcionando. Duração é **estimativa** para cerca d
 | 4 | Storybook | Componentes extraídos de `GameScreen.tsx`, com stories e testes | 2 |
 | V | **Visual e animações** (`docs/visual/PLANO-VISUAL.md`) | 16 momentos animados, arte original e sons | 3–4 |
 | 5 | API Django | Login, histórico e OpenAPI; servidor de jogo grava o resultado | 3 |
+| D1 | **Dados:** ETL, modelo analítico e BigQuery (`docs/dados/PLANO-DADOS.md`) | Pipeline sem duplicar dados | 3 |
+| D2 | **DataOps e desempenho** | Qualidade de dados barrando o pipeline; ganho medido | 2–3 |
+| D3 | **Modelo em TensorFlow**, servido por FastAPI | Comparado a uma linha de base | 3 |
 | 6 | Module Federation | Shell e remotes com pipelines independentes | 2 |
 | 7 | Ranking em Java | Ranking atualizado ao fim da partida | 2–3 |
 | 8 | Kubernetes e observabilidade | k3s com Helm e Terraform; painéis e alertas; partidas preservadas no deploy | 3 |
 | 9 | Demonstrações AWS e GCP | Ambiente criado, gravado e destruído | 1–2 |
 
-Total estimado: 22 a 26 semanas, sem contar a refatoração do motor e do servidor. As fases 0 a 5
+Total estimado: 30 a 35 semanas, sem contar a refatoração do motor e do servidor. As fases 0 a 5
 (com a V) já formam um portfólio apresentável.
 
-A fase V vem depois das fases 3 e 4 e antes da 5.
+A fase V vem depois das fases 3 e 4 e antes da 5. As fases D1 a D3 vêm depois da 5. Com este
+tamanho, vale priorizar conforme o tipo de vaga: para vagas de dados, D1 a D3 antes das fases
+6 e 7.
 
 A fase 3 vem antes da 4 e da 6: separar estado e componentes evita federar um arquivo de mil linhas.
 
@@ -174,15 +180,15 @@ Em aberto: horas por semana; região e capacidade A1 da conta Oracle.
 
 ## 11. Progresso
 
-- [x] Aula 01: Docker (local, ainda sem commit)
-- [x] Aula 02: SOLID e GRASP, primeira refatoração (local, ainda sem commit)
-- [x] Aula 03: rede de segurança (local, ainda sem commit)
+- [x] Aula 01: Docker
+- [x] Aula 02: SOLID e GRASP, primeira refatoração
+- [x] Aula 03: rede de segurança
 - [ ] Refatoração R0 a R4 (`docs/adr/0002-ordem-da-refatoracao.md`), antes das próximas fases
   - [x] R0: rede de segurança e linha de base (falta o pipeline)
   - [x] Correção: nocaute no próprio turno travava a partida
   - [x] Correção: gemas compravam carta ao serem adquiridas
-  - [ ] R1, motor: pendências, mercado, pontuação, dragão, contagem, movimento, salas,
-    tesouros e cartas feitos; faltam turno, preparação da partida e dois eventos
+  - [x] R1: motor refatorado e eventos tipados (aula 10)
+  - [ ] R2: servidor
 - [ ] Servidor na Oracle
 
 Requisito transversal: **SOLID e GRASP** em todo código (`CLAUDE.md` e `docs/adr/0001`).

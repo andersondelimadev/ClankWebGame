@@ -1,5 +1,19 @@
 # Registro de uso de IA
 
+## 2026-11-27: fim da R1 e trilha de dados (Aula 10)
+
+- **Pedido:** commitar a correção das gemas, fechar a R1 e incluir qualificações de dados de uma
+  vaga colada na conversa.
+- **Gerado pela IA:** commit das gemas; `state.ts`, `journal.ts`, `setup.ts`, `turn.ts`,
+  `gameEnd.ts`, `dangers.ts`, eventos de turno e fim de jogo, testes, aula 10,
+  `docs/dados/PLANO-DADOS.md`.
+- **Verificação:** retratos anteriores inalterados; 161 testes; checagem de tipos; sem `if` por
+  id de carta nem ciclo de importação; 12 partidas pelo container sem parada (3 terminaram, 9
+  atingiram o limite de 200 turnos do roteiro).
+- **Testes alterados:** os que chamavam métodos privados movidos para outros módulos.
+- **Erro no roteiro de teste:** a primeira versão tratou o limite de turnos como travamento.
+- **Revisão humana:** pendente.
+
 ## 2026-11-27: correção das gemas (Aula 09)
 
 - **Pedido:** commitar o passo 6 e corrigir as gemas.

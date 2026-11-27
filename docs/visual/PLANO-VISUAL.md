@@ -53,8 +53,8 @@ Nas três últimas linhas o momento é da mesa inteira, não de um oponente.
 Já emitidos pelo motor (nomes em inglês no código, `engine/src/events.ts`):
 `dragonAttacked` (inclui os cubos sorteados), `playerDamaged`, `playerKnockedOut`,
 `countdownAdvanced`, `playerMoved`, `roomEffect`, `treasureObtained`, `playerEscaped`,
-`cardPlayed`, `cardAcquired`, `monsterDefeated`, `clankChanged` e `itemBought`. Faltam troca
-de turno e fim de jogo.
+`cardPlayed`, `cardAcquired`, `monsterDefeated`, `clankChanged`, `itemBought`, `turnChanged`
+e `gameEnded`. Com isso os 16 momentos têm evento; o servidor passa a transmiti-los na R2.
 
 ## Arte gerada por IA
 
