@@ -33,3 +33,22 @@ test("@celular dá para jogar um turno sem rolar a tela para os lados", async ({
   expect(await overflow()).toBeLessThanOrEqual(0);
   expect(ana.errors).toEqual([]);
 });
+
+test("@celular os nomes dos recursos não se sobrepõem", async ({ page }) => {
+  const ana = new Player(page);
+  await ana.createRoom("Ana");
+  await ana.ready();
+  await ana.start();
+
+  // Mede o próprio texto: a caixa que o contém pode ser menor do que ele.
+  const edges = await page.evaluate(() =>
+    ["Skill", "Swords", "Boots", "Gold"].map((label) => {
+      const span = [...document.querySelectorAll("span")].find((s) => s.textContent === label)!;
+      const range = document.createRange();
+      range.selectNodeContents(span);
+      const box = range.getBoundingClientRect();
+      return { left: box.left, right: box.right };
+    }),
+  );
+  for (let i = 1; i < edges.length; i++) expect(edges[i].left).toBeGreaterThanOrEqual(edges[i - 1].right);
+});
