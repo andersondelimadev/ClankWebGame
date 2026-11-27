@@ -7,6 +7,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 export class Player {
   /** Erros do navegador; um teste saudável termina com a lista vazia. */
   readonly errors: string[] = [];
+  private name = "";
 
   readonly handCards: Locator;
   readonly endTurnButton: Locator;
@@ -112,6 +113,7 @@ export class Player {
     await expect
       .poll(async () => (await this.gameOver.isVisible()) || (await this.handCards.count()) > 0 || !(await this.myTurnBanner.isVisible()))
       .toBe(true);
+    await this.waitUntilConsistent();
   }
 
   /** Executa uma ação e espera a tela reagir, para não clicar duas vezes na mesma coisa. */
@@ -121,9 +123,30 @@ export class Player {
     const before = await picture();
     await action();
     await expect.poll(picture).not.toBe(before);
+    await this.waitUntilConsistent();
+  }
+
+  /**
+   * A mão chega do servidor em uma mensagem própria e o resto do estado logo depois. Só se
+   * age de novo quando o painel do jogador concorda com as cartas na tela.
+   */
+  private async waitUntilConsistent() {
+    const myPanel = this.page
+      .locator("div")
+      .filter({ has: this.page.getByText(this.name, { exact: true }) })
+      .filter({ has: this.page.getByTitle("Cartas na mão") })
+      .last();
+    await expect
+      .poll(async () => {
+        if (await this.gameOver.isVisible()) return true;
+        const shown = await this.handCards.count();
+        return (await myPanel.getByTitle("Cartas na mão").innerText()).endsWith(` ${shown}`);
+      })
+      .toBe(true);
   }
 
   private async enterName(name: string) {
+    this.name = name;
     await this.page.goto("/");
     await this.page.getByLabel("Seu nome").fill(name);
   }

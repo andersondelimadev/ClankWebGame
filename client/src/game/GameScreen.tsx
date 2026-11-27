@@ -675,7 +675,7 @@ export function GameScreen({
           key={snapshot.currentPlayerId}
           initial={{ opacity: 0, y: -16 }}
           animate={{ opacity: 1, y: 0 }}
-          className="absolute inset-x-0 top-0 z-30 flex justify-center pt-2"
+          className="pointer-events-none absolute inset-x-0 top-0 z-30 flex justify-center pt-2"
         >
           {isMyTurn ? (
             <span className="animate-pulse rounded-full bg-amber-500 px-5 py-1.5 text-sm font-black uppercase tracking-widest text-amber-950 shadow-[0_0_20px_rgba(251,191,36,0.5)]">
@@ -719,29 +719,32 @@ export function GameScreen({
             </motion.div>
           )}
 
-          {isMyTurn && snapshot.pendingTeleport && (
-            <motion.div
-              initial={{ opacity: 0, y: -20, x: '-50%' }}
-              animate={{ opacity: 1, y: 0, x: '-50%' }}
-              className="absolute top-6 left-1/2 z-40 rounded-xl bg-indigo-950/90 px-6 py-3 text-center text-sm font-semibold text-indigo-200 shadow-2xl ring-1 ring-indigo-400/50 backdrop-blur-sm"
-            >
-              ✨ {snapshot.pendingTeleport.cardName}: escolha uma câmara adjacente no mapa pra teleportar.
-            </motion.div>
-          )}
+        </div>
 
-          {/* Floating Actions overlay for current room */}
-          <div className="absolute top-4 left-4 z-20 flex flex-wrap gap-2">
+        {/* Instrução e ação ficam ABAIXO do mapa: por cima dele, encobriam as salas do topo,
+            justamente a Entrada e o primeiro corredor. */}
+        {(canLeaveDungeon || (isMyTurn && snapshot.pendingTeleport)) && (
+          <div className="flex shrink-0 flex-wrap items-center justify-center gap-3 border-t border-slate-800 bg-slate-900 px-3 py-2">
+            {isMyTurn && snapshot.pendingTeleport && (
+              <motion.p
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="rounded-xl bg-indigo-950/90 px-4 py-2 text-center text-sm font-semibold text-indigo-200 ring-1 ring-indigo-400/50"
+              >
+                ✨ {snapshot.pendingTeleport.cardName}: escolha uma câmara adjacente no mapa pra teleportar.
+              </motion.p>
+            )}
             {canLeaveDungeon && (
               <button
                 onClick={onLeaveDungeon}
                 disabled={!isMyTurn}
-                className="rounded-xl bg-emerald-600/90 px-4 py-2 text-sm font-bold text-emerald-50 shadow-lg backdrop-blur hover:bg-emerald-500 active:scale-95 disabled:opacity-40 transition-all"
+                className="rounded-xl bg-emerald-600/90 px-4 py-2 text-sm font-bold text-emerald-50 shadow-lg hover:bg-emerald-500 active:scale-95 disabled:opacity-40 transition-all"
               >
                 Sair da Masmorra!
               </button>
             )}
           </div>
-        </div>
+        )}
 
         {/* Bottom Panel: Hand & Resources */}
         <div className="relative flex shrink-0 h-44 flex-col border-t border-slate-800 bg-slate-900 shadow-[0_-8px_30px_rgba(0,0,0,0.5)] z-20 sm:h-48 sm:flex-row">
