@@ -1,4 +1,5 @@
 import { compareStandings } from "@clank/engine";
+import { motion } from "framer-motion";
 import { Avatar } from "../components/Avatar";
 import type { PlayerSnapshot, RoomSnapshot } from "../net/snapshot";
 
@@ -27,8 +28,12 @@ export function EndScreen({ snapshot, onLeave }: EndScreenProps) {
         <section className="rounded-2xl bg-slate-900/70 p-4 shadow-xl ring-1 ring-white/10">
           <ul className="space-y-2">
             {ranked.map((p, i) => (
-              <li
+              <motion.li
                 key={p.id}
+                // Do último colocado ao vencedor, que chega por fim.
+                initial={{ opacity: 0, x: -24 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.18 * (ranked.length - 1 - i) }}
                 className={`flex items-center justify-between rounded-xl px-4 py-3 ${
                   i === 0 ? "bg-amber-500 text-slate-950" : "bg-slate-800"
                 }`}
@@ -42,7 +47,7 @@ export function EndScreen({ snapshot, onLeave }: EndScreenProps) {
                   )}
                 </span>
                 <span className="font-mono">{p.finalScore} pts</span>
-              </li>
+              </motion.li>
             ))}
           </ul>
         </section>

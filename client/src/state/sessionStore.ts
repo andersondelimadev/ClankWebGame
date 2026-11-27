@@ -1,83 +1,97 @@
-/**
- * O estado da sessão (Zustand). As telas leem daqui e pedem mudanças por `lobbyActions` e
- * `gameActions`; quem escreve é a conexão.
- */
-import { create } from "zustand";
-import { createConnection } from "../net/connection";
-import type { EventPopup } from "../notices/notice";
-import { createNoticeQueue } from "../notices/noticeQueue";
-import { noticesFor } from "../notices/noticeRules";
-import type { RoomSnapshot } from "../net/snapshot";
-
-const ACTION_ERROR_TTL_MS = 4000;
-
-export interface SessionState {
-  /** `null` fora de uma sala. */
-  sessionId: string | null;
-  snapshot: RoomSnapshot | null;
-  /** A mão chega só para o dono, em mensagem própria. */
-  hand: string[];
-  /** Falha ao criar ou entrar em uma sala. */
-  error: string | null;
-  /** Jogada recusada pelo servidor; some sozinha. */
-  actionError: string | null;
-  /** Avisos do que acabou de acontecer na partida. */
-  notices: EventPopup[];
-  connecting: boolean;
-  reconnecting: boolean;
-}
-
-export const useSession = create<SessionState>()(() => ({
-  sessionId: null,
-  snapshot: null,
-  hand: [],
-  error: null,
-  actionError: null,
-  notices: [],
-  connecting: false,
-  reconnecting: false,
-}));
-
-const set = useSession.setState;
-const showNotices = createNoticeQueue((change) => set((state) => ({ notices: change(state.notices) })));
-
-export const connection = createConnection({
-  joined: (sessionId) => set({ sessionId }),
-  snapshot: (snapshot) => set({ snapshot }),
-  hand: (hand) => set({ hand }),
-  // Os eventos alimentam os avisos (e, na fase visual, as animações). Eles chegam depois
-  // do estado, então os nomes dos jogadores já estão atualizados.
-  events: (events) => {
-    const players = useSession.getState().snapshot?.players ?? [];
-    showNotices(noticesFor(events, (id) => players.find((p) => p.id === id)?.name ?? "?"));
-  },
-  rejected: (actionError) => {
-    set({ actionError });
-    setTimeout(() => set({ actionError: null }), ACTION_ERROR_TTL_MS);
-  },
-  left: () => set({ sessionId: null, snapshot: null, hand: [], notices: [] }),
-  reconnecting: (reconnecting) => set({ reconnecting }),
-});
-
-/** Entra em uma sala, mostrando o andamento e a falha, se houver. */
-async function enter(attempt: () => Promise<void>, fallbackMessage: string) {
-  set({ connecting: true, error: null });
-  try {
-    await attempt();
-  } catch (err) {
-    set({ error: err instanceof Error ? err.message : fallbackMessage });
-  } finally {
-    set({ connecting: false });
-  }
-}
-
-export const lobbyActions = {
-  createRoom: (name: string) => enter(() => connection.create(name), "Falha ao criar sala."),
-  joinRoom: (code: string, name: string) => enter(() => connection.join(code, name), "Sala não encontrada."),
-  toggleReady: () => connection.send("toggle_ready"),
-  addBot: () => connection.send("add_bot"),
-  removeBot: (botId: string) => connection.send("remove_bot", botId),
-  setColor: (color: string) => connection.send("set_color", color),
-  startGame: () => connection.send("start_game"),
-  leaveRoom: () => connection.leave(),
-};
+/**
+ * O estado da sessão (Zustand). As telas leem daqui e pedem mudanças por `lobbyActions` e
+ * `gameActions`; quem escreve é a conexão.
+ */
+import { create } from "zustand";
+import { isCentral, planEffects } from "../effects/effectRules";
+import { clearEffects, playEffects } from "../effects/effectsStore";
+import { prefersReducedEffects } from "../effects/preferences";
+import { createConnection } from "../net/connection";
+import type { EventPopup } from "../notices/notice";
+import { createNoticeQueue } from "../notices/noticeQueue";
+import { noticesFor } from "../notices/noticeRules";
+import type { RoomSnapshot } from "../net/snapshot";
+
+const ACTION_ERROR_TTL_MS = 4000;
+
+export interface SessionState {
+  /** `null` fora de uma sala. */
+  sessionId: string | null;
+  snapshot: RoomSnapshot | null;
+  /** A mão chega só para o dono, em mensagem própria. */
+  hand: string[];
+  /** Falha ao criar ou entrar em uma sala. */
+  error: string | null;
+  /** Jogada recusada pelo servidor; some sozinha. */
+  actionError: string | null;
+  /** Avisos do que acabou de acontecer na partida. */
+  notices: EventPopup[];
+  connecting: boolean;
+  reconnecting: boolean;
+}
+
+export const useSession = create<SessionState>()(() => ({
+  sessionId: null,
+  snapshot: null,
+  hand: [],
+  error: null,
+  actionError: null,
+  notices: [],
+  connecting: false,
+  reconnecting: false,
+}));
+
+const set = useSession.setState;
+const showNotices = createNoticeQueue((change) => set((state) => ({ notices: change(state.notices) })));
+
+export const connection = createConnection({
+  joined: (sessionId) => set({ sessionId }),
+  snapshot: (snapshot) => set({ snapshot }),
+  hand: (hand) => set({ hand }),
+  // Os eventos alimentam as animações e os avisos. Eles chegam depois do estado, então os
+  // nomes dos jogadores já estão atualizados.
+  events: (events) => {
+    const { snapshot, sessionId } = useSession.getState();
+    const myId = sessionId ?? "";
+    const reduced = prefersReducedEffects();
+    // Com a cena do dragão, o aviso do ataque seria repetido.
+    const notices = noticesFor(
+      events,
+      (id) => snapshot?.players.find((p) => p.id === id)?.name ?? "?",
+      (event) => isCentral(event, myId) && (reduced || event.type !== "dragonAttacked"),
+    );
+    playEffects(planEffects(events), myId, reduced, () => showNotices(notices));
+  },
+  rejected: (actionError) => {
+    set({ actionError });
+    setTimeout(() => set({ actionError: null }), ACTION_ERROR_TTL_MS);
+  },
+  left: () => {
+    clearEffects();
+    set({ sessionId: null, snapshot: null, hand: [], notices: [] });
+  },
+  reconnecting: (reconnecting) => set({ reconnecting }),
+});
+
+/** Entra em uma sala, mostrando o andamento e a falha, se houver. */
+async function enter(attempt: () => Promise<void>, fallbackMessage: string) {
+  set({ connecting: true, error: null });
+  try {
+    await attempt();
+  } catch (err) {
+    set({ error: err instanceof Error ? err.message : fallbackMessage });
+  } finally {
+    set({ connecting: false });
+  }
+}
+
+export const lobbyActions = {
+  createRoom: (name: string) => enter(() => connection.create(name), "Falha ao criar sala."),
+  joinRoom: (code: string, name: string) => enter(() => connection.join(code, name), "Sala não encontrada."),
+  toggleReady: () => connection.send("toggle_ready"),
+  addBot: () => connection.send("add_bot"),
+  removeBot: (botId: string) => connection.send("remove_bot", botId),
+  setColor: (color: string) => connection.send("set_color", color),
+  startGame: () => connection.send("start_game"),
+  leaveRoom: () => connection.leave(),
+};

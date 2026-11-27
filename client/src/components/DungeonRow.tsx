@@ -4,6 +4,7 @@ import { cardImageUrl } from "../game/cardImages";
 import type { CardPreview } from "../hooks/useCardPreview";
 import { useDungeonFlashes } from "../hooks/useDungeonFlashes";
 import { InfoButton } from "./InfoButton";
+import { LeavingCard } from "./LeavingCard";
 
 /**
  * Dungeon Row
@@ -76,22 +77,7 @@ export function DungeonRow({ slots, isMyTurn, onAcquire, onFight, preview }: {
                     {isMonster ? 'Atacar' : 'Comprar'}
                   </span>
                 </div>
-                {/* Flash de "comprada"/"derrotado" -- acende quando ESSE slot acabou de
-                    trocar de carta. Sem AnimatePresence/exit (mesmo motivo de cima) —
-                    o próprio `animate` já desvanece pra opacity 0 antes do estado
-                    limpar (800ms), então não perde o efeito visual removendo o exit. */}
-                {dungeonFlashes[slotIndex] && (
-                  <motion.div
-                    initial={{ opacity: 0.95 }}
-                    animate={{ opacity: 0 }}
-                    transition={{ duration: 0.75 }}
-                    className={`pointer-events-none absolute inset-0 z-50 flex items-center justify-center rounded-lg text-center text-xs font-black uppercase leading-tight tracking-wide ${
-                      dungeonFlashes[slotIndex] === "bought" ? "bg-amber-400/60 text-amber-950" : "bg-red-500/60 text-red-950"
-                    }`}
-                  >
-                    {dungeonFlashes[slotIndex] === "bought" ? "Comprada!" : "Derrotado!"}
-                  </motion.div>
-                )}
+                {dungeonFlashes[slotIndex] && <LeavingCard flash={dungeonFlashes[slotIndex]} />}
               </motion.div>
             );
           })}

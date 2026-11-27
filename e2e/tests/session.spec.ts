@@ -52,3 +52,18 @@ test("@celular os nomes dos recursos não se sobrepõem", async ({ page }) => {
   );
   for (let i = 1; i < edges.length; i++) expect(edges[i].left).toBeGreaterThanOrEqual(edges[i - 1].right);
 });
+
+test("@celular as ações do oponente aparecem sem precisar rolar a tela", async ({ page, viewport }) => {
+  test.skip((viewport?.width ?? 0) >= 768, "em tela larga os painéis estão sempre à vista");
+  const ana = new Player(page);
+  await ana.createRoom("Ana");
+  await ana.addBot();
+  await ana.ready();
+  await ana.start();
+  await ana.playWholeHand();
+  await ana.endTurnButton.scrollIntoViewIfNeeded();
+
+  await ana.endTurn();
+
+  await expect(page.locator("[data-effect=ticker]").getByText("Bot 1:")).toBeInViewport();
+});

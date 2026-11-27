@@ -28,10 +28,10 @@ export function EventPopups({ popups }: { popups: EventPopup[] }) {
           initial={{ opacity: 0, scale: 0.7, y: -12 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ type: "spring", stiffness: 400, damping: 24 }}
-          className={`flex max-w-sm items-center gap-3 rounded-2xl px-5 py-3 text-center shadow-2xl ring-2 ${POPUP_STYLES[p.kind]}`}
+          className={`flex max-w-sm items-center gap-2 rounded-2xl px-4 py-2 text-center shadow-2xl ring-2 sm:gap-3 sm:px-5 sm:py-3 ${POPUP_STYLES[p.kind]}`}
         >
-          <span className="shrink-0 text-2xl">{p.icon}</span>
-          <span className="text-sm font-bold leading-snug text-white">{p.text}</span>
+          <span className="shrink-0 text-xl sm:text-2xl">{p.icon}</span>
+          <span className="text-xs font-bold leading-snug text-white sm:text-sm">{p.text}</span>
         </motion.div>
       ))}
     </div>,

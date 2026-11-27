@@ -31,6 +31,21 @@ export class Player {
     this.reachableRooms = page.getByRole("button", { name: /^Ir para / });
   }
 
+  /**
+   * Anota cada aviso que aparecer, na hora em que aparece: eles somem sozinhos, e procurar
+   * em um instante fixo daria um teste instável. Chamar antes de abrir a página.
+   */
+  async recordNotices(): Promise<() => Promise<string[]>> {
+    await this.page.addInitScript(() => {
+      const seen = new Set<string>();
+      Object.assign(window, { seenNotices: seen });
+      new MutationObserver(() => {
+        for (const notice of document.querySelectorAll("[role=status] > *")) seen.add(notice.textContent ?? "");
+      }).observe(document, { childList: true, subtree: true });
+    });
+    return () => this.page.evaluate(() => [...(window as unknown as { seenNotices: Set<string> }).seenNotices]);
+  }
+
   /** Cria uma sala e devolve o código de 4 dígitos. */
   async createRoom(name: string): Promise<string> {
     await this.enterName(name);
