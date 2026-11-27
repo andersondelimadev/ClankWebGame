@@ -1,5 +1,16 @@
 # Registro de uso de IA
 
+## 2026-11-27: R1, passos 1 a 3 (Aula 04)
+
+- **Pedido:** fazer o commit e começar a refatoração do motor.
+- **Gerado pela IA:** quatro commits da linha de base; `pending.ts`, `market.ts`, `scoring.ts`;
+  ajustes no servidor e nos testes; aula 04.
+- **Verificação:** 124 testes e checagem de tipos depois de cada passo; retratos de
+  caracterização sem nenhuma alteração.
+- **Testes alterados:** os que liam os três campos antigos foram adaptados ao novo formato.
+- **Erro da IA:** um primeiro comando de edição falhou por aspas antes de alterar qualquer arquivo.
+- **Revisão humana:** pendente.
+
 ## 2026-11-27: rede de segurança (Aula 03)
 
 - **Pedido:** começar refatorando todo o código; opinião sobre o que mais o plano precisa.

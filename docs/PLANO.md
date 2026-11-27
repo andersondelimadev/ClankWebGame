@@ -111,13 +111,17 @@ Cada fase termina com algo funcionando. Duração é **estimativa** para cerca d
 | 2 | Pipeline e qualidade | Cada push testa e analisa; deploy automático da `main` | 2 |
 | 3 | Zustand | Estado em stores; um E2E de partida passando antes e depois | 2 |
 | 4 | Storybook | Componentes extraídos de `GameScreen.tsx`, com stories e testes | 2 |
+| V | **Visual e animações** (`docs/visual/PLANO-VISUAL.md`) | 16 momentos animados, arte original e sons | 3–4 |
 | 5 | API Django | Login, histórico e OpenAPI; servidor de jogo grava o resultado | 3 |
 | 6 | Module Federation | Shell e remotes com pipelines independentes | 2 |
 | 7 | Ranking em Java | Ranking atualizado ao fim da partida | 2–3 |
 | 8 | Kubernetes e observabilidade | k3s com Helm e Terraform; painéis e alertas; partidas preservadas no deploy | 3 |
 | 9 | Demonstrações AWS e GCP | Ambiente criado, gravado e destruído | 1–2 |
 
-Total estimado: 19 a 22 semanas. As fases 0 a 5 já formam um portfólio apresentável.
+Total estimado: 22 a 26 semanas, sem contar a refatoração do motor e do servidor. As fases 0 a 5
+(com a V) já formam um portfólio apresentável.
+
+A fase V vem depois das fases 3 e 4 e antes da 5.
 
 A fase 3 vem antes da 4 e da 6: separar estado e componentes evita federar um arquivo de mil linhas.
 
@@ -174,6 +178,8 @@ Em aberto: horas por semana; região e capacidade A1 da conta Oracle.
 - [x] Aula 02: SOLID e GRASP, primeira refatoração (local, ainda sem commit)
 - [x] Aula 03: rede de segurança (local, ainda sem commit)
 - [ ] Refatoração R0 a R4 (`docs/adr/0002-ordem-da-refatoracao.md`), antes das próximas fases
+  - [x] R0: rede de segurança e linha de base (falta o pipeline)
+  - [ ] R1, motor: pendências, mercado e pontuação feitos; faltam dragão, movimento e cartas
 - [ ] Servidor na Oracle
 
 Requisito transversal: **SOLID e GRASP** em todo código (`CLAUDE.md` e `docs/adr/0001`).
