@@ -18,7 +18,7 @@ por testes, junto com a fase que mexer nele. Não haverá reescrita geral.
 | # | Problema | Princípio | Quando resolver | Estado |
 |---|---|---|---|---|
 | 1 | Cartas tratadas por `id` dentro do motor | OCP, Polimorfismo | agora | **resolvido** |
-| 2 | `GameEngine` (era cerca de 1.070 linhas, agora 990) ainda cuida de turno, movimento, dragão, cartas e log | SRP, Alta coesão | R1 | em andamento: mercado e pontuação extraídos |
+| 2 | `GameEngine` (era cerca de 1.070 linhas, agora 940) ainda cuida de turno, movimento, cartas e log | SRP, Alta coesão | R1 | em andamento: mercado, pontuação, dragão e contagem extraídos |
 | 3 | Três campos de pendência; cada novo tipo mudava motor, servidor e cliente | OCP, Variações protegidas | R1 (motor) e R4 (cliente) | **motor resolvido**; servidor e cliente ainda têm três campos |
 | 4 | `ClankRoom.ts` (cerca de 610 linhas) mistura transporte, sincronização, IA do bot e códigos de sala | SRP, Controlador | fase de pipeline | aberto |
 | 5 | A interface decide os avisos lendo o texto em português do log | Baixo acoplamento, DIP | fase Zustand (eventos tipados) | aberto |

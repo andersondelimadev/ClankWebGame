@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+import { createDragon, drawCubes } from "../src/dragon.js";
+import { GameEngine } from "../src/game.js";
+import { createPlayer } from "../src/player.js";
+import { HEALTH_TRACK_SIZE } from "../src/types.js";
+
+/** rng fixo em 0: sempre sai o primeiro cubo do saco (os dos jogadores vêm antes dos pretos). */
+function game() {
+  const g = new GameEngine(
+    [
+      { id: "p1", name: "A" },
+      { id: "p2", name: "B" },
+    ],
+    () => 0,
+  );
+  g.state.dungeonRow.slots = [null, null, null, null, null, null];
+  for (const p of g.state.players) p.clank = 0;
+  g.state.dragon.rageTrackPosition = 1; // 2 cubos por ataque
+  return g;
+}
+
+const attack = (g: GameEngine) => (g as unknown as { triggerDragonAttack: () => void }).triggerDragonAttack();
+
+describe("saco do dragão (sem montar uma partida)", () => {
+  it("retira os cubos sorteados e informa o dono de cada um, na ordem", () => {
+    const dragon = createDragon(2);
+    const player = createPlayer("p1", "A", () => 0);
+    player.clank = 1;
+    expect(drawCubes(dragon, [player], 3, () => 0)).toEqual(["p1", null, null]);
+    expect(player.clank).toBe(0);
+    expect(dragon.blackCubesInBag).toBe(22);
+  });
+});
+
+describe("eventos do jogo", () => {
+  it("ataque do dragão: primeiro os cubos sorteados, depois o dano de cada atingido", () => {
+    const g = game();
+    g.state.players[0].clank = 1;
+    attack(g);
+    expect(g.state.events).toEqual([
+      { type: "dragonAttacked", cubes: ["p1", null] },
+      { type: "playerDamaged", playerId: "p1", amount: 1, source: "dragon" },
+    ]);
+  });
+
+  it("nocaute pelo dragão: dano, nocaute e início da contagem regressiva", () => {
+    const g = game();
+    g.state.players[0].clank = 1;
+    g.state.players[0].damage = HEALTH_TRACK_SIZE - 1;
+    attack(g);
+    expect(g.state.events.map((e) => e.type)).toEqual([
+      "dragonAttacked",
+      "playerDamaged",
+      "playerKnockedOut",
+      "countdownAdvanced",
+    ]);
+  });
+
+  it("quem já foi nocauteado não leva dano nem gera evento de dano", () => {
+    const g = game();
+    g.state.players[1].clank = 2;
+    g.state.players[1].knockedOut = true;
+    attack(g);
+    expect(g.state.events).toEqual([{ type: "dragonAttacked", cubes: ["p2", "p2"] }]);
+    expect(g.state.players[1].damage).toBe(0);
+  });
+});

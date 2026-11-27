@@ -179,7 +179,8 @@ Em aberto: horas por semana; região e capacidade A1 da conta Oracle.
 - [x] Aula 03: rede de segurança (local, ainda sem commit)
 - [ ] Refatoração R0 a R4 (`docs/adr/0002-ordem-da-refatoracao.md`), antes das próximas fases
   - [x] R0: rede de segurança e linha de base (falta o pipeline)
-  - [ ] R1, motor: pendências, mercado e pontuação feitos; faltam dragão, movimento e cartas
+  - [ ] R1, motor: pendências, mercado, pontuação, dragão e contagem feitos; faltam movimento,
+    cartas e os demais eventos
 - [ ] Servidor na Oracle
 
 Requisito transversal: **SOLID e GRASP** em todo código (`CLAUDE.md` e `docs/adr/0001`).

@@ -259,6 +259,18 @@ export interface BoardDefinition {
 }
 
 /** Trilha de Fúria do dragão — a posição controla quantos cubos são sorteados num ataque. */
+/** Posição e dono da Trilha de Contagem Regressiva (parte do estado da partida). */
+export interface CountdownState {
+  /** 0 = ainda não começou; 1..COUNTDOWN_TRACK_SIZE = casa atual de `countdownPlayerId` na trilha. */
+  countdownTrack: number;
+  /**
+   * Id do primeiro jogador a sair da masmorra ou ser nocauteado — SÓ ele anda na
+   * Trilha de Contagem Regressiva (regra oficial: os demais que saírem/forem
+   * nocauteados depois NÃO usam a trilha). null até isso acontecer.
+   */
+  countdownPlayerId: string | null;
+}
+
 export interface DragonState {
   rageTrackPosition: number;
   /**

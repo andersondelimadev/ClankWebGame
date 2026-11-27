@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { getCard } from "../src/cards.js";
 import { BOARD } from "../src/board.js";
-import { BLACK_CUBE_COUNT, GameEngine } from "../src/game.js";
+import { BLACK_CUBE_COUNT } from "../src/dragon.js";
+import { GameEngine } from "../src/game.js";
 import type { PendingOf, PendingType } from "../src/types.js";
 
 /** A pendência atual, se for do tipo pedido. */

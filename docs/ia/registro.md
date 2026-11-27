@@ -1,5 +1,16 @@
 # Registro de uso de IA
 
+## 2026-11-27: R1, passo 4 (Aula 05)
+
+- **Pedido:** commitar os passos 1 a 3 e seguir pelo dragão.
+- **Gerado pela IA:** dois commits; `dragon.ts`, `countdown.ts`, `events.ts`, testes de eventos,
+  aula 05.
+- **Verificação:** 128 testes, checagem de tipos, retratos inalterados; imagem Docker
+  reconstruída e 15 turnos jogados contra o bot pelo container.
+- **Problema encontrado:** uma reconstrução anterior do Docker travou por mais de 10 minutos e
+  foi encerrada; a seguinte terminou em 11 s. Causa não identificada.
+- **Revisão humana:** pendente.
+
 ## 2026-11-27: R1, passos 1 a 3 (Aula 04)
 
 - **Pedido:** fazer o commit e começar a refatoração do motor.

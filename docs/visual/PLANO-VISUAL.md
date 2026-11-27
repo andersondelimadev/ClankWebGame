@@ -50,6 +50,10 @@ R1 motor (emite eventos) → R2 servidor (transmite) → R3 testes de tela
 
 Nas três últimas linhas o momento é da mesa inteira, não de um oponente.
 
+Já emitidos pelo motor (nomes em inglês no código, `engine/src/events.ts`):
+`dragonAttacked` (inclui os cubos sorteados), `playerDamaged`, `playerKnockedOut` e
+`countdownAdvanced`.
+
 ## Arte gerada por IA
 
 - Peças previstas: dragão em repouso e dragão atacando.

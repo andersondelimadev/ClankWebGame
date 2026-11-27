@@ -8,14 +8,18 @@ import {
 } from "./cards.js";
 import { BOARD } from "./board.js";
 import { CONDITIONS } from "./conditions.js";
+import { advanceCountdown, startCountdown } from "./countdown.js";
 import { buyFromMarket } from "./market.js";
 import { PENDING_RULES } from "./pending.js";
 import { drawCards, shuffle, type Rng } from "./deck.js";
+import { advanceRage, createDragon, cubesPerAttack, drawCubes, returnBlackCubes } from "./dragon.js";
+import type { DamageSource, GameEvent } from "./events.js";
 import { createPlayer, drawHand, HAND_SIZE } from "./player.js";
 import { computeFinalScores, pickWinner } from "./scoring.js";
 import type {
   CardDefinition,
   CardEffects,
+  CountdownState,
   DragonState,
   EffectChoiceOption,
   MarketItemId,
@@ -38,28 +42,6 @@ import {
 /** CONFIRMADO no manual oficial: "Shuffle the Dungeon Deck and deal six cards..." */
 export const DUNGEON_ROW_SIZE = 6;
 
-/**
- * Trilha de Fúria — CONFIRMADO pelo usuário (playtest do jogo físico, 2026-07-28), 7
- * casas: quantos cubos cada ataque do dragão sorteia, por casa (índice 0 = casa 1).
- * Substituiu a fórmula antiga (`posição - 1`), que só batia por coincidência na casa 5
- * — o único ponto que eu tinha confirmado antes ("5ª casa sorteia 4 cubos").
- */
-export const RAGE_TRACK_CUBES = [2, 2, 3, 3, 4, 4, 5];
-const RAGE_TRACK_SIZE = RAGE_TRACK_CUBES.length;
-
-/**
- * Casa inicial da Trilha de Fúria por número de jogadores — CONFIRMADO no manual
- * oficial ("Place the Dragon marker... 4-player: first space. 3-player: second space.
- * 2-player: third space."). 1 jogador (solo) não é modo oficial — usa a mesma casa de
- * 2 jogadores como aproximação razoável.
- */
-function startingRageTrackPosition(playerCount: number): number {
-  if (playerCount >= 4) return 1;
-  if (playerCount === 3) return 2;
-  return 3; // 2 jogadores (ou 1, solo — aproximação)
-}
-/** Quantidade de cubos "pretos" (neutros) no saco do dragão — CONFIRMADO no manual oficial ("24 Dragon Cubes"). */
-export const BLACK_CUBE_COUNT = 24;
 
 /**
  * Artefatos excluídos do jogo com menos de 4 jogadores — CONFIRMADO no manual oficial:
@@ -122,7 +104,7 @@ export interface DungeonRowState {
   discardPile: string[];
 }
 
-export interface GameState {
+export interface GameState extends CountdownState {
   players: PlayerState[];
   currentPlayerIndex: number;
   dungeonRow: DungeonRowState;
@@ -143,14 +125,8 @@ export interface GameState {
   turnNumber: number;
   phase: "playing" | "ended";
   log: string[];
-  /** 0 = ainda não começou; 1..COUNTDOWN_TRACK_SIZE = casa atual de `countdownPlayerId` na trilha. */
-  countdownTrack: number;
-  /**
-   * Id do primeiro jogador a sair da masmorra ou ser nocauteado — SÓ ele anda na
-   * Trilha de Contagem Regressiva (regra oficial: os demais que saírem/forem
-   * nocauteados depois NÃO usam a trilha). null até isso acontecer.
-   */
-  countdownPlayerId: string | null;
+  /** Tudo o que aconteceu, em ordem; só cresce (como o `log`). Ver `events.ts`. */
+  events: GameEvent[];
   /** Pontuação final por jogador — só definida quando `phase === "ended"`. */
   finalScores?: Record<string, number>;
   /**
@@ -185,7 +161,7 @@ export class GameEngine {
       currentPlayerIndex: 0,
       dungeonRow: { slots, drawPile: dungeonDeck, discardPile: [] },
       reserve: { remaining: { ...RESERVE_STARTING_COUNTS } },
-      dragon: { rageTrackPosition: startingRageTrackPosition(playerInfos.length), blackCubesInBag: BLACK_CUBE_COUNT },
+      dragon: createDragon(playerInfos.length),
       market: { masterKeysRemaining: 2, backpacksRemaining: 2, crownsAvailable: [...CROWN_VALUES] },
       claimedArtifacts: excludedArtifactRooms(playerInfos.length, rng),
       claimedMonkeyIdols: {},
@@ -193,6 +169,7 @@ export class GameEngine {
       turnNumber: 1,
       phase: "playing",
       log: [],
+      events: [],
       countdownTrack: 0,
       countdownPlayerId: null,
       pending: null,
@@ -404,24 +381,28 @@ export class GameEngine {
     }
   }
 
-  private damagePlayer(player: PlayerState, amount: number) {
+  private emit(event: GameEvent) {
+    this.state.events.push(event);
+  }
+
+  private damagePlayer(player: PlayerState, amount: number, source: DamageSource) {
+    const before = player.damage;
     player.damage = Math.min(HEALTH_TRACK_SIZE, player.damage + amount);
+    if (player.damage > before) {
+      this.emit({ type: "playerDamaged", playerId: player.id, amount: player.damage - before, source });
+    }
     if (player.damage >= HEALTH_TRACK_SIZE && !player.knockedOut) {
       player.knockedOut = true;
       this.pushLog(`${player.name} foi nocauteado!`);
+      this.emit({ type: "playerKnockedOut", playerId: player.id });
       this.startCountdownIfNeeded(player);
     }
   }
 
-  /**
-   * Na primeira vez que QUALQUER jogador sai da masmorra ou é nocauteado, ele (e só
-   * ele) passa a andar na Trilha de Contagem Regressiva — ver `processCountdownStep`.
-   */
   private startCountdownIfNeeded(player: PlayerState) {
-    if (this.state.countdownPlayerId !== null) return;
-    this.state.countdownPlayerId = player.id;
-    this.state.countdownTrack = 1;
+    if (!startCountdown(this.state, player.id)) return;
     this.pushLog(`${player.name} foi o primeiro a sair da masmorra ou ser nocauteado — a Trilha de Contagem Regressiva começou.`);
+    this.emit({ type: "countdownAdvanced", playerId: player.id, space: this.state.countdownTrack });
   }
 
   /**
@@ -465,7 +446,7 @@ export class GameEngine {
       player.resources.swords -= swordsUsed;
       const damage = monsterCost - swordsUsed;
       if (damage > 0) {
-        this.damagePlayer(player, damage);
+        this.damagePlayer(player, damage, "tunnel");
         this.pushLog(`${player.name} levou ${damage} de dano passando por um túnel com monstro.`);
       }
     }
@@ -534,7 +515,7 @@ export class GameEngine {
     if (secret.cardEffects) this.applyEffects(player, secret.cardEffects);
     if (secret.points) player.points += secret.points;
     if (secret.advancesRageTrack) {
-      this.state.dragon.rageTrackPosition = Math.min(RAGE_TRACK_SIZE, this.state.dragon.rageTrackPosition + 1);
+      advanceRage(this.state.dragon);
     }
     this.pushLog(
       `${player.name} encontrou um Segredo ${room.majorSecret ? "Maior" : "Menor"} (${secret.nomePt}): ${secret.effect}`,
@@ -543,7 +524,7 @@ export class GameEngine {
 
   /**
    * Sai da masmorra pela Entrada — fica fora de jogo pro resto da partida. Se for a
-   * primeira pessoa a sair, começa a Trilha de Contagem Regressiva (ver triggerDragonAttack).
+   * primeira pessoa a sair, começa a Trilha de Contagem Regressiva (ver countdown.ts).
    * Encerra o turno automaticamente (não tem mais o que fazer depois de sair).
    *
    * CONFIRMADO pelo usuário via playtest do jogo físico (2026-07-28): só pode sair
@@ -614,7 +595,7 @@ export class GameEngine {
     player.points += room.artifactValue;
     player.artifactPoints += room.artifactValue;
     player.artifactsCarried += 1;
-    this.state.dragon.rageTrackPosition = Math.min(RAGE_TRACK_SIZE, this.state.dragon.rageTrackPosition + 1);
+    advanceRage(this.state.dragon);
     this.pushLog(`${player.name} pegou um artefato (${room.artifactValue} pontos) em ${room.name}! O dragão está mais irritado.`);
   }
 
@@ -628,54 +609,28 @@ export class GameEngine {
   }
 
   /**
-   * Ataque do dragão: sorteia cubos do saco (jogadores + cubos pretos neutros) em
-   * quantidade dada por `RAGE_TRACK_CUBES[posição - 1]` — CONFIRMADO pelo usuário via
-   * playtest do jogo físico (2026-07-28): tabela de 7 casas (2,2,3,3,4,4,5), não a
-   * fórmula linear "posição - 1" que eu tinha antes (essa só batia por coincidência na
-   * casa 5). Soma `extraCubes` (usado pela Trilha de Contagem Regressiva — ver
-   * `processCountdownStep`) e +1 por carta com PERIGO atualmente na Dungeon Row. Cubo
-   * de um jogador = 1 dano.
-   *
-   * Cubos pretos — CONFIRMADO pelo usuário (2026-07-28): vêm de um saco PERSISTENTE
-   * (`dragon.blackCubesInBag`), não recriado a cada ataque. Um cubo preto sorteado sai
-   * do saco de vez (só volta via `CardDefinition.returnsDragonCubes`, ex: Shrine) — a
-   * partida fica mais perigosa com o tempo conforme esse número cai. Cubo de JOGADOR
-   * sorteado, por outro lado, volta a ficar disponível assim que ele gerar mais Clank!
-   * de novo (por isso não precisa de um pool separado pra eles — `player.clank` já É
-   * a contagem "disponível pro saco" a cada ataque).
+   * Coordena um ataque: o dragão sorteia (ver `dragon.ts`) e aqui cada cubo vira
+   * consequência. Cada cubo de jogador = 1 dano. Soma `extraCubes` (Contagem Regressiva)
+   * e +1 por carta com PERIGO atualmente na Dungeon Row.
    */
   private triggerDragonAttack(extraCubes = 0) {
-    const position = this.state.dragon.rageTrackPosition;
-    const baseCubes = RAGE_TRACK_CUBES[Math.min(RAGE_TRACK_SIZE, Math.max(1, position)) - 1] ?? 0;
-    const drawCount = baseCubes + extraCubes + this.countDangerCards();
+    const drawCount = cubesPerAttack(this.state.dragon, extraCubes + this.countDangerCards());
     if (drawCount === 0) return;
 
-    const tickets: (string | null)[] = [];
-    for (const player of this.state.players) {
-      for (let i = 0; i < player.clank; i++) tickets.push(player.id);
-    }
-    for (let i = 0; i < this.state.dragon.blackCubesInBag; i++) tickets.push(null);
+    const cubes = drawCubes(this.state.dragon, this.state.players, drawCount, this.rng);
+    this.emit({ type: "dragonAttacked", cubes });
 
-    let blackDrawn = 0;
     const damagedNames: string[] = [];
-    for (let i = 0; i < drawCount && tickets.length > 0; i++) {
-      const idx = Math.floor(this.rng() * tickets.length);
-      const [drawnId] = tickets.splice(idx, 1);
-      if (drawnId === null) {
-        blackDrawn++;
-        this.state.dragon.blackCubesInBag -= 1;
-        continue;
-      }
-      const player = this.state.players.find((p) => p.id === drawnId);
-      if (!player) continue;
-      player.clank = Math.max(0, player.clank - 1);
+    for (const ownerId of cubes) {
+      const player = this.state.players.find((p) => p.id === ownerId);
       // CONFIRMADO no manual oficial: jogador que já saiu da masmorra ou foi nocauteado
       // é tratado como cubo preto se seu cubo for sorteado — sem dano.
-      if (player.hasLeftDungeon || player.knockedOut) continue;
-      this.damagePlayer(player, 1);
+      if (!player || player.hasLeftDungeon || player.knockedOut) continue;
+      this.damagePlayer(player, 1, "dragon");
       damagedNames.push(player.name);
     }
 
+    const blackDrawn = cubes.filter((owner) => owner === null).length;
     this.pushLog(
       `O dragão atacou! ${drawCount} cubo(s) sorteado(s): ${damagedNames.length > 0 ? damagedNames.join(", ") + " levou(aram) dano" : "nenhum jogador atingido"}${blackDrawn > 0 ? ` (${blackDrawn} preto(s))` : ""}.`,
     );
@@ -685,22 +640,19 @@ export class GameEngine {
 
   /**
    * Turno do jogador que está andando na Trilha de Contagem Regressiva (regra oficial:
-   * "on that player's next turn, instead of taking a normal turn..."). Casas 2-4 causam
-   * um ataque instantâneo do dragão com cubos extras (+1/+2/+3); a casa 5 nocauteia na
-   * hora todo mundo que ainda está na masmorra.
+   * "on that player's next turn, instead of taking a normal turn...").
    */
   private processCountdownStep(player: PlayerState) {
-    this.state.countdownTrack += 1;
-    const space = this.state.countdownTrack;
-    if (space >= 2 && space <= 4) {
-      const extraCubes = space - 1;
+    const { space, effect } = advanceCountdown(this.state);
+    this.emit({ type: "countdownAdvanced", playerId: player.id, space });
+    if (effect.kind === "attack") {
       this.pushLog(
-        `${player.name} anda na Trilha de Contagem Regressiva pra casa ${space}/${COUNTDOWN_TRACK_SIZE} — ataque instantâneo do dragão (+${extraCubes} cubo(s) extra)!`,
+        `${player.name} anda na Trilha de Contagem Regressiva pra casa ${space}/${COUNTDOWN_TRACK_SIZE} — ataque instantâneo do dragão (+${effect.extraCubes} cubo(s) extra)!`,
       );
-      this.triggerDragonAttack(extraCubes);
-    } else if (space >= COUNTDOWN_TRACK_SIZE) {
+      this.triggerDragonAttack(effect.extraCubes);
+    } else if (effect.kind === "collapse") {
       for (const p of this.state.players) {
-        if (!p.knockedOut && !p.hasLeftDungeon) this.damagePlayer(p, HEALTH_TRACK_SIZE);
+        if (!p.knockedOut && !p.hasLeftDungeon) this.damagePlayer(p, HEALTH_TRACK_SIZE, "countdown");
       }
       this.pushLog("A Trilha de Contagem Regressiva chegou ao fim — o dragão acordou de vez! Quem ainda estava na masmorra foi nocauteado.");
     }
@@ -910,9 +862,7 @@ export class GameEngine {
       this.pushLog(`${card.nomePt} foi revelada na Dungeon Row — efeito de chegada aplicado a todos os jogadores.`);
     }
     if (card.returnsDragonCubes) {
-      const before = this.state.dragon.blackCubesInBag;
-      this.state.dragon.blackCubesInBag = Math.min(BLACK_CUBE_COUNT, before + card.returnsDragonCubes);
-      const returned = this.state.dragon.blackCubesInBag - before;
+      const returned = returnBlackCubes(this.state.dragon, card.returnsDragonCubes);
       if (returned > 0) {
         this.pushLog(`${card.nomePt} foi revelada — ${returned} cubo(s) preto(s) volta(m) pro saco.`);
       }
