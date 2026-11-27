@@ -110,8 +110,8 @@ Cada fase termina com algo funcionando. Duração é **estimativa** para cerca d
 | 0 | Fundação | Quadro no Azure Boards; decisão sobre a arte; matriz de vagas; `docs/ia/` e primeiros ADRs | 1 |
 | 1 | Jogo no ar e instantâneo | Docker; VM com HTTPS; monitor; metas da seção 3 medidas | 1–2 |
 | 2 | Pipeline e qualidade | Cada push testa e analisa; deploy automático da `main` | 2 |
-| 3 | Zustand | Estado em stores; um E2E de partida passando antes e depois | 2 |
-| 4 | Storybook | Componentes extraídos de `GameScreen.tsx`, com stories e testes | 2 |
+| 3 | Zustand (feito na R4) | Estado em stores; um E2E de partida passando antes e depois | 2 |
+| 4 | Storybook (feito na R4, falta publicar) | Componentes extraídos de `GameScreen.tsx`, com stories e testes | 2 |
 | V | **Visual e animações** (`docs/visual/PLANO-VISUAL.md`) | 16 momentos animados, arte original e sons | 3–4 |
 | 5 | API Django | Login, histórico e OpenAPI; servidor de jogo grava o resultado | 3 |
 | D1 | **Dados:** ETL, modelo analítico e BigQuery (`docs/dados/PLANO-DADOS.md`) | Pipeline sem duplicar dados | 3 |
@@ -191,7 +191,9 @@ Em aberto: horas por semana; região e capacidade A1 da conta Oracle.
   - [x] R2: servidor refatorado, protocolo com eventos (aula 11)
   - [x] Correção: o bot não buscava artefato nem terminava partidas (aula 12)
   - [x] R3: testes de ponta a ponta no navegador (aula 13)
-  - [ ] R4: interface, com Zustand e Storybook
+  - [x] Correção: botão e avisos encobriam o topo do mapa
+  - [x] R4: interface refatorada, com Zustand e Storybook (aula 14)
+- [ ] Fase V: visual e animações
 - [ ] Servidor na Oracle
 
 Requisito transversal: **SOLID e GRASP** em todo código (`CLAUDE.md` e `docs/adr/0001`).

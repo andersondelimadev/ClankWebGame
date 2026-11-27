@@ -1,5 +1,21 @@
 # Registro de uso de IA
 
+## 2026-11-27: R4, interface (Aula 14)
+
+- **Pedido:** commitar a R3 e começar a R4.
+- **Autorização:** download de Zustand 5.1.0 e Storybook 10.6.7 aprovado antes da instalação;
+  telemetria do Storybook desligada.
+- **Gerado pela IA:** commit da R3; correção do mapa encoberto (com teste); separação em
+  `screens/`, `components/`, `hooks/`, `state/`, `net/` e `notices/`; store Zustand; avisos
+  por eventos; `compareStandings`; 43 histórias; 7 testes de avisos; aula 14.
+- **Verificação:** fotos das telas antes e depois idênticas, salvo meio pixel de texto que já
+  variava; 196 testes de unidade e integração; 10 execuções de navegador; teste de avisos
+  falhou com a ligação desfeita de propósito; 43 histórias abertas sem erro; tipos e lint sem
+  avisos; imagem Docker sem as ferramentas novas e 6 partidas completas.
+- **Erros da própria IA:** na R3, afirmou que o acaso dos testes estava fixo e não estava; um
+  recorte do script truncou duas funções (detectado na compilação e refeito).
+- **Revisão humana:** pendente.
+
 ## 2026-11-27: R3, testes no navegador (Aula 13)
 
 - **Pedido:** commitar a correção do bot e começar a R3.

@@ -25,6 +25,13 @@ Valem para todo código novo ou alterado, em qualquer linguagem.
 Sem excesso: não criar abstração antes de existir a segunda variação real, salvo para remover
 uma violação concreta.
 
+## Interface (`client/src`)
+
+- `components/` recebe props e tem história no Storybook; quem lê a sessão são `App` e as
+  telas em `screens/`.
+- `net/` não conhece React; avisos vêm dos eventos (`notices/`), nunca do texto do registro.
+- Nada por cima do mapa que possa receber ou bloquear cliques.
+
 ## Como trabalhar
 
 - Refatoração não muda comportamento e passa nos testes antes e depois.
