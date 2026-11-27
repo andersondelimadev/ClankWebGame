@@ -2,6 +2,13 @@ import { describe, expect, it } from "vitest";
 import { getCard } from "../src/cards.js";
 import { BOARD } from "../src/board.js";
 import { BLACK_CUBE_COUNT, GameEngine } from "../src/game.js";
+import type { PendingOf, PendingType } from "../src/types.js";
+
+/** A pendência atual, se for do tipo pedido. */
+function pendingOf<T extends PendingType>(game: GameEngine, type: T) {
+  const { pending } = game.state;
+  return pending?.type === type ? (pending as PendingOf<T>) : null;
+}
 
 function twoPlayerGame() {
   const game = new GameEngine([
@@ -415,9 +422,9 @@ describe("escolha X -OU- Y (PendingChoice / resolveChoice)", () => {
 
     expect(player.gold).toBe(0);
     expect(player.damage).toBe(0);
-    expect(game.state.pendingChoice).not.toBeNull();
-    expect(game.state.pendingChoice?.cardName).toBe("Santuário");
-    expect(game.state.pendingChoice?.options).toHaveLength(2);
+    expect(pendingOf(game, "choice")).not.toBeNull();
+    expect(pendingOf(game, "choice")?.cardName).toBe("Santuário");
+    expect(pendingOf(game, "choice")?.options).toHaveLength(2);
   });
 
   it("bloqueia qualquer outra ação enquanto a escolha não for resolvida", () => {
@@ -442,7 +449,7 @@ describe("escolha X -OU- Y (PendingChoice / resolveChoice)", () => {
     game.resolveChoice(player.id, 0); // opção 0 = "Moeda +1"
 
     expect(player.gold).toBe(1);
-    expect(game.state.pendingChoice).toBeNull();
+    expect(pendingOf(game, "choice")).toBeNull();
     // depois de resolver, ações normais voltam a funcionar
     player.hand = ["burgle"];
     game.playCard(player.id, "burgle");
@@ -474,7 +481,7 @@ describe("escolha X -OU- Y (PendingChoice / resolveChoice)", () => {
 
     game.playCard(player.id, "apothecary");
 
-    expect(game.state.pendingChoice?.options).toHaveLength(3);
+    expect(pendingOf(game, "choice")?.options).toHaveLength(3);
     game.resolveChoice(player.id, 0); // Swords +3
     expect(player.resources.swords).toBe(3);
   });
@@ -1251,7 +1258,8 @@ describe("Sleight of Hand / Prestidigitação (\"Discard a card to draw two card
     player.hand = ["sleight-of-hand", "burgle", "stumble"];
     game.playCard(player.id, "sleight-of-hand");
 
-    expect(game.state.pendingDiscardChoice).toEqual({
+    expect(pendingOf(game, "discard")).toEqual({
+      type: "discard",
       cardId: "sleight-of-hand",
       cardName: "Prestidigitação",
       drawCount: 2,
@@ -1273,7 +1281,7 @@ describe("Sleight of Hand / Prestidigitação (\"Discard a card to draw two card
 
     game.resolveDiscardChoice(player.id, "sidestep");
 
-    expect(game.state.pendingDiscardChoice).toBeNull();
+    expect(pendingOf(game, "discard")).toBeNull();
     expect(player.discardPile).toContain("sidestep");
     expect(player.hand).not.toContain("sidestep");
     expect(player.hand).toContain("stumble"); // não escolhida, continua na mão
@@ -1294,7 +1302,7 @@ describe("Sleight of Hand / Prestidigitação (\"Discard a card to draw two card
     const player = game.currentPlayer;
     player.hand = ["sleight-of-hand"];
     game.playCard(player.id, "sleight-of-hand");
-    expect(game.state.pendingDiscardChoice).toBeNull();
+    expect(pendingOf(game, "discard")).toBeNull();
   });
 });
 
@@ -1308,13 +1316,17 @@ describe("Teleporte", () => {
 
     game.playCard(p1.id, "invoker-of-the-ancients");
 
-    expect(game.state.pendingTeleport).toEqual({ cardId: "invoker-of-the-ancients", cardName: "Invocador dos Antigos" });
+    expect(pendingOf(game, "teleport")).toEqual({
+      type: "teleport",
+      cardId: "invoker-of-the-ancients",
+      cardName: "Invocador dos Antigos",
+    });
     expect(p1.clank).toBe(1); // efeito de clank aplicado normalmente, só o teleporte fica pendente
     expect(() => game.playCard(p1.id, "invoker-of-the-ancients")).toThrow(/teleporte pendente/i);
 
     game.teleportTo(p1.id, "room-25");
     expect(p1.roomId).toBe("room-25");
-    expect(game.state.pendingTeleport).toBeNull();
+    expect(pendingOf(game, "teleport")).toBeNull();
   });
 
   it("teleportTo rejeita sala não-adjacente", () => {
@@ -1350,7 +1362,7 @@ describe("Teleporte", () => {
 
     game.acquireCard(p1.id, 0);
 
-    expect(game.state.pendingTeleport?.cardId).toBe("teleporter");
+    expect(pendingOf(game, "teleport")?.cardId).toBe("teleporter");
     game.teleportTo(p1.id, "room-25");
     expect(p1.roomId).toBe("room-25");
   });
@@ -1362,12 +1374,12 @@ describe("Teleporte", () => {
     p1.resources.skill = 5;
 
     game.playCard(p1.id, "wand-of-recall");
-    expect(game.state.pendingTeleport).toBeNull(); // sem artefato -- sem teleporte
+    expect(pendingOf(game, "teleport")).toBeNull(); // sem artefato -- sem teleporte
 
     p1.roomId = "room-41"; // sala com artefato, pra poder pegar um
     game.takeArtifact(p1.id);
     p1.hand = ["wand-of-recall"];
     game.playCard(p1.id, "wand-of-recall");
-    expect(game.state.pendingTeleport?.cardId).toBe("wand-of-recall");
+    expect(pendingOf(game, "teleport")?.cardId).toBe("wand-of-recall");
   });
 });

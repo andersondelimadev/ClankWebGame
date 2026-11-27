@@ -99,16 +99,16 @@ function playGame(seed: number) {
 
   const resolvePending = () => {
     for (let i = 0; i < 10; i++) {
-      const { pendingChoice, pendingTeleport, pendingDiscardChoice } = game.state;
+      const { pending } = game.state;
       const player = game.currentPlayer;
-      if (game.state.phase !== "playing") return;
-      if (pendingChoice) {
-        attempt("choice", () => game.resolveChoice(player.id, Math.floor(choose() * pendingChoice.options.length)));
-      } else if (pendingDiscardChoice) {
+      if (game.state.phase !== "playing" || !pending) return;
+      if (pending.type === "choice") {
+        attempt("choice", () => game.resolveChoice(player.id, Math.floor(choose() * pending.options.length)));
+      } else if (pending.type === "discard") {
         attempt("discard", () => game.resolveDiscardChoice(player.id, pick(player.hand)));
-      } else if (pendingTeleport) {
+      } else {
         attempt("teleport", () => game.teleportTo(player.id, pick(BOARD.rooms[player.roomId].tunnels).to));
-      } else return;
+      }
     }
   };
 

@@ -341,25 +341,29 @@ export class ClankRoom extends Room<ClankRoomState> {
 
     /** Resolve escolhas X-ou-Y (sempre a 1ª opção), teleportes (sempre a 1ª sala adjacente) e descartes pendentes (sempre a 1ª carta da mão). */
     const resolvePendingChoices = () => {
-      let guard = 0;
-      while (
-        (engine.state.pendingChoice || engine.state.pendingTeleport || engine.state.pendingDiscardChoice) &&
-        guard++ < 10
-      ) {
+      for (let guard = 0; guard < 10; guard++) {
+        const { pending } = engine.state;
+        if (!pending) return;
         try {
-          if (engine.state.pendingChoice) {
-            engine.resolveChoice(botId, 0);
-          } else if (engine.state.pendingDiscardChoice) {
-            const discardId = player()?.hand[0];
-            if (!discardId) break;
-            engine.resolveDiscardChoice(botId, discardId);
-          } else {
-            const target = BOARD.rooms[player()?.roomId ?? ""]?.tunnels[0]?.to;
-            if (!target) break;
-            engine.teleportTo(botId, target);
+          switch (pending.type) {
+            case "choice":
+              engine.resolveChoice(botId, 0);
+              break;
+            case "discard": {
+              const discardId = player()?.hand[0];
+              if (!discardId) return;
+              engine.resolveDiscardChoice(botId, discardId);
+              break;
+            }
+            case "teleport": {
+              const target = BOARD.rooms[player()?.roomId ?? ""]?.tunnels[0]?.to;
+              if (!target) return;
+              engine.teleportTo(botId, target);
+              break;
+            }
           }
         } catch {
-          break;
+          return;
         }
       }
     };
@@ -554,9 +558,10 @@ export class ClankRoom extends Room<ClankRoomState> {
     this.state.marketCrownsAvailable.clear();
     for (const value of state.market.crownsAvailable) this.state.marketCrownsAvailable.push(value);
     if (state.phase === "ended") this.state.phase = "ended";
-    this.state.pendingChoiceJson = state.pendingChoice ? JSON.stringify(state.pendingChoice) : "";
-    this.state.pendingTeleportJson = state.pendingTeleport ? JSON.stringify(state.pendingTeleport) : "";
-    this.state.pendingDiscardChoiceJson = state.pendingDiscardChoice ? JSON.stringify(state.pendingDiscardChoice) : "";
+    const { pending } = state;
+    this.state.pendingChoiceJson = pending?.type === "choice" ? JSON.stringify(pending) : "";
+    this.state.pendingTeleportJson = pending?.type === "teleport" ? JSON.stringify(pending) : "";
+    this.state.pendingDiscardChoiceJson = pending?.type === "discard" ? JSON.stringify(pending) : "";
 
     this.state.dungeonRowSlots.clear();
     for (const id of state.dungeonRow.slots) this.state.dungeonRowSlots.push(id ?? "");

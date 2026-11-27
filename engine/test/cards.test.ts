@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildStartingDeck, buildDungeonDeck, getCard } from "../src/cards.js";
+import { ALL_CARDS, buildStartingDeck, buildDungeonDeck, getCard } from "../src/cards.js";
 
 describe("baralho inicial", () => {
   it("tem exatamente 10 cartas: 6 Burgle, 1 Scramble, 1 Sidestep, 2 Stumble", () => {
@@ -25,5 +25,14 @@ describe("dungeon deck (Clank! jogo base)", () => {
 
   it("getCard lança erro pra id desconhecido", () => {
     expect(() => getCard("carta-que-nao-existe")).toThrow();
+  });
+});
+
+describe("decisões pendentes", () => {
+  it("nenhuma carta pede descarte junto com escolha ou teleporte (só cabe uma pendência por vez)", () => {
+    const conflicting = Object.values(ALL_CARDS).filter(
+      (c) => c.discardToDrawCount && (c.playChoices || c.grantsTeleport || c.teleportWhen),
+    );
+    expect(conflicting.map((c) => c.id)).toEqual([]);
   });
 });

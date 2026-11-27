@@ -70,6 +70,7 @@ export interface EffectChoiceOption {
 
 /** Uma escolha pendente que o jogador precisa resolver antes de fazer qualquer outra ação. */
 export interface PendingChoice {
+  type: "choice";
   cardId: string;
   cardName: string;
   options: EffectChoiceOption[];
@@ -81,6 +82,7 @@ export interface PendingChoice {
  * ação, igual ao `PendingChoice`. Ver `GameEngine.teleportTo`.
  */
 export interface PendingTeleport {
+  type: "teleport";
   cardId: string;
   cardName: string;
 }
@@ -91,10 +93,20 @@ export interface PendingTeleport {
  * igual ao padrão de `PendingChoice`/`PendingTeleport`. Ver `GameEngine.resolveDiscardChoice`.
  */
 export interface PendingDiscardChoice {
+  type: "discard";
   cardId: string;
   cardName: string;
   drawCount: number;
 }
+
+/**
+ * Decisão que o jogador da vez precisa tomar antes de qualquer outra ação. Existe no
+ * máximo UMA por vez. Para criar um tipo novo: interface com `type`, entrada nesta união
+ * e regra em `pending.ts` (o compilador aponta o que faltar).
+ */
+export type PendingAction = PendingChoice | PendingTeleport | PendingDiscardChoice;
+export type PendingType = PendingAction["type"];
+export type PendingOf<T extends PendingType> = Extract<PendingAction, { type: T }>;
 
 /** Condições "se você..." que uma carta pode exigir — implementadas em `conditions.ts`. */
 export type ConditionId = "hasArtifact";
@@ -274,6 +286,8 @@ export interface ReserveState {
  * CONFIRMADO: custo fixo de 7 Gold por item; coroas valem 10/9/8 pontos (a mais
  * valiosa disponível primeiro).
  */
+export type MarketItemId = "key" | "backpack" | "crown";
+
 export const MARKET_ITEM_COST = 7;
 /** CONFIRMADO no manual oficial: Master Key e Backpack "Also worth 5 points at the end of the game." */
 export const MARKET_ITEM_POINT_VALUE = 5;

@@ -8,17 +8,21 @@ import {
 } from "./cards.js";
 import { BOARD } from "./board.js";
 import { CONDITIONS } from "./conditions.js";
+import { buyFromMarket } from "./market.js";
+import { PENDING_RULES } from "./pending.js";
 import { drawCards, shuffle, type Rng } from "./deck.js";
 import { createPlayer, drawHand, HAND_SIZE } from "./player.js";
+import { computeFinalScores, pickWinner } from "./scoring.js";
 import type {
   CardDefinition,
   CardEffects,
   DragonState,
   EffectChoiceOption,
+  MarketItemId,
   MarketState,
-  PendingChoice,
-  PendingDiscardChoice,
-  PendingTeleport,
+  PendingAction,
+  PendingOf,
+  PendingType,
   PlayerState,
   ReserveState,
   RoomDefinition,
@@ -28,8 +32,6 @@ import {
   COUNTDOWN_TRACK_SIZE,
   emptyResources,
   HEALTH_TRACK_SIZE,
-  MARKET_ITEM_COST,
-  MARKET_ITEM_POINT_VALUE,
   MONKEY_IDOL_VALUE,
 } from "./types.js";
 
@@ -152,21 +154,10 @@ export interface GameState {
   /** Pontuação final por jogador — só definida quando `phase === "ended"`. */
   finalScores?: Record<string, number>;
   /**
-   * Escolha "X -OU- Y" pendente do jogador da vez (ex: Shrine "USE: $1 -OU- cura 1").
-   * Enquanto isso não for `null`, nenhuma outra ação do jogador é permitida — ele
-   * precisa chamar `resolveChoice` primeiro (ver `requireCurrentPlayer`).
+   * Decisão pendente do jogador da vez (escolha, teleporte ou descarte). Enquanto não for
+   * `null`, nenhuma outra ação é permitida (ver `requireCurrentPlayer`).
    */
-  pendingChoice: PendingChoice | null;
-  /**
-   * Teleporte pendente (ex: Teleporter, Invoker of the Ancients) — igual ao
-   * `pendingChoice`, bloqueia qualquer outra ação até o jogador chamar `teleportTo`.
-   */
-  pendingTeleport: PendingTeleport | null;
-  /**
-   * "Descarte uma carta pra comprar N" pendente (ex: Sleight of Hand) — igual ao
-   * `pendingChoice`, bloqueia qualquer outra ação até o jogador chamar `resolveDiscardChoice`.
-   */
-  pendingDiscardChoice: PendingDiscardChoice | null;
+  pending: PendingAction | null;
 }
 
 export class GameEngine {
@@ -204,9 +195,7 @@ export class GameEngine {
       log: [],
       countdownTrack: 0,
       countdownPlayerId: null,
-      pendingChoice: null,
-      pendingTeleport: null,
-      pendingDiscardChoice: null,
+      pending: null,
     };
   }
 
@@ -214,7 +203,8 @@ export class GameEngine {
     return this.state.players[this.state.currentPlayerIndex];
   }
 
-  private requireCurrentPlayer(playerId: string): PlayerState {
+  /** A partida está em andamento e é a vez deste jogador. */
+  private requireTurn(playerId: string): PlayerState {
     if (this.state.phase === "ended") {
       throw new Error("A partida já terminou.");
     }
@@ -222,28 +212,38 @@ export class GameEngine {
     if (player.id !== playerId) {
       throw new Error(`Não é a vez de ${playerId} — é a vez de ${player.name}.`);
     }
+    return player;
+  }
+
+  /** Pode fazer uma ação comum: é a vez, está em jogo e não há decisão pendente. */
+  private requireCurrentPlayer(playerId: string): PlayerState {
+    const player = this.requireTurn(playerId);
     if (player.knockedOut) {
       throw new Error(`${player.name} está nocauteado e não pode jogar.`);
     }
     if (player.hasLeftDungeon) {
       throw new Error(`${player.name} já deixou a masmorra.`);
     }
-    if (this.state.pendingChoice) {
-      throw new Error(
-        `${player.name} tem uma escolha pendente ("${this.state.pendingChoice.cardName}") — resolva com resolveChoice antes de continuar.`,
-      );
-    }
-    if (this.state.pendingTeleport) {
-      throw new Error(
-        `${player.name} tem um teleporte pendente ("${this.state.pendingTeleport.cardName}") — resolva com teleportTo antes de continuar.`,
-      );
-    }
-    if (this.state.pendingDiscardChoice) {
-      throw new Error(
-        `${player.name} precisa escolher uma carta pra descartar ("${this.state.pendingDiscardChoice.cardName}") — resolva com resolveDiscardChoice antes de continuar.`,
-      );
-    }
+    const { pending } = this.state;
+    if (pending) throw new Error(PENDING_RULES[pending.type].blocked(player.name, pending.cardName));
     return player;
+  }
+
+  /**
+   * Guarda das ações que RESOLVEM uma pendência: exige a vez e uma pendência daquele
+   * tipo (não passa pelo bloqueio de `requireCurrentPlayer`, de propósito).
+   */
+  private requirePending<T extends PendingType>(playerId: string, type: T) {
+    const player = this.requireTurn(playerId);
+    const { pending } = this.state;
+    if (pending?.type !== type) throw new Error(PENDING_RULES[type].missing);
+    return { player, pending: pending as PendingOf<T> };
+  }
+
+  private setPending(pending: PendingAction) {
+    // Falha alto em vez de sobrescrever em silêncio uma decisão que o jogador ainda deve.
+    if (this.state.pending) throw new Error(`Já existe uma decisão pendente ("${this.state.pending.cardName}").`);
+    this.state.pending = pending;
   }
 
   /** Converte uma opção de escolha (ícone+quantidade) no `CardEffects` equivalente, pra reusar `applyEffects`. */
@@ -263,7 +263,7 @@ export class GameEngine {
     choices: EffectChoiceOption[] | undefined,
   ) {
     if (choices && choices.length > 0) {
-      this.state.pendingChoice = { cardId: card.id, cardName: card.nomePt, options: choices };
+      this.setPending({ type: "choice", cardId: card.id, cardName: card.nomePt, options: choices });
       return;
     }
     this.applyEffects(player, effects);
@@ -276,19 +276,13 @@ export class GameEngine {
    * enquanto há uma escolha pendente).
    */
   resolveChoice(playerId: string, optionIndex: number) {
-    if (this.state.phase === "ended") throw new Error("A partida já terminou.");
-    const player = this.currentPlayer;
-    if (player.id !== playerId) {
-      throw new Error(`Não é a vez de ${playerId} — é a vez de ${player.name}.`);
-    }
-    const pending = this.state.pendingChoice;
-    if (!pending) throw new Error("Não há escolha pendente.");
+    const { player, pending } = this.requirePending(playerId, "choice");
     const option = pending.options[optionIndex];
     if (!option) throw new Error(`Opção ${optionIndex} inválida (a carta tem ${pending.options.length} opções).`);
 
     this.applyEffects(player, this.effectsFromChoice(option));
     this.pushLog(`${player.name} escolheu "${option.label}" em ${pending.cardName}.`);
-    this.state.pendingChoice = null;
+    this.state.pending = null;
   }
 
   /**
@@ -298,13 +292,7 @@ export class GameEngine {
    * (a carta que criou o pendente já saiu da mão antes disso, ver `playCard`).
    */
   resolveDiscardChoice(playerId: string, discardCardId: string) {
-    if (this.state.phase === "ended") throw new Error("A partida já terminou.");
-    const player = this.currentPlayer;
-    if (player.id !== playerId) {
-      throw new Error(`Não é a vez de ${playerId} — é a vez de ${player.name}.`);
-    }
-    const pending = this.state.pendingDiscardChoice;
-    if (!pending) throw new Error("Não há descarte pendente.");
+    const { player, pending } = this.requirePending(playerId, "discard");
     const handIndex = player.hand.indexOf(discardCardId);
     if (handIndex === -1) throw new Error(`${discardCardId} não está na mão de ${player.name}.`);
 
@@ -316,7 +304,7 @@ export class GameEngine {
     player.drawPile = drawPile;
     player.discardPile = discardPile;
     this.pushLog(`${player.name} descartou ${discardedCard.nomePt} (${pending.cardName}) e comprou ${pending.drawCount} carta(s).`);
-    this.state.pendingDiscardChoice = null;
+    this.state.pending = null;
   }
 
   /**
@@ -326,11 +314,11 @@ export class GameEngine {
    * `teleportTo`). Também cobre o teleporte condicional (`CardDefinition.teleportWhen`).
    */
   private maybeGrantTeleport(player: PlayerState, card: CardDefinition) {
-    if (this.state.pendingChoice) return;
+    if (this.state.pending) return;
     const grants =
       card.grantsTeleport || (card.teleportWhen !== undefined && CONDITIONS[card.teleportWhen].isMet(player));
     if (!grants) return;
-    this.state.pendingTeleport = { cardId: card.id, cardName: card.nomePt };
+    this.setPending({ type: "teleport", cardId: card.id, cardName: card.nomePt });
   }
 
   /**
@@ -343,13 +331,7 @@ export class GameEngine {
    * propósito, igual a `resolveChoice`.
    */
   teleportTo(playerId: string, toRoomId: string) {
-    if (this.state.phase === "ended") throw new Error("A partida já terminou.");
-    const player = this.currentPlayer;
-    if (player.id !== playerId) {
-      throw new Error(`Não é a vez de ${playerId} — é a vez de ${player.name}.`);
-    }
-    const pending = this.state.pendingTeleport;
-    if (!pending) throw new Error("Não há teleporte pendente.");
+    const { player, pending } = this.requirePending(playerId, "teleport");
     const room = BOARD.rooms[player.roomId];
     const tunnel = room?.tunnels.find((t) => t.to === toRoomId);
     if (!tunnel) throw new Error(`${toRoomId} não é adjacente a ${room?.name ?? player.roomId}.`);
@@ -358,7 +340,7 @@ export class GameEngine {
     const destRoom = BOARD.rooms[toRoomId];
     this.applyRoomEntryEffects(player, destRoom);
     this.pushLog(`${player.name} teleportou para ${destRoom?.name ?? toRoomId} usando ${pending.cardName}.`);
-    this.state.pendingTeleport = null;
+    this.state.pending = null;
     this.checkGameEnd();
   }
 
@@ -568,7 +550,7 @@ export class GameEngine {
    * carregando pelo menos 1 Artefato — de mãos vazias, o jogador é obrigado a
    * continuar na masmorra (voltar mais fundo ou arriscar ficar até ser nocauteado).
    * Como não existe mecanismo pra "largar" um Artefato, e ninguém sai sem um, o bônus
-   * de Mastery (ver `computeFinalScores`) passa a valer pra TODO mundo que sai por
+   * de Mastery (ver `computeFinalScores` em scoring.ts) passa a valer pra TODO mundo que sai por
    * aqui — antes disso, dava pra sair sem nada e só não ganhar o bônus.
    */
   leaveDungeon(playerId: string) {
@@ -591,44 +573,13 @@ export class GameEngine {
   }
 
   /** Compra um item do Mercado (Chave-mestra, Mochila ou Coroa) pagando Gold — só numa sala de Mercado. */
-  buyMarketItem(playerId: string, item: "key" | "backpack" | "crown") {
+  buyMarketItem(playerId: string, item: MarketItemId) {
     const player = this.requireCurrentPlayer(playerId);
     const room = BOARD.rooms[player.roomId];
     if (!room?.isMarket) {
       throw new Error(`Precisa estar numa sala de Mercado pra comprar (está em ${room?.name ?? player.roomId}).`);
     }
-    if (player.gold < MARKET_ITEM_COST) {
-      throw new Error(`Gold insuficiente pra comprar no Mercado (precisa ${MARKET_ITEM_COST}, tem ${player.gold}).`);
-    }
-
-    if (item === "key") {
-      if (player.hasMasterKey) throw new Error(`${player.name} já tem a Chave-mestra.`);
-      if (this.state.market.masterKeysRemaining <= 0) throw new Error("Não há mais Chaves-mestras disponíveis.");
-      player.gold -= MARKET_ITEM_COST;
-      player.hasMasterKey = true;
-      player.points += MARKET_ITEM_POINT_VALUE;
-      this.state.market.masterKeysRemaining -= 1;
-      this.pushLog(`${player.name} comprou a Chave-mestra.`);
-      return;
-    }
-
-    if (item === "backpack") {
-      if (player.hasBackpack) throw new Error(`${player.name} já tem a Mochila.`);
-      if (this.state.market.backpacksRemaining <= 0) throw new Error("Não há mais Mochilas disponíveis.");
-      player.gold -= MARKET_ITEM_COST;
-      player.hasBackpack = true;
-      player.points += MARKET_ITEM_POINT_VALUE;
-      this.state.market.backpacksRemaining -= 1;
-      this.pushLog(`${player.name} comprou a Mochila.`);
-      return;
-    }
-
-    const value = this.state.market.crownsAvailable[0];
-    if (value === undefined) throw new Error("Não há mais coroas disponíveis.");
-    player.gold -= MARKET_ITEM_COST;
-    player.points += value;
-    this.state.market.crownsAvailable.shift();
-    this.pushLog(`${player.name} comprou uma coroa (${value} pontos).`);
+    this.pushLog(buyFromMarket(item, player, this.state.market));
   }
 
   /**
@@ -763,50 +714,14 @@ export class GameEngine {
     if (!allDone) return;
 
     this.state.phase = "ended";
-    const scores = this.computeFinalScores();
+    const scores = computeFinalScores(this.state.players);
     this.state.finalScores = scores;
 
-    // Desempate — CONFIRMADO no manual oficial: "In the case of a tie, the tied player
-    // with the most valuable Artifact is the winner."
-    const [winner] = [...this.state.players].sort((a, b) => {
-      const scoreDiff = (scores[b.id] ?? 0) - (scores[a.id] ?? 0);
-      if (scoreDiff !== 0) return scoreDiff;
-      return b.artifactPoints - a.artifactPoints;
-    });
+    const winner = pickWinner(this.state.players, scores);
     const winnerScore = winner ? scores[winner.id] : 0;
     this.pushLog(
       winner ? `A partida terminou! ${winner.name} venceu com ${winnerScore} pontos.` : "A partida terminou.",
     );
-  }
-
-  /**
-   * Pontuação final = pontos de artefatos/coroas + Gold + valor das cartas no baralho
-   * + bônus de Mastery. Regra oficial: nocauteado sem nenhum artefato (nem coroa) =
-   * eliminado, pontua 0; nocauteado COM artefato = "resgatado", pontua normalmente. Uso
-   * `points === 0` como proxy de "sem artefato/coroa" (é a única fonte desses pontos
-   * hoje no motor).
-   *
-   * Mastery (CONFIRMADO): "If you make it all the way back [outside, à Entrada] before
-   * being knocked out, you will receive a Mastery token worth an additional 20 points."
-   * — só quem escapou de verdade (`hasLeftDungeon`, o que já implica não ter sido
-   * nocauteado, já que `leaveDungeon` exige estar jogando) E está carregando pelo menos
-   * 1 artefato ganha o bônus.
-   */
-  private computeFinalScores(): Record<string, number> {
-    const MASTERY_BONUS = 20;
-    const scores: Record<string, number> = {};
-    for (const player of this.state.players) {
-      const eliminated = player.knockedOut && player.points === 0;
-      if (eliminated) {
-        scores[player.id] = 0;
-        continue;
-      }
-      const deckCardIds = [...player.hand, ...player.drawPile, ...player.discardPile, ...player.playedThisTurn];
-      const cardPoints = deckCardIds.reduce((sum, id) => sum + (getCard(id).points ?? 0), 0);
-      const masteryBonus = player.hasLeftDungeon && player.artifactsCarried > 0 ? MASTERY_BONUS : 0;
-      scores[player.id] = player.points + player.gold + cardPoints + masteryBonus;
-    }
-    return scores;
   }
 
   /**
@@ -848,7 +763,12 @@ export class GameEngine {
     // you don't get to draw two cards").
     if (card.discardToDrawCount) {
       if (player.hand.length > 0) {
-        this.state.pendingDiscardChoice = { cardId: card.id, cardName: card.nomePt, drawCount: card.discardToDrawCount };
+        this.setPending({
+          type: "discard",
+          cardId: card.id,
+          cardName: card.nomePt,
+          drawCount: card.discardToDrawCount,
+        });
       } else {
         this.pushLog(`${player.name} não tinha carta pra descartar — efeito de ${card.nomePt} não aconteceu.`);
       }
@@ -867,12 +787,7 @@ export class GameEngine {
    */
   playAllCards(playerId: string) {
     const player = this.requireCurrentPlayer(playerId);
-    while (
-      player.hand.length > 0 &&
-      !this.state.pendingChoice &&
-      !this.state.pendingTeleport &&
-      !this.state.pendingDiscardChoice
-    ) {
+    while (player.hand.length > 0 && !this.state.pending) {
       this.playCard(playerId, player.hand[0]);
     }
   }
