@@ -289,70 +289,75 @@ export const DUNGEON_DECK: CardDefinition[] = [
     name: "Diamond",
     nomePt: "Diamante",
     descriptionPt:
-      "Gema. Ao adquirir, ganhe 2 Clank! e compre 1 carta. Ao ser revelada na Fileira da Masmorra, dispara um ataque do dragão.",
+      "Gema. Ao adquirir, ganhe 2 Clank!. Ao jogar, compre 1 carta. Ao ser revelada na Fileira da Masmorra, dispara um ataque do dragão.",
     kind: "item",
     skillCost: 8,
-    acquireEffects: { clank: 2, drawCards: 1 },
+    acquireEffects: { clank: 2 },
+    playEffects: { drawCards: 1 },
     points: 8,
     triggersDragonAttack: true,
     verified: true,
-    // Nota: Gema. Ao adquirir, +2 Clank. Puxe uma carta. Ao revelar, ataque do dragão.
+    // Nota: Gema. Ao adquirir, +2 Clank. Ao jogar, puxe uma carta. Ao revelar, ataque do dragão.
   },
   {
     id: "emerald",
     name: "Emerald",
     nomePt: "Esmeralda",
     descriptionPt:
-      "Gema. Ao adquirir, ganhe 2 Clank! e compre 1 carta. Ao ser revelada na Fileira da Masmorra, dispara um ataque do dragão.",
+      "Gema. Ao adquirir, ganhe 2 Clank!. Ao jogar, compre 1 carta. Ao ser revelada na Fileira da Masmorra, dispara um ataque do dragão.",
     kind: "item",
     skillCost: 5,
-    acquireEffects: { clank: 2, drawCards: 1 },
+    acquireEffects: { clank: 2 },
+    playEffects: { drawCards: 1 },
     points: 5,
     triggersDragonAttack: true,
     verified: true,
-    // Nota: Gema. Ao adquirir, +2 Clank. Puxe uma carta. Ao revelar, ataque do dragão.
+    // Nota: Gema. Ao adquirir, +2 Clank. Ao jogar, puxe uma carta. Ao revelar, ataque do dragão.
   },
   {
     id: "ruby",
     name: "Ruby",
     nomePt: "Rubi",
     descriptionPt:
-      "Gema. Ao adquirir, ganhe 2 Clank! e compre 1 carta. Ao ser revelada na Fileira da Masmorra, dispara um ataque do dragão.",
+      "Gema. Ao adquirir, ganhe 2 Clank!. Ao jogar, compre 1 carta. Ao ser revelada na Fileira da Masmorra, dispara um ataque do dragão.",
     kind: "item",
     skillCost: 6,
-    acquireEffects: { clank: 2, drawCards: 1 },
+    acquireEffects: { clank: 2 },
+    playEffects: { drawCards: 1 },
     points: 6,
     triggersDragonAttack: true,
     verified: true,
-    // Nota: Gema. Ao adquirir, +2 Clank. Puxe uma carta. Ao revelar, ataque do dragão.
+    // Nota: Gema. Ao adquirir, +2 Clank. Ao jogar, puxe uma carta. Ao revelar, ataque do dragão.
   },
   {
     id: "sapphire",
     name: "Sapphire",
     nomePt: "Safira",
     descriptionPt:
-      "Gema. Ao adquirir, ganhe 2 Clank! e compre 1 carta. Ao ser revelada na Fileira da Masmorra, dispara um ataque do dragão.",
+      "Gema. Ao adquirir, ganhe 2 Clank!. Ao jogar, compre 1 carta. Ao ser revelada na Fileira da Masmorra, dispara um ataque do dragão.",
     kind: "item",
     skillCost: 4,
-    acquireEffects: { clank: 2, drawCards: 1 },
+    acquireEffects: { clank: 2 },
+    playEffects: { drawCards: 1 },
     points: 4,
     triggersDragonAttack: true,
     verified: true,
-    // Nota: Gema. Ao adquirir, +2 Clank. Puxe uma carta. Ao revelar, ataque do dragão.
+    // Nota: Gema. Ao adquirir, +2 Clank. Ao jogar, puxe uma carta. Ao revelar, ataque do dragão.
   },
   {
     id: "dragons-eye",
     name: "Dragon's Eye",
     nomePt: "Olho de Dragão",
     descriptionPt:
-      "Gema. Só pode ser adquirida nas Profundezas. Ao adquirir, ganhe 2 Clank! e compre 1 carta. Vale 10 pontos se você tiver uma Moeda de Maestria. Ao ser revelada na Fileira da Masmorra, dispara um ataque do dragão.",
+      "Gema. Só pode ser adquirida nas Profundezas. Ao adquirir, ganhe 2 Clank!. Ao jogar, compre 1 carta. Vale 10 pontos se você tiver uma Moeda de Maestria. Ao ser revelada na Fileira da Masmorra, dispara um ataque do dragão.",
     kind: "item",
     skillCost: 5,
-    acquireEffects: { clank: 2, drawCards: 1 },
+    acquireEffects: { clank: 2 },
+    playEffects: { drawCards: 1 },
     requiresRoomFlag: "isDepths",
     verified: true,
     triggersDragonAttack: true,
-    // Nota: Gema. Ao adquirir, +2 Clank. Puxe uma carta. Ao revelar, ataque do dragão.
+    // Nota: Gema. Ao adquirir, +2 Clank. Ao jogar, puxe uma carta. Ao revelar, ataque do dragão.
     // Só pode ser adquirida nas Profundezas. Vale 10 pontos se tem uma moeda de maestria (condicional não modelado — base 0 pontos).
   },
   {

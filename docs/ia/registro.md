@@ -1,5 +1,16 @@
 # Registro de uso de IA
 
+## 2026-11-27: correção das gemas (Aula 09)
+
+- **Pedido:** commitar o passo 6 e corrigir as gemas.
+- **Gerado pela IA:** commit do passo 6; `gems.test.ts` (antes da correção); ajuste dos dados e
+  das descrições das 5 gemas; aula 09.
+- **Verificação:** 15 casos falhando antes e passando depois; 157 testes; imagens de outras 4
+  cartas de item com efeito ao adquirir e do Cave Troll conferidas, sem divergência; das 80
+  partidas de caracterização mudaram exatamente as 70 com compra de gema.
+- **Não verificado:** efeitos dos demais monstros e devices contra a arte.
+- **Revisão humana:** pendente.
+
 ## 2026-11-27: R1, passo 6 (Aula 08)
 
 - **Pedido:** commitar a correção e seguir pelas cartas.

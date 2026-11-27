@@ -30,7 +30,8 @@ por testes, junto com a fase que mexer nele. Não haverá reescrita geral.
 | 11 | Bug: comprar o Invoker of the Ancients concede teleporte sem jogar a carta | Regra do jogo | correção própria | aberto |
 | 12 | Bug grave: jogador nocauteado no próprio turno travava a partida | Regra do jogo | correção própria | **resolvido** (aula 07) |
 | 13 | Bug: o motor permite atravessar túnel com monstro mesmo que o dano complete a trilha de vida (o manual proíbe); quem cai assim ainda recebe os efeitos e tokens da sala de destino | Regra do jogo | correção própria | aberto |
-| 14 | Bug (relatado em playtest em 08/2026): as 5 gemas compram a carta ao serem **adquiridas**; na carta, isso é efeito ao **jogar**, e adquirir dá só +2 Clank! | Regra do jogo | **correção própria, prioritária** | aberto |
+| 14 | Bug (relatado em playtest em 08/2026): as 5 gemas compram a carta ao serem **adquiridas**; na carta, isso é efeito ao **jogar**, e adquirir dá só +2 Clank! | Regra do jogo | correção própria | **resolvido** (aula 09) |
+| 15 | O Olho de Dragão vale 10 pontos com um token de Mastery; não modelado (hoje vale 0) | Regra do jogo | correção própria | aberto |
 
 Observação: `GameScreen.tsx` contém um caractere nulo no texto, e algumas ferramentas o tratam
 como binário. Corrigir junto com o item 7.
