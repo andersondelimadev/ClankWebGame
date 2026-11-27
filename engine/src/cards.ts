@@ -434,11 +434,11 @@ export const DUNGEON_DECK: CardDefinition[] = [
     kind: "item",
     skillCost: 5,
     playEffects: { skill: 2 },
+    teleportWhen: "hasArtifact",
     points: 1,
     verified: true,
     // Nota: Se você possui um artefato, teleporte para uma câmara adjacente — MODELADO
-    // como caso especial em `GameEngine.maybeGrantTeleport` (checa `artifactsCarried > 0`
-    // na hora), já que `grantsTeleport` genérico não representa condicional.
+    // via `teleportWhen`.
   },
   {
     id: "wand-of-wind",
@@ -512,12 +512,12 @@ export const DUNGEON_DECK: CardDefinition[] = [
     kind: "item",
     skillCost: 3,
     playEffects: { gold: 2 },
+    playBonuses: [{ when: "hasArtifact", effects: { gold: 2 }, description: "+2 Moedas extra" }],
     points: 1,
     verified: true,
     // Nota: +2 Moedas extra se tiver um Artefato — CONFIRMADO no manual oficial (usa
-    // essa carta como exemplo do texto "if you have an artifact, +$2"). MODELADO como
-    // special-case em `GameEngine.playCard` (ver comentário lá), não em `playEffects`
-    // genérico.
+    // essa carta como exemplo do texto "if you have an artifact, +$2"). MODELADO via
+    // `playBonuses`.
   },
   {
     id: "rebel-miner",

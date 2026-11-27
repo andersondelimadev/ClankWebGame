@@ -45,7 +45,7 @@ import type { BoardDefinition, RoomDefinition, Tunnel } from "./types.js";
  * jogo físico. Mecanismo de pegar implementado (`GameEngine.takeMonkeyIdol`,
  * `PlayerState.monkeyIdolsHeld`). Cartas que citam "se você tiver um Ídolo de Macaco"
  * (Archaeologist, Dwarven Peddler) continuam sem esse bônus condicional ligado — é um
- * efeito por carta (como `applyRoomConditionalEffects` em game.ts), fora do escopo de
+ * efeito por carta (ver `conditions.ts` e `CardDefinition.playBonuses`), fora do escopo de
  * só "ter o mecanismo de pegar o ídolo".
  *
  * Segredos Maiores/Menores (Field Reference Guide do manual): confirmados em

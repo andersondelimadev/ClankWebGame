@@ -125,9 +125,6 @@ describe("playCard", () => {
     const other = game.state.players[1];
     expect(() => game.playCard(other.id, "burgle")).toThrow(/não é a vez/i);
   });
-
-  // Nenhuma carta do jogo base tem confirmado um bônus condicional de sala ainda —
-  // ver `applyRoomConditionalEffects` em game.ts (o hook continua lá, só sem carta pra testar).
 });
 
 describe("acquireCard", () => {

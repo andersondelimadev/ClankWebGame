@@ -7,6 +7,7 @@ import {
   RESERVE_STARTING_COUNTS,
 } from "./cards.js";
 import { BOARD } from "./board.js";
+import { CONDITIONS } from "./conditions.js";
 import { drawCards, shuffle, type Rng } from "./deck.js";
 import { createPlayer, drawHand, HAND_SIZE } from "./player.js";
 import type {
@@ -322,13 +323,12 @@ export class GameEngine {
    * Chamado logo depois de aplicar os efeitos normais de uma carta (jogar/adquirir/
    * vencer) — se ela conceder Teleporte (ver `CardDefinition.grantsTeleport`), cria um
    * `PendingTeleport` em vez de mover na hora (o jogador escolhe a sala com
-   * `teleportTo`). Também cobre o caso condicional de Wand of Recall ("se você possuir
-   * um artefato, teleporte") como caso especial, já que não é um `grantsTeleport`
-   * incondicional genérico.
+   * `teleportTo`). Também cobre o teleporte condicional (`CardDefinition.teleportWhen`).
    */
   private maybeGrantTeleport(player: PlayerState, card: CardDefinition) {
     if (this.state.pendingChoice) return;
-    const grants = card.grantsTeleport || (card.id === "wand-of-recall" && player.artifactsCarried > 0);
+    const grants =
+      card.grantsTeleport || (card.teleportWhen !== undefined && CONDITIONS[card.teleportWhen].isMet(player));
     if (!grants) return;
     this.state.pendingTeleport = { cardId: card.id, cardName: card.nomePt };
   }
@@ -840,16 +840,9 @@ export class GameEngine {
     this.pushLog(`${player.name} jogou ${card.nomePt}.`);
     this.applyEffectsOrSetChoice(player, card, card.playEffects, card.playChoices);
     this.maybeGrantTeleport(player, card);
-    this.applyRoomConditionalEffects(player, cardId);
-    // CONFIRMADO no manual oficial: Kobold Merchant dá +2 Moedas extra "if you have an
-    // artifact" — mesmo padrão de special-case já usado pra Wand of Recall (ver
-    // `maybeGrantTeleport`), já que `CardEffects` genérico não modela condicionais.
-    if (card.id === "kobold-merchant" && player.artifactsCarried > 0) {
-      player.gold += 2;
-      this.pushLog(`${player.name} tem um Artefato — Mercador Kobold rendeu +2 Moedas extra.`);
-    }
+    this.applyPlayBonuses(player, card);
     // CONFIRMADO no manual oficial: "Discard a card to draw two cards." A carta em si
-    // já saiu da mão (linha 836) — se sobrar pelo menos 1 carta, o jogador escolhe qual
+    // já saiu da mão — se sobrar pelo menos 1 carta, o jogador escolhe qual
     // descartar (ver `resolveDiscardChoice`); se a mão já estiver vazia, o efeito
     // simplesmente não acontece ("If you don't have a card in your hand to discard,
     // you don't get to draw two cards").
@@ -884,16 +877,14 @@ export class GameEngine {
     }
   }
 
-  /**
-   * Bônus condicionais ligados à sala atual do jogador — texto oficial não representável
-   * em `CardEffects` genéricos (ver comentários "condicional não modelado" em cards.ts).
-   * ⚠️ Nenhuma carta do jogo base (revertido em 2026-07-24) tem confirmado um bônus
-   * desse tipo ainda (a versão anterior, do Catacombs, tinha "Lie in Wait" — removida
-   * junto com o resto do conteúdo do Catacombs). Método mantido como gancho genérico
-   * pra quando/se alguma carta do jogo base precisar disso.
-   */
-  private applyRoomConditionalEffects(_player: PlayerState, _cardId: string) {
-    // Nenhuma condicional de sala confirmada pro jogo base ainda — ver comentário acima.
+  /** Aplica os bônus condicionais da carta jogada (ver `CardDefinition.playBonuses`). */
+  private applyPlayBonuses(player: PlayerState, card: CardDefinition) {
+    for (const bonus of card.playBonuses ?? []) {
+      const condition = CONDITIONS[bonus.when];
+      if (!condition.isMet(player)) continue;
+      this.applyEffects(player, bonus.effects);
+      this.pushLog(`${player.name} ${condition.reason} — ${card.nomePt} rendeu ${bonus.description}.`);
+    }
   }
 
   /**

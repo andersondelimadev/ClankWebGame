@@ -96,6 +96,17 @@ export interface PendingDiscardChoice {
   drawCount: number;
 }
 
+/** Condições "se você..." que uma carta pode exigir — implementadas em `conditions.ts`. */
+export type ConditionId = "hasArtifact";
+
+/** Efeito extra ao JOGAR a carta, só quando a condição vale (ex: Kobold Merchant). */
+export interface ConditionalBonus {
+  when: ConditionId;
+  effects: CardEffects;
+  /** Como o bônus aparece no log, ex: "+2 Moedas extra". */
+  description: string;
+}
+
 export interface CardDefinition {
   id: string;
   name: string;
@@ -167,10 +178,13 @@ export interface CardDefinition {
    * Teleporte incondicional (mover pra uma câmara adjacente ignorando custo/túnel) ao
    * jogar/adquirir a carta — CONFIRMADO no texto oficial de Teleporter e Invoker of the
    * Ancients. Cria um `PendingTeleport` (ver `GameEngine.teleportTo`), igual ao padrão
-   * de `PendingChoice`. Efeitos condicionais de teleporte (ex: Wand of Recall, "se você
-   * tiver um artefato") são tratados à parte em `maybeGrantTeleport`, não por aqui.
+   * de `PendingChoice`. Teleporte condicional usa `teleportWhen`.
    */
   grantsTeleport?: boolean;
+  /** Teleporte só quando a condição vale (ex: Wand of Recall, "se você tiver um artefato"). */
+  teleportWhen?: ConditionId;
+  /** Bônus condicionais ao jogar a carta. */
+  playBonuses?: ConditionalBonus[];
   /**
    * "Descarte uma carta pra comprar N" ao JOGAR a carta — CONFIRMADO no manual oficial
    * (ex: Sleight of Hand, "Discard a card to draw two cards"). Cria um
