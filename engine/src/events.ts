@@ -33,4 +33,6 @@ export type GameEvent =
     }
   | { type: "playerDamaged"; playerId: string; amount: number; source: DamageSource }
   | { type: "playerKnockedOut"; playerId: string }
-  | { type: "countdownAdvanced"; playerId: string; space: number };
+  | { type: "countdownAdvanced"; playerId: string; space: number }
+  | { type: "turnChanged"; playerId: string; turnNumber: number }
+  | { type: "gameEnded"; winnerId: string | null; scores: Record<string, number> };

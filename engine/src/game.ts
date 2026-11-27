@@ -1,133 +1,49 @@
+/**
+ * Controlador da partida (GRASP): recebe as ações dos jogadores, confere se podem ser
+ * feitas e coordena os módulos que conhecem cada regra.
+ */
 import { acquisitionOf, payForCard } from "./acquisition.js";
-import {
-  getCard,
-  RESERVE_INFINITE,
-  RESERVE_STARTING_COUNTS,
-} from "./cards.js";
 import { BOARD } from "./board.js";
+import { getCard, RESERVE_INFINITE } from "./cards.js";
 import { CONDITIONS } from "./conditions.js";
-import { advanceCountdown, startCountdown } from "./countdown.js";
+import { Dangers } from "./dangers.js";
+import type { Rng } from "./deck.js";
+import { returnBlackCubes } from "./dragon.js";
+import { cardInSlot, refillSlot } from "./dungeonRow.js";
+import { applyCardEffects } from "./effects.js";
+import type { CardSource } from "./events.js";
+import { finishIfOver } from "./gameEnd.js";
+import { createJournal, type Journal } from "./journal.js";
 import { buyFromMarket } from "./market.js";
 import { payTunnel, requireAdjacentRoom } from "./movement.js";
 import { PENDING_RULES } from "./pending.js";
-import { drawCards, shuffle, type Rng } from "./deck.js";
-import { cardInSlot, countDangerCards, createDungeonRow, refillSlot, type DungeonRowState } from "./dungeonRow.js";
-import { applyCardEffects } from "./effects.js";
-import { createDragon, cubesPerAttack, drawCubes, returnBlackCubes } from "./dragon.js";
-import type { CardSource, DamageSource, GameEvent } from "./events.js";
-import { createPlayer, drawHand, HAND_SIZE } from "./player.js";
 import { ROOM_ENTRY_EFFECTS } from "./roomEntry.js";
-import { computeFinalScores, pickWinner } from "./scoring.js";
+import { createGameState } from "./setup.js";
+import type { GameState } from "./state.js";
 import { claimArtifact } from "./treasures.js";
+import { clearTurnArea, drawNewHand, findNextPlayerIndex } from "./turn.js";
 import type {
   CardDefinition,
   CardEffects,
-  CountdownState,
   EffectChoiceOption,
   MarketItemId,
-  MarketState,
   PendingAction,
   PendingOf,
   PendingType,
   PlayerState,
-  ReserveState,
-  TreasureState,
 } from "./types.js";
-import {
-  CROWN_VALUES,
-  COUNTDOWN_TRACK_SIZE,
-  emptyResources,
-  HEALTH_TRACK_SIZE,
-} from "./types.js";
-
-
-
-/**
- * Artefatos excluídos do jogo com menos de 4 jogadores — CONFIRMADO no manual oficial:
- * "With 3 players, return one Artifact to the box. With 2 players, return two
- * Artifacts." (sorteados aleatoriamente antes da colocação). Como `board.ts` fixa os
- * Artefatos em salas específicas (não é um baralho), aqui "devolver pra caixa" é
- * modelado marcando a sala como já reivindicada desde o início (`claimedArtifacts`
- * reaproveitado) — o efeito pro jogador é idêntico: o token nunca aparece disponível.
- */
-function excludedArtifactRooms(playerCount: number, rng: Rng): Record<string, boolean> {
-  const toExclude = playerCount === 2 ? 2 : playerCount === 3 ? 1 : 0;
-  if (toExclude <= 0) return {};
-  const artifactRoomIds = Object.values(BOARD.rooms)
-    .filter((room) => room.artifactValue !== undefined)
-    .map((room) => room.id);
-  const shuffled = shuffle(artifactRoomIds, rng);
-  const excluded: Record<string, boolean> = {};
-  for (const roomId of shuffled.slice(0, toExclude)) excluded[roomId] = true;
-  return excluded;
-}
-
-/**
- * Clank! inicial na Área de Clank de cada jogador, por ordem de turno — CONFIRMADO no
- * manual oficial: "The first player places 3 Clank! cubes... The second player places
- * 2 Clank!... The third and fourth players (if there are any) place 1 Clank! and 0
- * Clank!, respectively." Compensa quem joga depois no primeiro turno ter menos chance
- * de ter Clank! acumulado antes do primeiro ataque do dragão.
- */
-const STARTING_CLANK_BY_POSITION = [3, 2, 1, 0];
-
-export interface GameState extends CountdownState, TreasureState {
-  players: PlayerState[];
-  currentPlayerIndex: number;
-  dungeonRow: DungeonRowState;
-  reserve: ReserveState;
-  market: MarketState;
-  turnNumber: number;
-  phase: "playing" | "ended";
-  log: string[];
-  /** Tudo o que aconteceu, em ordem; só cresce (como o `log`). Ver `events.ts`. */
-  events: GameEvent[];
-  /** Pontuação final por jogador — só definida quando `phase === "ended"`. */
-  finalScores?: Record<string, number>;
-  /**
-   * Decisão pendente do jogador da vez (escolha, teleporte ou descarte). Enquanto não for
-   * `null`, nenhuma outra ação é permitida (ver `requireCurrentPlayer`).
-   */
-  pending: PendingAction | null;
-}
 
 export class GameEngine {
   state: GameState;
   private rng: Rng;
+  private journal: Journal;
+  private dangers: Dangers;
 
   constructor(playerInfos: { id: string; name: string }[], rng: Rng = Math.random) {
-    if (playerInfos.length < 1) throw new Error("Precisa de ao menos 1 jogador.");
     this.rng = rng;
-
-    const players = playerInfos.map((p) => createPlayer(p.id, p.name, rng));
-    // CONFIRMADO no manual oficial: "The first player places 3 Clank! cubes... The
-    // second player places 2 Clank!... The third and fourth players (if there are any)
-    // place 1 Clank! and 0 Clank!, respectively." — compensa quem joga depois ter mais
-    // chance de gerar Clank! coletivo antes do primeiro ataque do dragão.
-    players.forEach((p, i) => {
-      p.clank = Math.max(0, STARTING_CLANK_BY_POSITION[i] ?? 0);
-    });
-
-    const dungeonRow = createDungeonRow(rng);
-
-    this.state = {
-      players: players.map((p) => drawHand(p, rng)),
-      currentPlayerIndex: 0,
-      dungeonRow,
-      reserve: { remaining: { ...RESERVE_STARTING_COUNTS } },
-      dragon: createDragon(playerInfos.length),
-      market: { masterKeysRemaining: 2, backpacksRemaining: 2, crownsAvailable: [...CROWN_VALUES] },
-      claimedArtifacts: excludedArtifactRooms(playerInfos.length, rng),
-      claimedMonkeyIdols: {},
-      claimedSecrets: {},
-      turnNumber: 1,
-      phase: "playing",
-      log: [],
-      events: [],
-      countdownTrack: 0,
-      countdownPlayerId: null,
-      pending: null,
-    };
+    this.state = createGameState(playerInfos, rng);
+    this.journal = createJournal(this.state);
+    this.dangers = new Dangers(this.state, rng, this.journal);
   }
 
   get currentPlayer(): PlayerState {
@@ -212,7 +128,7 @@ export class GameEngine {
     if (!option) throw new Error(`Opção ${optionIndex} inválida (a carta tem ${pending.options.length} opções).`);
 
     this.applyEffects(player, this.effectsFromChoice(option));
-    this.pushLog(`${player.name} escolheu "${option.label}" em ${pending.cardName}.`);
+    this.journal.log(`${player.name} escolheu "${option.label}" em ${pending.cardName}.`);
     this.state.pending = null;
   }
 
@@ -231,7 +147,7 @@ export class GameEngine {
     player.hand.splice(handIndex, 1);
     player.discardPile.push(discardCardId);
     this.applyEffects(player, { drawCards: pending.drawCount });
-    this.pushLog(`${player.name} descartou ${discardedCard.nomePt} (${pending.cardName}) e comprou ${pending.drawCount} carta(s).`);
+    this.journal.log(`${player.name} descartou ${discardedCard.nomePt} (${pending.cardName}) e comprou ${pending.drawCount} carta(s).`);
     this.state.pending = null;
   }
 
@@ -262,65 +178,35 @@ export class GameEngine {
     const { player, pending } = this.requirePending(playerId, "teleport");
     requireAdjacentRoom(player.roomId, toRoomId);
 
-    this.emit({ type: "playerMoved", playerId, from: player.roomId, to: toRoomId, by: "teleport" });
+    this.journal.emit({ type: "playerMoved", playerId, from: player.roomId, to: toRoomId, by: "teleport" });
     this.enterRoom(player, toRoomId);
-    this.pushLog(`${player.name} teleportou para ${BOARD.rooms[toRoomId]?.name ?? toRoomId} usando ${pending.cardName}.`);
+    this.journal.log(`${player.name} teleportou para ${BOARD.rooms[toRoomId]?.name ?? toRoomId} usando ${pending.cardName}.`);
     this.state.pending = null;
-    this.checkGameEnd();
+    finishIfOver(this.state, this.journal);
   }
 
   /** Aplica efeitos de carta ou token (ver `effects.ts`) e anuncia a mudança de Clank!. */
   private applyEffects(player: PlayerState, effects: CardEffects | undefined) {
     if (!effects) return;
     const { clankChange } = applyCardEffects(player, effects, this.rng);
-    if (clankChange !== 0) this.emit({ type: "clankChanged", playerId: player.id, delta: clankChange });
-  }
-
-  private emit(event: GameEvent) {
-    this.state.events.push(event);
-  }
-
-  private damagePlayer(player: PlayerState, amount: number, source: DamageSource) {
-    const before = player.damage;
-    player.damage = Math.min(HEALTH_TRACK_SIZE, player.damage + amount);
-    if (player.damage > before) {
-      this.emit({ type: "playerDamaged", playerId: player.id, amount: player.damage - before, source });
-    }
-    if (player.damage >= HEALTH_TRACK_SIZE && !player.knockedOut) {
-      player.knockedOut = true;
-      this.pushLog(`${player.name} foi nocauteado!`);
-      this.emit({ type: "playerKnockedOut", playerId: player.id });
-      this.startCountdownIfNeeded(player);
-    }
-  }
-
-  private startCountdownIfNeeded(player: PlayerState) {
-    if (!startCountdown(this.state, player.id)) return;
-    this.pushLog(`${player.name} foi o primeiro a sair da masmorra ou ser nocauteado — a Trilha de Contagem Regressiva começou.`);
-    this.emit({ type: "countdownAdvanced", playerId: player.id, space: this.state.countdownTrack });
+    if (clankChange !== 0) this.journal.emit({ type: "clankChanged", playerId: player.id, delta: clankChange });
   }
 
   /**
-   * Move o jogador por um túnel até uma sala vizinha. Túnel com pegada custa 2 Boots
-   * em vez de 1. Túnel com monstro: paga Swords automaticamente se o jogador tiver o
-   * suficiente; senão, leva 1 de dano (regra oficial: "gaste uma espada ou sofra um
-   * ferimento" — aqui a espada é paga automaticamente quando disponível). Entrar numa
-   * sala com Fonte de Cura (CONFIRMADO no manual oficial) cura 1 de dano na hora.
-   * Entrar numa Caverna de Cristal (CONFIRMADO no manual oficial) esgota os Boots
-   * restantes — não dá mais pra mover de novo neste turno (só via Teleporte, que
-   * ignora custo de Boots — ver `teleportTo`).
+   * Anda por um túnel até uma sala vizinha. Custos e bloqueios em `movement.ts`; o que a
+   * sala faz ao receber o jogador, em `roomEntry.ts`.
    */
   movePlayer(playerId: string, toRoomId: string) {
     const player = this.requireCurrentPlayer(playerId);
     const damage = payTunnel(player, toRoomId);
 
-    this.emit({ type: "playerMoved", playerId, from: player.roomId, to: toRoomId, by: "tunnel" });
+    this.journal.emit({ type: "playerMoved", playerId, from: player.roomId, to: toRoomId, by: "tunnel" });
     if (damage > 0) {
-      this.damagePlayer(player, damage, "tunnel");
-      this.pushLog(`${player.name} levou ${damage} de dano passando por um túnel com monstro.`);
+      this.dangers.damage(player, damage, "tunnel");
+      this.journal.log(`${player.name} levou ${damage} de dano passando por um túnel com monstro.`);
     }
     this.enterRoom(player, toRoomId);
-    this.checkGameEnd();
+    finishIfOver(this.state, this.journal);
     this.passTurnIfKnockedOut(player);
   }
 
@@ -339,8 +225,8 @@ export class GameEngine {
     for (const effect of ROOM_ENTRY_EFFECTS) {
       const outcome = effect(entry);
       if (!outcome) continue;
-      this.pushLog(outcome.log);
-      this.emit(outcome.event);
+      this.journal.log(outcome.log);
+      this.journal.emit(outcome.event);
     }
   }
 
@@ -353,7 +239,7 @@ export class GameEngine {
    * carregando pelo menos 1 Artefato — de mãos vazias, o jogador é obrigado a
    * continuar na masmorra (voltar mais fundo ou arriscar ficar até ser nocauteado).
    * Como não existe mecanismo pra "largar" um Artefato, e ninguém sai sem um, o bônus
-   * de Mastery (ver `computeFinalScores` em scoring.ts) passa a valer pra TODO mundo que sai por
+   * de Mastery (ver `scoring.ts`) passa a valer pra TODO mundo que sai por
    * aqui — antes disso, dava pra sair sem nada e só não ganhar o bônus.
    */
   leaveDungeon(playerId: string) {
@@ -366,11 +252,11 @@ export class GameEngine {
     }
 
     player.hasLeftDungeon = true;
-    this.pushLog(`${player.name} escapou da masmorra!`);
-    this.emit({ type: "playerEscaped", playerId });
-    this.startCountdownIfNeeded(player);
+    this.journal.log(`${player.name} escapou da masmorra!`);
+    this.journal.emit({ type: "playerEscaped", playerId });
+    this.dangers.startCountdownIfNeeded(player);
 
-    this.checkGameEnd();
+    finishIfOver(this.state, this.journal);
     if (this.state.phase !== "ended") {
       this.advanceTurn();
     }
@@ -384,8 +270,8 @@ export class GameEngine {
       throw new Error(`Precisa estar numa sala de Mercado pra comprar (está em ${room?.name ?? player.roomId}).`);
     }
     const bought = buyFromMarket(item, player, this.state.market);
-    this.pushLog(bought.log);
-    this.emit({ type: "itemBought", playerId, item: bought.item });
+    this.journal.log(bought.log);
+    this.journal.emit({ type: "itemBought", playerId, item: bought.item });
   }
 
   /** Pega o Artefato da sala atual (regras em `treasures.ts`). */
@@ -393,93 +279,8 @@ export class GameEngine {
     const player = this.requireCurrentPlayer(playerId);
     const room = BOARD.rooms[player.roomId];
     const value = claimArtifact(this.state, player, room);
-    this.pushLog(`${player.name} pegou um artefato (${value} pontos) em ${room.name}! O dragão está mais irritado.`);
-    this.emit({ type: "treasureObtained", playerId, roomId: room.id, treasure: { kind: "artifact", value } });
-  }
-
-  /**
-   * Coordena um ataque: o dragão sorteia (ver `dragon.ts`) e aqui cada cubo vira
-   * consequência. Cada cubo de jogador = 1 dano. Soma `extraCubes` (Contagem Regressiva)
-   * e +1 por carta com PERIGO atualmente na Dungeon Row.
-   */
-  private triggerDragonAttack(extraCubes = 0) {
-    const drawCount = cubesPerAttack(this.state.dragon, extraCubes + countDangerCards(this.state.dungeonRow));
-    if (drawCount === 0) return;
-
-    const cubes = drawCubes(this.state.dragon, this.state.players, drawCount, this.rng);
-    this.emit({ type: "dragonAttacked", cubes });
-
-    const damagedNames: string[] = [];
-    for (const ownerId of cubes) {
-      const player = this.state.players.find((p) => p.id === ownerId);
-      // CONFIRMADO no manual oficial: jogador que já saiu da masmorra ou foi nocauteado
-      // é tratado como cubo preto se seu cubo for sorteado — sem dano.
-      if (!player || player.hasLeftDungeon || player.knockedOut) continue;
-      this.damagePlayer(player, 1, "dragon");
-      damagedNames.push(player.name);
-    }
-
-    const blackDrawn = cubes.filter((owner) => owner === null).length;
-    this.pushLog(
-      `O dragão atacou! ${drawCount} cubo(s) sorteado(s): ${damagedNames.length > 0 ? damagedNames.join(", ") + " levou(aram) dano" : "nenhum jogador atingido"}${blackDrawn > 0 ? ` (${blackDrawn} preto(s))` : ""}.`,
-    );
-
-    this.checkGameEnd();
-  }
-
-  /**
-   * Turno do jogador que está andando na Trilha de Contagem Regressiva (regra oficial:
-   * "on that player's next turn, instead of taking a normal turn...").
-   */
-  private processCountdownStep(player: PlayerState) {
-    const { space, effect } = advanceCountdown(this.state);
-    this.emit({ type: "countdownAdvanced", playerId: player.id, space });
-    if (effect.kind === "attack") {
-      this.pushLog(
-        `${player.name} anda na Trilha de Contagem Regressiva pra casa ${space}/${COUNTDOWN_TRACK_SIZE} — ataque instantâneo do dragão (+${effect.extraCubes} cubo(s) extra)!`,
-      );
-      this.triggerDragonAttack(effect.extraCubes);
-    } else if (effect.kind === "collapse") {
-      for (const p of this.state.players) {
-        if (!p.knockedOut && !p.hasLeftDungeon) this.damagePlayer(p, HEALTH_TRACK_SIZE, "countdown");
-      }
-      this.pushLog("A Trilha de Contagem Regressiva chegou ao fim — o dragão acordou de vez! Quem ainda estava na masmorra foi nocauteado.");
-    }
-    this.checkGameEnd();
-  }
-
-  /** A partida termina quando todo mundo saiu da masmorra ou foi nocauteado. */
-  private checkGameEnd() {
-    if (this.state.phase === "ended") return;
-    const allDone = this.state.players.every((p) => p.knockedOut || p.hasLeftDungeon);
-    if (!allDone) return;
-
-    this.state.phase = "ended";
-    const scores = computeFinalScores(this.state.players);
-    this.state.finalScores = scores;
-
-    const winner = pickWinner(this.state.players, scores);
-    const winnerScore = winner ? scores[winner.id] : 0;
-    this.pushLog(
-      winner ? `A partida terminou! ${winner.name} venceu com ${winnerScore} pontos.` : "A partida terminou.",
-    );
-  }
-
-  /**
-   * CONFIRMADO por bug real observado em playtest: NÃO limitar este log (ao contrário do
-   * log visível da sala em `ClankRoom.pushLog`, que existe só pra UI e pode ficar
-   * pequeno). `ClankRoom.syncFromEngine` caminha por este array com um índice
-   * (`lastEngineLogIndex`) que só sobe — se este array fizesse `shift()` ao passar de
-   * um teto, os índices de tudo que já foi lido ficariam errados e, pior, uma vez que
-   * `state.log.length` parasse de crescer (preso no teto), o laço de sync
-   * (`while (lastEngineLogIndex < state.log.length)`) nunca mais teria nada "novo" pra
-   * copiar — o log da sala (e os popups do cliente) simplesmente parava de atualizar
-   * pro resto da partida, silenciosamente, assim que o motor passasse de ~30 eventos.
-   * Uma partida inteira não passa de algumas centenas de linhas — sem custo real manter
-   * tudo.
-   */
-  private pushLog(line: string) {
-    this.state.log.push(line);
+    this.journal.log(`${player.name} pegou um artefato (${value} pontos) em ${room.name}! O dragão está mais irritado.`);
+    this.journal.emit({ type: "treasureObtained", playerId, roomId: room.id, treasure: { kind: "artifact", value } });
   }
 
   /** Joga uma carta da mão (por id) — aplica os efeitos e move pro monte "jogadas nesta rodada". */
@@ -493,8 +294,8 @@ export class GameEngine {
     player.playedThisTurn.push(cardId);
     // CONFIRMADO pelo usuário via playtest: precisa dar pra acompanhar o que os outros
     // jogadores estão fazendo (carta jogada, recursos ganhos), não só o resultado final.
-    this.pushLog(`${player.name} jogou ${card.nomePt}.`);
-    this.emit({ type: "cardPlayed", playerId, cardId });
+    this.journal.log(`${player.name} jogou ${card.nomePt}.`);
+    this.journal.emit({ type: "cardPlayed", playerId, cardId });
     this.applyEffectsOrSetChoice(player, card, card.playEffects, card.playChoices);
     this.maybeGrantTeleport(player, card);
     this.applyPlayBonuses(player, card);
@@ -510,7 +311,7 @@ export class GameEngine {
   private requireDiscardIfNeeded(player: PlayerState, card: CardDefinition) {
     if (!card.discardToDrawCount) return;
     if (player.hand.length === 0) {
-      this.pushLog(`${player.name} não tinha carta pra descartar — efeito de ${card.nomePt} não aconteceu.`);
+      this.journal.log(`${player.name} não tinha carta pra descartar — efeito de ${card.nomePt} não aconteceu.`);
       return;
     }
     this.setPending({ type: "discard", cardId: card.id, cardName: card.nomePt, drawCount: card.discardToDrawCount });
@@ -539,7 +340,7 @@ export class GameEngine {
       const condition = CONDITIONS[bonus.when];
       if (!condition.isMet(player)) continue;
       this.applyEffects(player, bonus.effects);
-      this.pushLog(`${player.name} ${condition.reason} — ${card.nomePt} rendeu ${bonus.description}.`);
+      this.journal.log(`${player.name} ${condition.reason} — ${card.nomePt} rendeu ${bonus.description}.`);
     }
   }
 
@@ -590,8 +391,8 @@ export class GameEngine {
   private gainCard(player: PlayerState, card: CardDefinition, from: CardSource) {
     const how = acquisitionOf(card);
     const origin = from === "reserve" ? "Reserva" : "Dungeon Row";
-    this.pushLog(`${player.name} ${how.verb} ${card.nomePt} ${how.preposition} ${origin}.`);
-    this.emit({ type: how.eventType, playerId: player.id, cardId: card.id, from });
+    this.journal.log(`${player.name} ${how.verb} ${card.nomePt} ${how.preposition} ${origin}.`);
+    this.journal.emit({ type: how.eventType, playerId: player.id, cardId: card.id, from });
     this.applyEffectsOrSetChoice(player, card, card.acquireEffects, card.acquireChoices);
     if (how.mayTeleport) this.maybeGrantTeleport(player, card);
   }
@@ -610,12 +411,12 @@ export class GameEngine {
         if (player.hasLeftDungeon || player.knockedOut) continue;
         this.applyEffects(player, card.arriveEffects);
       }
-      this.pushLog(`${card.nomePt} foi revelada na Dungeon Row — efeito de chegada aplicado a todos os jogadores.`);
+      this.journal.log(`${card.nomePt} foi revelada na Dungeon Row — efeito de chegada aplicado a todos os jogadores.`);
     }
     if (card.returnsDragonCubes) {
       const returned = returnBlackCubes(this.state.dragon, card.returnsDragonCubes);
       if (returned > 0) {
-        this.pushLog(`${card.nomePt} foi revelada — ${returned} cubo(s) preto(s) volta(m) pro saco.`);
+        this.journal.log(`${card.nomePt} foi revelada — ${returned} cubo(s) preto(s) volta(m) pro saco.`);
       }
     }
   }
@@ -624,7 +425,7 @@ export class GameEngine {
     const card = refillSlot(this.state.dungeonRow, slotIndex, this.rng);
     if (!card) return;
     this.applyArriveEffects(card);
-    if (card.triggersDragonAttack) this.triggerDragonAttack();
+    if (card.triggersDragonAttack) this.dangers.dragonAttack();
   }
 
   /**
@@ -643,26 +444,10 @@ export class GameEngine {
       throw new Error(`${player.name} precisa jogar todas as cartas da mão antes de terminar o turno.`);
     }
 
-    this.clearTurnArea(player);
-
-    // Muta o mesmo objeto (em vez de substituí-lo no array) pra qualquer referência
-    // externa ao jogador (ex: sync do Colyseus) continuar válida depois do turno.
-    const { drawn, drawPile, discardPile } = drawCards(player.drawPile, player.discardPile, HAND_SIZE, this.rng);
-    player.hand = drawn;
-    player.drawPile = drawPile;
-    player.discardPile = discardPile;
+    clearTurnArea(player);
+    drawNewHand(player, this.rng);
 
     this.advanceTurn();
-  }
-
-  /** Fim da área de jogo do turno: cartas para o descarte, recursos e travas zerados. */
-  private clearTurnArea(player: PlayerState) {
-    player.discardPile.push(...player.hand, ...player.playedThisTurn);
-    player.hand = [];
-    player.playedThisTurn = [];
-    player.resources = emptyResources();
-    player.bootsExhausted = false;
-    player.pendingClankOffset = 0;
   }
 
   /**
@@ -673,27 +458,16 @@ export class GameEngine {
   private passTurnIfKnockedOut(player: PlayerState) {
     if (this.state.phase === "ended" || !player.knockedOut || this.currentPlayer !== player) return;
     this.state.pending = null;
-    this.clearTurnArea(player);
-    this.pushLog(`${player.name} foi nocauteado no próprio turno — a vez passou.`);
+    clearTurnArea(player);
+    this.journal.log(`${player.name} foi nocauteado no próprio turno — a vez passou.`);
     this.advanceTurn();
   }
 
   private advanceTurn() {
-    const total = this.state.players.length;
-    let next = this.state.currentPlayerIndex;
-    for (let i = 0; i < total; i++) {
-      next = (next + 1) % total;
-      const candidate = this.state.players[next];
-      if (candidate.id === this.state.countdownPlayerId) {
-        this.processCountdownStep(candidate);
-        if (this.state.phase === "ended") return;
-        continue;
-      }
-      if (!candidate.knockedOut && !candidate.hasLeftDungeon) break;
-    }
+    const next = findNextPlayerIndex(this.state, (player) => this.dangers.countdownTurn(player));
+    if (next === null) return;
     this.state.currentPlayerIndex = next;
     this.state.turnNumber += 1;
+    this.journal.emit({ type: "turnChanged", playerId: this.currentPlayer.id, turnNumber: this.state.turnNumber });
   }
 }
-
-export { HAND_SIZE };

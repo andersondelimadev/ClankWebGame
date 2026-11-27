@@ -18,7 +18,7 @@ por testes, junto com a fase que mexer nele. Não haverá reescrita geral.
 | # | Problema | Princípio | Quando resolver | Estado |
 |---|---|---|---|---|
 | 1 | Cartas tratadas por `id` dentro do motor | OCP, Polimorfismo | agora | **resolvido** |
-| 2 | `GameEngine` (era cerca de 1.070 linhas, agora 700) ainda mistura preparação da partida, turno e coordenação | SRP, Alta coesão | R1 | em andamento: falta turno e preparação |
+| 2 | `GameEngine` tinha cerca de 1.070 linhas e todas as regras; agora é um controlador de 473 linhas | SRP, Alta coesão | R1 | **resolvido** (aula 10) |
 | 3 | Três campos de pendência; cada novo tipo mudava motor, servidor e cliente | OCP, Variações protegidas | R1 (motor) e R4 (cliente) | **motor resolvido**; servidor e cliente ainda têm três campos |
 | 4 | `ClankRoom.ts` (cerca de 610 linhas) mistura transporte, sincronização, IA do bot e códigos de sala | SRP, Controlador | fase de pipeline | aberto |
 | 5 | A interface decide os avisos lendo o texto em português do log | Baixo acoplamento, DIP | fase Zustand (eventos tipados) | aberto |
@@ -32,6 +32,7 @@ por testes, junto com a fase que mexer nele. Não haverá reescrita geral.
 | 13 | Bug: o motor permite atravessar túnel com monstro mesmo que o dano complete a trilha de vida (o manual proíbe); quem cai assim ainda recebe os efeitos e tokens da sala de destino | Regra do jogo | correção própria | aberto |
 | 14 | Bug (relatado em playtest em 08/2026): as 5 gemas compram a carta ao serem **adquiridas**; na carta, isso é efeito ao **jogar**, e adquirir dá só +2 Clank! | Regra do jogo | correção própria | **resolvido** (aula 09) |
 | 15 | O Olho de Dragão vale 10 pontos com um token de Mastery; não modelado (hoje vale 0) | Regra do jogo | correção própria | aberto |
+| 16 | `types.ts` reúne tipos de vários assuntos | Alta coesão | quando um assunto precisar mudar | aberto |
 
 Observação: `GameScreen.tsx` contém um caractere nulo no texto, e algumas ferramentas o tratam
 como binário. Corrigir junto com o item 7.

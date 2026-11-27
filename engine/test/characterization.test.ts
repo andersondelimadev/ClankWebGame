@@ -9,6 +9,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { BOARD } from "../src/board.js";
+import type { GameEvent } from "../src/events.js";
 import { GameEngine } from "../src/game.js";
 
 const SEEDS = Array.from({ length: 80 }, (_, i) => i + 1);
@@ -162,6 +163,7 @@ function playGame(seed: number) {
     summary: `seed=${seed} players=${count} turn=${game.state.turnNumber} phase=${game.state.phase} log=${log.length} errors=${trace.length}`,
     fingerprint: hash(JSON.stringify([log, trace, observe(game)])),
     log,
+    events: game.state.events,
   };
 }
 
@@ -186,6 +188,22 @@ describe("caracterização do motor (partidas com semente)", () => {
       "A partida terminou",
     ];
     expect(mechanics.filter((m) => !all.includes(m))).toEqual([]);
+  });
+
+  it("mantém a mesma sequência de eventos (o que a interface vai animar)", () => {
+    expect(games.map((g) => `${g.events.length} ${hash(JSON.stringify(g.events))}`)).toMatchSnapshot();
+  });
+
+  it("emite todos os tipos de evento", () => {
+    // `Record` obriga a listar cada tipo: evento novo não compila sem entrar aqui.
+    const expected: Record<GameEvent["type"], true> = {
+      cardPlayed: true, cardAcquired: true, monsterDefeated: true, clankChanged: true, itemBought: true,
+      playerMoved: true, roomEffect: true, treasureObtained: true, playerEscaped: true,
+      dragonAttacked: true, playerDamaged: true, playerKnockedOut: true, countdownAdvanced: true,
+      turnChanged: true, gameEnded: true,
+    };
+    const seen = new Set(games.flatMap((g) => g.events.map((e) => e.type)));
+    expect(Object.keys(expected).filter((type) => !seen.has(type as GameEvent["type"]))).toEqual([]);
   });
 
   it("é determinístico: a mesma semente gera a mesma partida", () => {

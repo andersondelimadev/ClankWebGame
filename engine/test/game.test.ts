@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { getCard } from "../src/cards.js";
 import { BOARD } from "../src/board.js";
 import { BLACK_CUBE_COUNT } from "../src/dragon.js";
+import type { Dangers } from "../src/dangers.js";
 import { GameEngine } from "../src/game.js";
+import { finishIfOver } from "../src/gameEnd.js";
+import { createJournal } from "../src/journal.js";
 import type { PendingOf, PendingType } from "../src/types.js";
 
 /** A pendência atual, se for do tipo pedido. */
@@ -10,6 +13,9 @@ function pendingOf<T extends PendingType>(game: GameEngine, type: T) {
   const { pending } = game.state;
   return pending?.type === type ? (pending as PendingOf<T>) : null;
 }
+
+/** Os perigos da partida (privados no controlador), para provocar um ataque no teste. */
+const dangersOf = (game: GameEngine) => (game as unknown as { dangers: Dangers }).dangers;
 
 function twoPlayerGame() {
   const game = new GameEngine([
@@ -556,9 +562,7 @@ describe("PERIGO (Danger) — bônus de cubo no ataque do dragão", () => {
     expect(player.damage).toBe(0);
 
     // dispara o ataque diretamente (método privado) pra isolar só o efeito do Danger
-    const triggerAttack = (
-      game as unknown as { triggerDragonAttack: (extra?: number) => void }
-    ).triggerDragonAttack.bind(game);
+    const triggerAttack = (extra?: number) => dangersOf(game).dragonAttack(extra);
     // rageTrackPosition=1 -> 2 base + 0 extra + 1 (Danger) = 3 cubos sorteados; mas só existe
     // 1 ticket do jogador (clank=1) no saco, os outros 2 sorteios caem em cubos pretos — o
     // dano esperado continua sendo exatamente 1 (o rng determinístico sempre pega o índice 0,
@@ -580,9 +584,7 @@ describe("PERIGO (Danger) — bônus de cubo no ataque do dragão", () => {
     game.state.dragon.rageTrackPosition = 1;
     game.state.dungeonRow.slots[0] = "animated-door"; // sem Danger
 
-    const triggerAttack = (
-      game as unknown as { triggerDragonAttack: (extra?: number) => void }
-    ).triggerDragonAttack.bind(game);
+    const triggerAttack = (extra?: number) => dangersOf(game).dragonAttack(extra);
     triggerAttack(0); // 2 base (casa 1) + 0 extra + 0 Danger = 2 cubos pretos sorteados, sem dano
 
     expect(player.damage).toBe(0);
@@ -948,9 +950,7 @@ describe("saco de cubos pretos (persistente — CONFIRMADO pelo usuário via pla
     // que nenhuma carta de PERIGO ali dentro some +1 cubo extra e quebre a contagem exata.
     game.state.dungeonRow.slots = [null, null, null, null, null, null];
 
-    const triggerAttack = (
-      game as unknown as { triggerDragonAttack: (extra?: number) => void }
-    ).triggerDragonAttack.bind(game);
+    const triggerAttack = (extra?: number) => dangersOf(game).dragonAttack(extra);
 
     expect(game.state.dragon.blackCubesInBag).toBe(BLACK_CUBE_COUNT);
     triggerAttack(0);
@@ -1160,7 +1160,7 @@ describe("leaveDungeon e fim de jogo", () => {
     game.takeArtifact(p2.id); // p2 carrega um artefato, mas não escapa — é nocauteado
     p2.damage = 10;
     p2.knockedOut = true;
-    (game as unknown as { checkGameEnd: () => void }).checkGameEnd();
+    finishIfOver(game.state, createJournal(game.state));
 
     expect(game.state.finalScores![p1.id]).toBe(7 + 20);
     expect(game.state.finalScores![p2.id]).toBe(15); // resgatado (tem artefato), mas sem Mastery (não escapou)

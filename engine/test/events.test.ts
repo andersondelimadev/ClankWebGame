@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { Dangers } from "../src/dangers.js";
 import { createDragon, drawCubes } from "../src/dragon.js";
 import { GameEngine } from "../src/game.js";
 import { createPlayer } from "../src/player.js";
@@ -19,7 +20,7 @@ function game() {
   return g;
 }
 
-const attack = (g: GameEngine) => (g as unknown as { triggerDragonAttack: () => void }).triggerDragonAttack();
+const attack = (g: GameEngine) => (g as unknown as { dangers: Dangers }).dangers.dragonAttack();
 
 describe("saco do dragão (sem montar uma partida)", () => {
   it("retira os cubos sorteados e informa o dono de cada um, na ordem", () => {
@@ -145,6 +146,31 @@ describe("eventos de cartas e Clank!", () => {
     expect(() => g.acquireFromReserve("p1", "explore")).toThrow(/skill insuficiente/i);
     expect(g.currentPlayer.resources.skill).toBe(1);
     expect(g.state.events).toEqual([]);
+  });
+});
+
+describe("eventos de turno e fim de jogo", () => {
+  it("encerrar o turno anuncia de quem é a vez", () => {
+    const g = game();
+    g.currentPlayer.hand = [];
+    g.endTurn("p1");
+    expect(g.state.events).toEqual([{ type: "turnChanged", playerId: "p2", turnNumber: 2 }]);
+  });
+
+  it("fim de jogo anuncia vencedor e placar uma única vez, sem trocar de turno", () => {
+    const g = game();
+    const [a, b] = g.state.players;
+    b.knockedOut = true;
+    g.state.claimedArtifacts = {};
+    a.roomId = "room-41";
+    g.takeArtifact("p1");
+    a.roomId = "entrance";
+    g.leaveDungeon("p1");
+
+    const ended = g.state.events.filter((e) => e.type === "gameEnded");
+    expect(ended).toEqual([{ type: "gameEnded", winnerId: "p1", scores: g.state.finalScores }]);
+    expect(g.state.events.at(-1)?.type).toBe("gameEnded");
+    expect(g.state.events.some((e) => e.type === "turnChanged")).toBe(false);
   });
 });
 
