@@ -4,23 +4,47 @@
  * `ClankRoom`, então continua valendo depois de refatorá-la.
  */
 import { spawn, type ChildProcess } from "node:child_process";
+import { createServer, type AddressInfo } from "node:net";
 import { fileURLToPath } from "node:url";
 import { Client, type Room } from "colyseus.js";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
-const PORT = 3900 + Math.floor(Math.random() * 500);
-const HTTP = `http://127.0.0.1:${PORT}`;
+let port: number;
+let HTTP: string;
 let server: ChildProcess;
 const rooms: Room[] = [];
 
+/**
+ * Uma porta livre escolhida pelo sistema. Sortear um número podia cair em porta ocupada ou
+ * em uma das que o `fetch` se recusa a acessar (como 4045 e 4190).
+ */
+function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const probe = createServer()
+      .on("error", reject)
+      .listen(0, () => {
+        const { port } = probe.address() as AddressInfo;
+        probe.close(() => resolve(port));
+      });
+  });
+}
+
 beforeAll(async () => {
+  port = await freePort();
+  HTTP = `http://127.0.0.1:${port}`;
   server = spawn(process.execPath, ["--import", "tsx", "src/index.ts"], {
     cwd: fileURLToPath(new URL("..", import.meta.url)),
-    env: { ...process.env, PORT: String(PORT) },
+    env: { ...process.env, PORT: String(port) },
     stdio: "pipe",
   });
-  await waitFor(async () => (await fetch(`${HTTP}/health`).catch(() => null))?.ok, 20_000);
-}, 30_000);
+  let output = "";
+  for (const stream of [server.stdout, server.stderr]) stream?.on("data", (chunk) => (output += chunk));
+  await waitFor(async () => (await fetch(`${HTTP}/health`).catch(() => null))?.ok, 30_000).catch(() => {
+    // Sem isto, a falha na pipeline não diria por que o servidor não subiu.
+    throw new Error(`o servidor não respondeu na porta ${port} (saída: ${server.exitCode})
+${output}`);
+  });
+}, 40_000);
 
 afterEach(async () => {
   await Promise.all(rooms.splice(0).map((r) => r.leave().catch(() => undefined)));
@@ -58,7 +82,7 @@ function seat(room: Room<any>): Seat {
   return s;
 }
 
-const client = () => new Client(`ws://127.0.0.1:${PORT}`);
+const client = () => new Client(`ws://127.0.0.1:${port}`);
 const state = (s: Seat) => s.room.state as any;
 const lastHand = (s: Seat) => s.hands[s.hands.length - 1];
 
