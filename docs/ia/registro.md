@@ -1,0 +1,37 @@
+# Registro de uso de IA
+
+## 2026-11-27: rede de segurança (Aula 03)
+
+- **Pedido:** começar refatorando todo o código; opinião sobre o que mais o plano precisa.
+- **Gerado pela IA:** teste de caracterização do motor, teste de integração do servidor, scripts
+  `npm test`, ADR 0002, aula 03.
+- **Verificação:** `npm test` verde em 5 execuções seguidas (115 do motor, 8 do servidor);
+  4 alterações propositais no motor, todas detectadas pela caracterização.
+- **Erro da IA corrigido:** o teste de reconexão travava ao sair de uma conexão já encerrada.
+- **Não verificado:** os arquivos de teste do servidor não passam por checagem de tipos.
+- **Revisão humana:** pendente.
+
+## 2026-11-27: SOLID e GRASP (Aula 02)
+
+- **Pedido:** obedecer SOLID e GRASP.
+- **Gerado pela IA:** `CLAUDE.md`, ADR 0001, aula 02; `engine/src/conditions.ts` e a remoção das
+  regras presas a `card.id` no motor.
+- **Verificação feita pela IA:** 111 testes do motor; checagem de tipos de motor, servidor e cliente.
+- **Erro anterior da IA:** o `if` por id do Mercador Kobold, escrito pela IA em 08/2026, violava OCP.
+- **Achado não corrigido:** comprar o Invoker of the Ancients concede teleporte sem jogar a carta.
+- **Imagem Docker:** reconstruída depois da mudança; container `healthy`.
+- **Não verificado:** partida jogada no navegador depois desta mudança.
+- **Revisão humana:** pendente.
+
+## 2026-11-27: containerização (Aula 01)
+
+- **Ferramenta:** Claude Code.
+- **Pedido:** ensinar e fazer ao mesmo tempo; primeiro passo para o jogo ficar sempre no ar.
+- **Gerado pela IA:** `Dockerfile`, `.dockerignore`, `compose.yaml`, `docs/aulas/01-docker.md`;
+  ajuste da URL do servidor em `useClankRoom.ts`; `tsx` movido para `dependencies`.
+- **Verificação feita pela IA:** imagem construída; container `healthy`; `/health` 200;
+  processo com usuário `node`; sala criada e partida iniciada pelo navegador; 111 testes do
+  motor e checagem de tipos do servidor.
+- **Não verificado:** construção para ARM64 (servidor da Oracle); HTTPS/WSS; várias pessoas jogando.
+- **Revisão humana:** pendente.
+- **O que aprendi / corrigi:** _preencher._
