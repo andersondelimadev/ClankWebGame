@@ -42,11 +42,17 @@ interface Seat {
   room: Room<any>;
   hands: string[][];
   errors: string[];
+  /** Cada evento recebido, com o jogador da vez que a tela mostrava naquele instante. */
+  events: { type: string; playerId?: string; seenCurrentPlayer: string }[];
 }
 
 function seat(room: Room<any>): Seat {
   rooms.push(room);
-  const s: Seat = { room, hands: [], errors: [] };
+  const s: Seat = { room, hands: [], errors: [], events: [] };
+  room.onMessage("events", (batch: { type: string; playerId?: string }[]) => {
+    const seenCurrentPlayer = (room.state as any).currentPlayerId;
+    s.events.push(...batch.map((event) => ({ ...event, seenCurrentPlayer })));
+  });
   room.onMessage("hand", (cards: string[]) => s.hands.push(cards));
   room.onMessage("error", (message: string) => s.errors.push(message));
   return s;
@@ -120,6 +126,17 @@ describe("servidor", () => {
     current.room.send("end_turn");
     await waitFor(() => state(current).currentPlayerId === other.room.sessionId);
     expect([...state(current).log].some((l: string) => l.includes("jogou"))).toBe(true);
+  });
+
+  it("conta a todos o que aconteceu, só depois de o estado novo chegar", async () => {
+    const { current, other } = await twoPlayersStarted();
+    current.room.send("play_all_cards");
+    await waitFor(() => other.events.filter((e) => e.type === "cardPlayed").length === 5);
+    current.room.send("end_turn");
+    await waitFor(() => other.events.some((e) => e.type === "turnChanged"));
+    const turn = other.events.find((e) => e.type === "turnChanged")!;
+    expect(turn.playerId).toBe(other.room.sessionId);
+    expect(turn.seenCurrentPlayer).toBe(other.room.sessionId);
   });
 
   it("o bot joga o turno dele e devolve a vez", async () => {

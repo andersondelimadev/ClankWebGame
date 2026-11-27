@@ -62,23 +62,10 @@ export class ClankRoomState extends Schema {
   @type("number") marketBackpacksRemaining = 2;
   @type(["number"]) marketCrownsAvailable = new ArraySchema<number>();
   /**
-   * Escolha "X -OU- Y" pendente do jogador da vez (ex: Shrine "USE: $1 -OU- cura 1"),
-   * serializada como JSON (`{cardName, options:[{icon,amount,label}]}`) — "" quando não
-   * há nenhuma pendente. JSON simples em vez de um schema aninhado pra manter isso leve.
+   * Decisão pendente do jogador da vez (`PendingAction` do motor, em JSON); "" quando não
+   * há nenhuma. JSON em vez de um schema aninhado para manter isso leve.
    */
-  @type("string") pendingChoiceJson = "";
-  /**
-   * Teleporte pendente (ex: Teleporter, Invoker of the Ancients), serializado como
-   * JSON (`{cardId, cardName}`) — "" quando não há nenhum pendente. Mesmo padrão de
-   * `pendingChoiceJson`.
-   */
-  @type("string") pendingTeleportJson = "";
-  /**
-   * "Descarte uma carta pra comprar N" pendente (ex: Sleight of Hand), serializado como
-   * JSON (`{cardId, cardName, drawCount}`) — "" quando não há nenhum pendente. Mesmo
-   * padrão de `pendingChoiceJson`.
-   */
-  @type("string") pendingDiscardChoiceJson = "";
+  @type("string") pendingJson = "";
   /** Código amigável de 4 dígitos (ver `roomCodes.ts`) — o que o jogador digita/vê, não o id interno do Colyseus. */
   @type("string") roomCode = "";
 }

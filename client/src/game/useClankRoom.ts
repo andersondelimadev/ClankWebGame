@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Client } from "colyseus.js";
 import type { Room } from "colyseus.js";
+import type { PendingAction, PendingOf } from "@clank/engine";
 
 export interface PlayerSnapshot {
   id: string;
@@ -41,22 +42,19 @@ export interface PendingChoiceOption {
 }
 
 /** Escolha "X -OU- Y" pendente do jogador da vez (ex: Shrine "USE: $1 -OU- cura 1"). */
-export interface PendingChoiceSnapshot {
-  cardName: string;
-  options: PendingChoiceOption[];
-}
+export type PendingChoiceSnapshot = PendingOf<"choice">;
+/** Teleporte pendente (ex: Teleporter, Invoker of the Ancients). */
+export type PendingTeleportSnapshot = PendingOf<"teleport">;
+/** "Descarte uma carta pra comprar N" pendente (ex: Sleight of Hand). */
+export type PendingDiscardChoiceSnapshot = PendingOf<"discard">;
 
-/** Teleporte pendente (ex: Teleporter, Invoker of the Ancients) — ver `PendingChoiceSnapshot`. */
-export interface PendingTeleportSnapshot {
-  cardId: string;
-  cardName: string;
-}
-
-/** "Descarte uma carta pra comprar N" pendente (ex: Sleight of Hand) — ver `PendingChoiceSnapshot`. */
-export interface PendingDiscardChoiceSnapshot {
-  cardId: string;
-  cardName: string;
-  drawCount: number;
+function parsePending(json: string): PendingAction | null {
+  if (!json) return null;
+  try {
+    return JSON.parse(json) as PendingAction;
+  } catch {
+    return null;
+  }
 }
 
 export interface RoomSnapshot {
@@ -182,9 +180,7 @@ export function useClankRoom() {
       marketKeysRemaining: number;
       marketBackpacksRemaining: number;
       marketCrownsAvailable: number[];
-      pendingChoiceJson: string;
-      pendingTeleportJson: string;
-      pendingDiscardChoiceJson: string;
+      pendingJson: string;
       roomCode: string;
     };
     if (!state || !state.players) return;
@@ -218,30 +214,7 @@ export function useClankRoom() {
         finalScore: p.finalScore,
       });
     });
-    let pendingChoice: PendingChoiceSnapshot | null = null;
-    if (state.pendingChoiceJson) {
-      try {
-        pendingChoice = JSON.parse(state.pendingChoiceJson) as PendingChoiceSnapshot;
-      } catch {
-        pendingChoice = null;
-      }
-    }
-    let pendingTeleport: PendingTeleportSnapshot | null = null;
-    if (state.pendingTeleportJson) {
-      try {
-        pendingTeleport = JSON.parse(state.pendingTeleportJson) as PendingTeleportSnapshot;
-      } catch {
-        pendingTeleport = null;
-      }
-    }
-    let pendingDiscardChoice: PendingDiscardChoiceSnapshot | null = null;
-    if (state.pendingDiscardChoiceJson) {
-      try {
-        pendingDiscardChoice = JSON.parse(state.pendingDiscardChoiceJson) as PendingDiscardChoiceSnapshot;
-      } catch {
-        pendingDiscardChoice = null;
-      }
-    }
+    const pending = parsePending(state.pendingJson);
     const reserveRemaining: Record<string, number> = {};
     state.reserveRemaining?.forEach((count, id: string) => {
       reserveRemaining[id] = count;
@@ -271,9 +244,9 @@ export function useClankRoom() {
       marketKeysRemaining: state.marketKeysRemaining,
       marketBackpacksRemaining: state.marketBackpacksRemaining,
       marketCrownsAvailable: Array.from(state.marketCrownsAvailable ?? []),
-      pendingChoice,
-      pendingTeleport,
-      pendingDiscardChoice,
+      pendingChoice: pending?.type === "choice" ? pending : null,
+      pendingTeleport: pending?.type === "teleport" ? pending : null,
+      pendingDiscardChoice: pending?.type === "discard" ? pending : null,
       roomCode: state.roomCode ?? "",
     });
   }, []);
@@ -291,6 +264,8 @@ export function useClankRoom() {
       saveReconnectToken(r.reconnectionToken);
       r.onStateChange(() => applySnapshot(r));
       r.onMessage("hand", (cards: string[]) => setHand(cards));
+      // Os eventos da partida serão consumidos pelas animações (docs/visual/PLANO-VISUAL.md).
+      r.onMessage("events", () => {});
       r.onMessage("error", (message: string) => {
         setActionError(message);
         setTimeout(() => setActionError(null), 4000);

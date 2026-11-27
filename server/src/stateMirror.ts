@@ -1,21 +1,26 @@
 /**
  * Espelho: copia o estado do motor para o estado sincronizado com os navegadores e lembra
- * até onde o log já foi repassado. Não aplica regra nenhuma.
+ * até onde o log e os eventos já foram repassados. Não aplica regra nenhuma.
  */
-import type { GameEngine } from "@clank/engine";
+import type { GameEngine, GameEvent } from "@clank/engine";
 import { appendLog } from "./roomLog.js";
 import type { ClankRoomState } from "./schema.js";
 
 export function createStateMirror(engine: GameEngine, target: ClankRoomState) {
   let forwardedLogLines = 0;
+  let forwardedEvents = 0;
   return {
-    sync() {
+    /** Devolve os eventos que aconteceram desde a última vez, para a sala transmitir. */
+    sync(): GameEvent[] {
       copyState(engine, target);
       // Só as linhas novas desde a última vez (ex: "O dragão atacou!").
       const { log } = engine.state;
       for (; forwardedLogLines < log.length; forwardedLogLines++) {
         appendLog(target, log[forwardedLogLines]);
       }
+      const events = engine.state.events.slice(forwardedEvents);
+      forwardedEvents += events.length;
+      return events;
     },
   };
 }
@@ -34,10 +39,7 @@ function copyState(engine: GameEngine, target: ClankRoomState) {
   target.marketCrownsAvailable.clear();
   for (const value of state.market.crownsAvailable) target.marketCrownsAvailable.push(value);
   if (state.phase === "ended") target.phase = "ended";
-  const { pending } = state;
-  target.pendingChoiceJson = pending?.type === "choice" ? JSON.stringify(pending) : "";
-  target.pendingTeleportJson = pending?.type === "teleport" ? JSON.stringify(pending) : "";
-  target.pendingDiscardChoiceJson = pending?.type === "discard" ? JSON.stringify(pending) : "";
+  target.pendingJson = state.pending ? JSON.stringify(state.pending) : "";
 
   target.dungeonRowSlots.clear();
   for (const id of state.dungeonRow.slots) target.dungeonRowSlots.push(id ?? "");

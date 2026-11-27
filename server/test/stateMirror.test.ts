@@ -49,6 +49,28 @@ describe("espelho do estado", () => {
     expect(target.log[MAX_LOG_LINES - 1]).toBe("a mais nova");
   });
 
+  it("publica a decisão pendente em um campo só, com o tipo dentro", () => {
+    const { engine, target, mirror } = setup();
+    const pending = { type: "teleport" as const, cardId: "teleporter", cardName: "Teleportador" };
+    engine.state.pending = pending;
+    mirror.sync();
+    expect(JSON.parse(target.pendingJson)).toEqual(pending);
+    engine.state.pending = null;
+    mirror.sync();
+    expect(target.pendingJson).toBe("");
+  });
+
+  it("devolve cada evento uma única vez, na ordem em que aconteceu", () => {
+    const { engine, mirror } = setup();
+    mirror.sync();
+    engine.playAllCards("a");
+    const first = mirror.sync();
+    expect(first.filter((e) => e.type === "cardPlayed")).toHaveLength(5);
+    expect(mirror.sync()).toEqual([]);
+    engine.endTurn("a");
+    expect(mirror.sync().at(-1)).toMatchObject({ type: "turnChanged", playerId: "b" });
+  });
+
   it("marca o fim da partida", () => {
     const { engine, target, mirror } = setup();
     engine.state.phase = "ended";

@@ -97,7 +97,7 @@ export class ClankRoom extends Room<ClankRoomState> {
       this.match = { engine, mirror: createStateMirror(engine, this.state) };
       this.state.phase = "playing";
       appendLog(this.state, "A partida começou.");
-      this.match.mirror.sync();
+      this.publish();
       for (const { id } of players) this.sendHand(id);
       this.runBotTurnsIfNeeded();
     } catch (err) {
@@ -115,7 +115,7 @@ export class ClankRoom extends Room<ClankRoomState> {
     }
     try {
       action(this.match.engine);
-      this.match.mirror.sync();
+      this.publish();
       this.sendHand(client.sessionId);
       this.runBotTurnsIfNeeded();
     } catch (err) {
@@ -133,6 +133,17 @@ export class ClankRoom extends Room<ClankRoomState> {
   private runBotTurnsIfNeeded() {
     if (!this.match) return;
     const ran = runBotTurns(this.match.engine, (id) => this.state.players.get(id)?.isBot === true);
-    if (ran) this.match.mirror.sync();
+    if (ran) this.publish();
+  }
+
+  /**
+   * Atualiza o estado sincronizado e conta a todos o que aconteceu (para animações e
+   * avisos). Os eventos saem depois do estado, para a tela nunca animar algo que ainda
+   * não mostra.
+   */
+  private publish() {
+    if (!this.match) return;
+    const events = this.match.mirror.sync();
+    if (events.length > 0) this.broadcast("events", events, { afterNextPatch: true });
   }
 }
