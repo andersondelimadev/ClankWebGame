@@ -258,7 +258,17 @@ export interface BoardDefinition {
   entranceRoomId: string;
 }
 
-/** Trilha de Fúria do dragão — a posição controla quantos cubos são sorteados num ataque. */
+/** Tokens de sala já pegos (parte do estado da partida) e o dragão, que reage a alguns deles. */
+export interface TreasureState {
+  /** Salas cujo Artefato já foi pego. */
+  claimedArtifacts: Record<string, boolean>;
+  /** Ídolos de Macaco já pegos, pelo nome (cada um é único no jogo todo). */
+  claimedMonkeyIdols: Record<string, boolean>;
+  /** Quantos Segredos já saíram de cada sala. */
+  claimedSecrets: Record<string, number>;
+  dragon: DragonState;
+}
+
 /** Posição e dono da Trilha de Contagem Regressiva (parte do estado da partida). */
 export interface CountdownState {
   /** 0 = ainda não começou; 1..COUNTDOWN_TRACK_SIZE = casa atual de `countdownPlayerId` na trilha. */
@@ -271,6 +281,7 @@ export interface CountdownState {
   countdownPlayerId: string | null;
 }
 
+/** Trilha de Fúria do dragão — a posição controla quantos cubos são sorteados num ataque. */
 export interface DragonState {
   rageTrackPosition: number;
   /**

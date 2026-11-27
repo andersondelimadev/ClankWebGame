@@ -65,3 +65,44 @@ describe("eventos do jogo", () => {
     expect(g.state.players[1].damage).toBe(0);
   });
 });
+
+describe("eventos de movimento e salas", () => {
+  /** Coloca o jogador da vez ao lado de uma sala e anda até ela. */
+  function walk(g: GameEngine, from: string, to: string) {
+    const player = g.currentPlayer;
+    player.roomId = from;
+    player.resources.boots = 9;
+    player.resources.swords = 9;
+    g.movePlayer(player.id, to);
+    return player;
+  }
+
+  it("andar: primeiro o movimento, depois o que a sala fez", () => {
+    const g = game();
+    walk(g, "room-28", "room-31"); // room-31 é Caverna de Cristal
+    expect(g.state.events).toEqual([
+      { type: "playerMoved", playerId: "p1", from: "room-28", to: "room-31", by: "tunnel" },
+      { type: "roomEffect", playerId: "p1", roomId: "room-31", effect: "crystalCave" },
+    ]);
+  });
+
+  it("movimento recusado não gera evento nem cobra Boots", () => {
+    const g = game();
+    const player = g.currentPlayer;
+    player.resources.boots = 1;
+    expect(() => g.movePlayer(player.id, "room-62")).toThrow();
+    expect(player.resources.boots).toBe(1);
+    expect(g.state.events).toEqual([]);
+  });
+
+  it("pegar Artefato gera o tesouro com o valor", () => {
+    const g = game();
+    g.state.claimedArtifacts = {};
+    g.currentPlayer.roomId = "room-41";
+    g.takeArtifact("p1");
+    expect(g.state.events).toEqual([
+      { type: "treasureObtained", playerId: "p1", roomId: "room-41", treasure: { kind: "artifact", value: 7 } },
+    ]);
+  });
+});
+

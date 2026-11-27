@@ -1,5 +1,16 @@
 # Registro de uso de IA
 
+## 2026-11-27: R1, passo 5 (Aula 06)
+
+- **Pedido:** commitar o passo 4 e seguir pelo movimento.
+- **Gerado pela IA:** commit do passo 4; `movement.ts`, `roomEntry.ts`, `treasures.ts`, testes
+  de eventos, aula 06.
+- **Verificação:** 131 testes, checagem de tipos e retratos inalterados.
+- **Bugs encontrados (anteriores à refatoração, não corrigidos):** nocaute no próprio turno
+  trava a partida (confirmado por teste temporário); túnel com monstro permitido mesmo quando o
+  dano completaria a vida (lido no manual e no código).
+- **Revisão humana:** pendente.
+
 ## 2026-11-27: R1, passo 4 (Aula 05)
 
 - **Pedido:** commitar os passos 1 a 3 e seguir pelo dragão.

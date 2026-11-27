@@ -1,8 +1,6 @@
 import {
   buildDungeonDeck,
   getCard,
-  MAJOR_SECRETS_REFERENCE,
-  MINOR_SECRETS_REFERENCE,
   RESERVE_INFINITE,
   RESERVE_STARTING_COUNTS,
 } from "./cards.js";
@@ -10,17 +8,19 @@ import { BOARD } from "./board.js";
 import { CONDITIONS } from "./conditions.js";
 import { advanceCountdown, startCountdown } from "./countdown.js";
 import { buyFromMarket } from "./market.js";
+import { payTunnel, requireAdjacentRoom } from "./movement.js";
 import { PENDING_RULES } from "./pending.js";
 import { drawCards, shuffle, type Rng } from "./deck.js";
-import { advanceRage, createDragon, cubesPerAttack, drawCubes, returnBlackCubes } from "./dragon.js";
+import { createDragon, cubesPerAttack, drawCubes, returnBlackCubes } from "./dragon.js";
 import type { DamageSource, GameEvent } from "./events.js";
 import { createPlayer, drawHand, HAND_SIZE } from "./player.js";
+import { ROOM_ENTRY_EFFECTS } from "./roomEntry.js";
 import { computeFinalScores, pickWinner } from "./scoring.js";
+import { claimArtifact } from "./treasures.js";
 import type {
   CardDefinition,
   CardEffects,
   CountdownState,
-  DragonState,
   EffectChoiceOption,
   MarketItemId,
   MarketState,
@@ -29,14 +29,13 @@ import type {
   PendingType,
   PlayerState,
   ReserveState,
-  RoomDefinition,
+  TreasureState,
 } from "./types.js";
 import {
   CROWN_VALUES,
   COUNTDOWN_TRACK_SIZE,
   emptyResources,
   HEALTH_TRACK_SIZE,
-  MONKEY_IDOL_VALUE,
 } from "./types.js";
 
 /** CONFIRMADO no manual oficial: "Shuffle the Dungeon Deck and deal six cards..." */
@@ -104,24 +103,12 @@ export interface DungeonRowState {
   discardPile: string[];
 }
 
-export interface GameState extends CountdownState {
+export interface GameState extends CountdownState, TreasureState {
   players: PlayerState[];
   currentPlayerIndex: number;
   dungeonRow: DungeonRowState;
   reserve: ReserveState;
-  dragon: DragonState;
   market: MarketState;
-  /** Salas cujo artefato já foi pego (por id de sala). */
-  claimedArtifacts: Record<string, boolean>;
-  /** Ídolos de Macaco já pegos, por nome (ex: "Macaco Surdo") — únicos no jogo todo. */
-  claimedMonkeyIdols: Record<string, boolean>;
-  /**
-   * Quantos Segredos já foram pegos em cada sala (por id de sala) — comparado contra
-   * `room.majorSecret` (1) ou `room.minorSecrets` (N) pra saber se ainda sobra algum
-   * (ver `tryAutoClaimSecret`). Ao contrário de Ídolo de Macaco, Segredos não têm nome
-   * único global — cada sala tem sua própria contagem independente.
-   */
-  claimedSecrets: Record<string, number>;
   turnNumber: number;
   phase: "playing" | "ended";
   log: string[];
@@ -309,14 +296,11 @@ export class GameEngine {
    */
   teleportTo(playerId: string, toRoomId: string) {
     const { player, pending } = this.requirePending(playerId, "teleport");
-    const room = BOARD.rooms[player.roomId];
-    const tunnel = room?.tunnels.find((t) => t.to === toRoomId);
-    if (!tunnel) throw new Error(`${toRoomId} não é adjacente a ${room?.name ?? player.roomId}.`);
+    requireAdjacentRoom(player.roomId, toRoomId);
 
-    player.roomId = toRoomId;
-    const destRoom = BOARD.rooms[toRoomId];
-    this.applyRoomEntryEffects(player, destRoom);
-    this.pushLog(`${player.name} teleportou para ${destRoom?.name ?? toRoomId} usando ${pending.cardName}.`);
+    this.emit({ type: "playerMoved", playerId, from: player.roomId, to: toRoomId, by: "teleport" });
+    this.enterRoom(player, toRoomId);
+    this.pushLog(`${player.name} teleportou para ${BOARD.rooms[toRoomId]?.name ?? toRoomId} usando ${pending.cardName}.`);
     this.state.pending = null;
     this.checkGameEnd();
   }
@@ -417,109 +401,35 @@ export class GameEngine {
    */
   movePlayer(playerId: string, toRoomId: string) {
     const player = this.requireCurrentPlayer(playerId);
-    const room = BOARD.rooms[player.roomId];
-    if (!room) throw new Error(`Sala atual desconhecida: ${player.roomId}`);
-    const tunnel = room.tunnels.find((t) => t.to === toRoomId);
-    if (!tunnel) throw new Error(`Não há túnel de ${room.name} para ${toRoomId}.`);
+    const damage = payTunnel(player, toRoomId);
 
-    if (tunnel.icon?.locked && !player.hasMasterKey) {
-      throw new Error(`Esse túnel tem um cadeado — precisa da Chave-mestra do Mercado.`);
+    this.emit({ type: "playerMoved", playerId, from: player.roomId, to: toRoomId, by: "tunnel" });
+    if (damage > 0) {
+      this.damagePlayer(player, damage, "tunnel");
+      this.pushLog(`${player.name} levou ${damage} de dano passando por um túnel com monstro.`);
     }
-
-    if (player.bootsExhausted) {
-      throw new Error(`${player.name} está exausto de uma Caverna de Cristal — sem Boots até o próximo turno.`);
-    }
-    const bootCost = tunnel.icon?.footprint ? 2 : 1;
-    if (player.resources.boots < bootCost) {
-      throw new Error(`Boots insuficientes pra mover (precisa ${bootCost}, tem ${player.resources.boots}).`);
-    }
-    player.resources.boots -= bootCost;
-
-    // CONFIRMADO no manual oficial: "A tunnel with Monster icons deals that much damage
-    // ... For each Sword you use, you take one less damage (but you don't have to use
-    // Swords)." O dano é `monsterCost - swordsUsados`, não um flat 1 — usa o mínimo de
-    // Swords necessário pra minimizar o dano (o jogo físico deixa o jogador escolher
-    // quantas Swords gastar; aqui assume-se a escolha ótima por padrão).
-    const monsterCost = tunnel.icon?.monsterSwordCost;
-    if (monsterCost) {
-      const swordsUsed = Math.min(player.resources.swords, monsterCost);
-      player.resources.swords -= swordsUsed;
-      const damage = monsterCost - swordsUsed;
-      if (damage > 0) {
-        this.damagePlayer(player, damage, "tunnel");
-        this.pushLog(`${player.name} levou ${damage} de dano passando por um túnel com monstro.`);
-      }
-    }
-
-    player.roomId = toRoomId;
-    this.applyRoomEntryEffects(player, BOARD.rooms[toRoomId]);
+    this.enterRoom(player, toRoomId);
     this.checkGameEnd();
   }
 
-  /**
-   * Efeitos de ENTRAR numa sala — compartilhado entre `movePlayer` (andando por túnel)
-   * e `teleportTo` (Teleporte), já que ambos colocam o jogador numa sala nova e os
-   * efeitos de chegada (Fonte de Cura, Caverna de Cristal, Ídolo de Macaco) valem nos
-   * dois casos igualmente (CONFIRMADO no manual oficial — nenhum efeito de sala menciona
-   * "só ao andar", são sempre "ao entrar").
-   */
-  private applyRoomEntryEffects(player: PlayerState, destRoom: RoomDefinition | undefined) {
-    if (destRoom?.isFountainOfHealing && player.damage > 0) {
-      player.damage = Math.max(0, player.damage - 1);
-      this.pushLog(`${player.name} entrou numa Fonte de Cura: -1 dano.`);
-    }
-    if (destRoom?.isCrystalCave && !player.bootsExhausted) {
-      player.bootsExhausted = true;
-      player.resources.boots = 0;
-      this.pushLog(`${player.name} entrou numa Caverna de Cristal e ficou exausto — sem mais Boots este turno.`);
-    }
-    this.tryAutoClaimMonkeyIdol(player, destRoom);
-    this.tryAutoClaimSecret(player, destRoom);
-  }
-
-  /**
-   * Ídolo de Macaco — CONFIRMADO pelo usuário via playtest do jogo físico (2026-07-28):
-   * é automático ao entrar na sala (não uma ação manual separada), e só 1 por entrada
-   * mesmo que a sala tenha mais de um ídolo ainda disponível (regra genérica confirmada
-   * no manual pra qualquer token de sala: "só 1 por entrada, precisa sair e reentrar pra
-   * pegar outro"). Antes disso era um botão manual sem esse limite — dava pra clicar
-   * repetidamente na mesma visita e pegar os 3 de uma vez.
-   */
-  private tryAutoClaimMonkeyIdol(player: PlayerState, room: RoomDefinition | undefined) {
-    const available = (room?.monkeyIdolNames ?? []).find((name) => !this.state.claimedMonkeyIdols[name]);
-    if (!available) return;
-    this.state.claimedMonkeyIdols[available] = true;
-    player.monkeyIdolsHeld.push(available);
-    player.points += MONKEY_IDOL_VALUE;
-    this.pushLog(`${player.name} pegou o Ídolo de Macaco "${available}" (${MONKEY_IDOL_VALUE} pontos) ao entrar na sala!`);
-  }
-
-  /**
-   * Segredo (Maior ou Menor) — mesmo padrão de "1 por entrada" do Ídolo de Macaco (ver
-   * `tryAutoClaimMonkeyIdol`): `room.majorSecret`/`room.minorSecrets` definem quantos
-   * Segredos aquela sala tem no total; `claimedSecrets[room.id]` conta quantos já
-   * saíram dali. Sorteia aleatoriamente do pool certo (Maior ou Menor) e aplica o
-   * efeito na hora — ver `SecretDefinition` pro porquê dos efeitos "guarda até usar"
-   * terem sido simplificados pra imediato.
-   */
-  private tryAutoClaimSecret(player: PlayerState, room: RoomDefinition | undefined) {
+  /** Coloca o peão na sala e aplica os efeitos de chegada (ver `roomEntry.ts`). */
+  private enterRoom(player: PlayerState, roomId: string) {
+    player.roomId = roomId;
+    const room = BOARD.rooms[roomId];
     if (!room) return;
-    const total = room.majorSecret ? 1 : room.minorSecrets ?? 0;
-    if (total <= 0) return;
-    const claimedSoFar = this.state.claimedSecrets[room.id] ?? 0;
-    if (claimedSoFar >= total) return;
-    this.state.claimedSecrets[room.id] = claimedSoFar + 1;
-
-    const pool = room.majorSecret ? MAJOR_SECRETS_REFERENCE : MINOR_SECRETS_REFERENCE;
-    const secret = pool[Math.floor(this.rng() * pool.length)];
-    if (secret.cardEffects) this.applyEffects(player, secret.cardEffects);
-    if (secret.points) player.points += secret.points;
-    if (secret.advancesRageTrack) {
-      advanceRage(this.state.dragon);
+    const entry = {
+      state: this.state,
+      player,
+      room,
+      rng: this.rng,
+      applyEffects: (effects: CardEffects) => this.applyEffects(player, effects),
+    };
+    for (const effect of ROOM_ENTRY_EFFECTS) {
+      const outcome = effect(entry);
+      if (!outcome) continue;
+      this.pushLog(outcome.log);
+      this.emit(outcome.event);
     }
-    this.pushLog(
-      `${player.name} encontrou um Segredo ${room.majorSecret ? "Maior" : "Menor"} (${secret.nomePt}): ${secret.effect}`,
-    );
   }
 
   /**
@@ -545,6 +455,7 @@ export class GameEngine {
 
     player.hasLeftDungeon = true;
     this.pushLog(`${player.name} escapou da masmorra!`);
+    this.emit({ type: "playerEscaped", playerId });
     this.startCountdownIfNeeded(player);
 
     this.checkGameEnd();
@@ -563,40 +474,13 @@ export class GameEngine {
     this.pushLog(buyFromMarket(item, player, this.state.market));
   }
 
-  /**
-   * Pega o artefato da sala atual (se houver e ainda não tiver sido pego). Avança a
-   * Trilha de Fúria em exatamente 1 casa — CONFIRMADO no manual oficial ("advance the
-   * Dragon marker **one space** along the Rage Track"), independente do valor do
-   * artefato. (Ontem eu tinha implementado errado, em camadas por tamanho — isso não
-   * existe; o que a foto mostrava com os números 2/3/4 era outra coisa, ver
-   * `processCountdownStep`.)
-   *
-   * Limite de carga: normalmente só dá pra carregar 1 Artefato por vez (2 com a
-   * Mochila) — regra oficial. Aqui os pontos continuam sendo banked na hora do jeito
-   * que já funcionava (não modelo "largar" um artefato se for nocauteado, isso não é
-   * uma regra confirmada); o limite só trava pegar um artefato A MAIS enquanto já
-   * estiver no teto.
-   */
+  /** Pega o Artefato da sala atual (regras em `treasures.ts`). */
   takeArtifact(playerId: string) {
     const player = this.requireCurrentPlayer(playerId);
     const room = BOARD.rooms[player.roomId];
-    if (!room?.artifactValue) throw new Error(`${room?.name ?? player.roomId} não tem artefato.`);
-    if (this.state.claimedArtifacts[room.id]) throw new Error(`O artefato de ${room.name} já foi pego.`);
-
-    const limit = player.hasBackpack ? 2 : 1;
-    if (player.artifactsCarried >= limit) {
-      throw new Error(
-        `${player.name} já está carregando o máximo de artefatos (${limit})` +
-          (player.hasBackpack ? "." : " — compre a Mochila no Mercado pra carregar 2."),
-      );
-    }
-
-    this.state.claimedArtifacts[room.id] = true;
-    player.points += room.artifactValue;
-    player.artifactPoints += room.artifactValue;
-    player.artifactsCarried += 1;
-    advanceRage(this.state.dragon);
-    this.pushLog(`${player.name} pegou um artefato (${room.artifactValue} pontos) em ${room.name}! O dragão está mais irritado.`);
+    const value = claimArtifact(this.state, player, room);
+    this.pushLog(`${player.name} pegou um artefato (${value} pontos) em ${room.name}! O dragão está mais irritado.`);
+    this.emit({ type: "treasureObtained", playerId, roomId: room.id, treasure: { kind: "artifact", value } });
   }
 
   /**

@@ -18,7 +18,7 @@ por testes, junto com a fase que mexer nele. Não haverá reescrita geral.
 | # | Problema | Princípio | Quando resolver | Estado |
 |---|---|---|---|---|
 | 1 | Cartas tratadas por `id` dentro do motor | OCP, Polimorfismo | agora | **resolvido** |
-| 2 | `GameEngine` (era cerca de 1.070 linhas, agora 940) ainda cuida de turno, movimento, cartas e log | SRP, Alta coesão | R1 | em andamento: mercado, pontuação, dragão e contagem extraídos |
+| 2 | `GameEngine` (era cerca de 1.070 linhas, agora 820) ainda cuida de turno e cartas | SRP, Alta coesão | R1 | em andamento: mercado, pontuação, dragão, contagem, movimento, salas e tesouros extraídos |
 | 3 | Três campos de pendência; cada novo tipo mudava motor, servidor e cliente | OCP, Variações protegidas | R1 (motor) e R4 (cliente) | **motor resolvido**; servidor e cliente ainda têm três campos |
 | 4 | `ClankRoom.ts` (cerca de 610 linhas) mistura transporte, sincronização, IA do bot e códigos de sala | SRP, Controlador | fase de pipeline | aberto |
 | 5 | A interface decide os avisos lendo o texto em português do log | Baixo acoplamento, DIP | fase Zustand (eventos tipados) | aberto |
@@ -28,6 +28,8 @@ por testes, junto com a fase que mexer nele. Não haverá reescrita geral.
 | 9 | Bug: um id de item desconhecido enviado pelo cliente compra uma coroa | Validação de entrada | correção própria | aberto |
 | 10 | A regra de desempate está repetida na tela final (`App.tsx`) e em `scoring.ts` | Especialista na informação | R4 | aberto |
 | 11 | Bug: comprar o Invoker of the Ancients concede teleporte sem jogar a carta | Regra do jogo | correção própria | aberto |
+| 12 | **Bug grave:** jogador nocauteado no próprio turno trava a partida (não pode encerrar o turno) | Regra do jogo | **correção própria, prioritária** | aberto |
+| 13 | Bug: o motor permite atravessar túnel com monstro mesmo que o dano complete a trilha de vida (o manual proíbe) | Regra do jogo | correção própria | aberto |
 
 Observação: `GameScreen.tsx` contém um caractere nulo no texto, e algumas ferramentas o tratam
 como binário. Corrigir junto com o item 7.
