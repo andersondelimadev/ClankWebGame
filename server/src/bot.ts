@@ -3,6 +3,9 @@
  * O turno segue o `TURN_PLAN`; escolhas e descartes recebem a primeira alternativa, e o
  * caminho vem de `botRoute.ts`. O bot não aplica regras: tenta a jogada e, se o motor
  * recusar, segue em frente.
+ *
+ * Os passos são geradores: param (`yield`) depois de cada jogada aceita. Assim o bot diz
+ * O QUE fazer, e quem consome decide QUANDO pedir a próxima jogada.
  */
 import { BOARD, getCard, type CardDefinition, type GameEngine, type PendingType, type PlayerState } from "@clank/engine";
 import { nextStepToGoal } from "./botRoute.js";
@@ -15,45 +18,52 @@ interface BotTurn {
   me: () => PlayerState;
 }
 
-type Step = (turn: BotTurn) => void;
+/** Uma sequência de jogadas: cada `next()` faz no máximo uma. */
+export type BotMoves = Generator<void, void>;
+/** Um pedaço do turno que informa, no fim, se conseguiu o que queria. */
+type Trial = Generator<void, boolean>;
+type Step = (turn: BotTurn) => BotMoves;
 
-/** Tenta uma jogada e diz se o motor aceitou. */
-function attempt(action: () => void): boolean {
+/** Tenta uma jogada e diz se o motor aceitou. Só pausa quando algo de fato aconteceu. */
+function* attempt(action: () => void): Trial {
   try {
     action();
-    return true;
   } catch {
     return false;
   }
+  yield;
+  return true;
 }
 
 /** Como o bot responde cada tipo de decisão. Devolve se conseguiu responder. */
-const PENDING_ANSWERS: Record<PendingType, (turn: BotTurn) => boolean> = {
-  choice: ({ engine, botId }) => attempt(() => engine.resolveChoice(botId, 0)),
-  discard: ({ engine, botId, me }) => {
-    const cardId = me().hand[0];
-    return cardId !== undefined && attempt(() => engine.resolveDiscardChoice(botId, cardId));
+const PENDING_ANSWERS: Record<PendingType, (turn: BotTurn) => Trial> = {
+  choice: function* ({ engine, botId }) {
+    return yield* attempt(() => engine.resolveChoice(botId, 0));
   },
-  teleport: ({ engine, botId, me }) => {
+  discard: function* ({ engine, botId, me }) {
+    const cardId = me().hand[0];
+    return cardId !== undefined && (yield* attempt(() => engine.resolveDiscardChoice(botId, cardId)));
+  },
+  teleport: function* ({ engine, botId, me }) {
     // O teleporte é obrigatório: sem objetivo à vista, vai para a primeira sala vizinha.
     const target = nextStepToGoal(engine.state, me()) ?? BOARD.rooms[me().roomId]?.tunnels[0]?.to;
-    return target !== undefined && attempt(() => engine.teleportTo(botId, target));
+    return target !== undefined && (yield* attempt(() => engine.teleportTo(botId, target)));
   },
 };
 
 /** O limite protege contra decisões que gerem outras sem parar. */
-const answerPending: Step = (turn) => {
+const answerPending: Step = function* (turn) {
   for (let guard = 0; guard < 10; guard++) {
     const { pending } = turn.engine.state;
-    if (!pending || !PENDING_ANSWERS[pending.type](turn)) return;
+    if (!pending || !(yield* PENDING_ANSWERS[pending.type](turn))) return;
   }
 };
 
-const playHand: Step = (turn) => {
+const playHand: Step = function* (turn) {
   for (const cardId of [...turn.me().hand]) {
     // Se falhar, `playLeftovers` tenta de novo no fim do turno.
-    attempt(() => turn.engine.playCard(turn.botId, cardId));
-    answerPending(turn);
+    yield* attempt(() => turn.engine.playCard(turn.botId, cardId));
+    yield* answerPending(turn);
   }
 };
 
@@ -99,59 +109,59 @@ function cheapestSlot(turn: BotTurn, spending: Spending): number {
   return best;
 }
 
-function takeFromReserve(turn: BotTurn, spending: Spending): boolean {
-  return Object.entries(turn.engine.state.reserve.remaining).some(
-    ([cardId, count]) =>
-      count > 0 &&
-      affordable(turn, spending, cardId) &&
-      attempt(() => turn.engine.acquireFromReserve(turn.botId, cardId)),
-  );
+/** Pega a primeira carta da Reserva que der. */
+function* takeFromReserve(turn: BotTurn, spending: Spending): Trial {
+  for (const [cardId, count] of Object.entries(turn.engine.state.reserve.remaining)) {
+    if (count <= 0 || !affordable(turn, spending, cardId)) continue;
+    if (yield* attempt(() => turn.engine.acquireFromReserve(turn.botId, cardId))) return true;
+  }
+  return false;
 }
 
 /** Gasta repetidamente na opção mais barata: primeiro a fileira, depois a Reserva. */
-const spend =
-  (spending: Spending): Step =>
-  (turn) => {
+const spend = (spending: Spending): Step =>
+  function* (turn) {
     for (let guard = 0; guard < 20; guard++) {
       if (turn.me().resources[spending.resource] <= 0) return;
       const slot = cheapestSlot(turn, spending);
       const took =
-        (slot !== -1 && attempt(() => spending.takeFromRow(turn, slot))) || takeFromReserve(turn, spending);
-      answerPending(turn);
+        (slot !== -1 && (yield* attempt(() => spending.takeFromRow(turn, slot)))) ||
+        (yield* takeFromReserve(turn, spending));
+      yield* answerPending(turn);
       if (!took) return;
     }
   };
 
 /** Ídolo de Macaco não precisa de passo: o motor o entrega ao entrar na sala. */
-const takeArtifact: Step = ({ engine, botId }) => {
-  attempt(() => engine.takeArtifact(botId));
+const takeArtifact: Step = function* ({ engine, botId }) {
+  yield* attempt(() => engine.takeArtifact(botId));
 };
 
 /** Anda em direção ao objetivo, pegando o artefato assim que chega até ele. */
-const walk: Step = (turn) => {
+const walk: Step = function* (turn) {
   for (let guard = 0; guard < 10; guard++) {
     const roomId = nextStepToGoal(turn.engine.state, turn.me());
     // O motor recusa quando faltam Boots; o bot então espera o próximo turno.
-    if (!roomId || !attempt(() => turn.engine.movePlayer(turn.botId, roomId))) return;
-    answerPending(turn);
-    takeArtifact(turn);
+    if (!roomId || !(yield* attempt(() => turn.engine.movePlayer(turn.botId, roomId)))) return;
+    yield* answerPending(turn);
+    yield* takeArtifact(turn);
   }
 };
 
-const leaveWithArtifact: Step = ({ engine, botId, me }) => {
+const leaveWithArtifact: Step = function* ({ engine, botId, me }) {
   const { roomId, artifactsCarried } = me();
-  if (BOARD.rooms[roomId]?.isEntrance && artifactsCarried > 0) attempt(() => engine.leaveDungeon(botId));
+  if (BOARD.rooms[roomId]?.isEntrance && artifactsCarried > 0) yield* attempt(() => engine.leaveDungeon(botId));
 };
 
 /**
  * CONFIRMADO no manual oficial: a mão inteira precisa ser jogada antes de terminar o turno.
  * Se alguma carta ficou para trás, tenta de novo — sem isso o bot travaria no próprio turno.
  */
-const playLeftovers: Step = (turn) => {
+const playLeftovers: Step = function* (turn) {
   for (let guard = 0; guard < 10 && turn.me().hand.length > 0; guard++) {
-    answerPending(turn);
+    yield* answerPending(turn);
     const cardId = turn.me().hand[0];
-    if (!cardId || !attempt(() => turn.engine.playCard(turn.botId, cardId))) return;
+    if (!cardId || !(yield* attempt(() => turn.engine.playCard(turn.botId, cardId)))) return;
   }
 };
 
@@ -167,19 +177,24 @@ const TURN_PLAN: Step[] = [
   playLeftovers,
 ];
 
-/** Joga um turno inteiro. O `finally` garante que o turno termina, para a sala nunca travar. */
-export function runBotTurn(engine: GameEngine, botId: string) {
+/** As jogadas de um turno inteiro, terminando com a passagem da vez. */
+export function* botTurn(engine: GameEngine, botId: string): BotMoves {
   const turn: BotTurn = { engine, botId, me: () => engine.state.players.find((p) => p.id === botId)! };
   try {
-    for (const step of TURN_PLAN) step(turn);
+    for (const step of TURN_PLAN) yield* step(turn);
   } catch (err) {
     console.error(`Bot ${botId} teve um erro inesperado no turno:`, err);
-  } finally {
-    // Se nem isto funcionar, o limite de `runBotTurns` evita um laço infinito.
-    attempt(() => {
-      if (engine.state.phase === "playing" && engine.currentPlayer.id === botId) engine.endTurn(botId);
-    });
   }
+  // Mesmo depois de um erro o turno precisa terminar, para a sala nunca travar.
+  if (engine.state.phase === "playing" && engine.currentPlayer.id === botId) {
+    yield* attempt(() => engine.endTurn(botId));
+  }
+}
+
+/** Joga o turno de uma vez, sem pausas. */
+export function runBotTurn(engine: GameEngine, botId: string) {
+  const moves = botTurn(engine, botId);
+  while (!moves.next().done);
 }
 
 /**
