@@ -1,5 +1,32 @@
 # Registro de uso de IA
 
+## 2026-11-28: quatro defeitos de regra (Aula 18)
+
+- **Pedido:** começar pelos quatro defeitos de regra (ADR 0001, itens 9, 11, 13 e 15).
+- **Gerado pela IA:** correções no motor; campo `endGameBonus` e condição `hasMastery`; testes
+  de regra e um teste que envia valores sem sentido em toda mensagem com argumento; testes de
+  nocaute passam a usar o dragão; aula 18.
+- **Verificação:** regras conferidas no manual e nas fotos das cartas; testes falharam antes e
+  passaram depois; retratos regravados uma correção por vez, com cada partida alterada
+  explicada pela regra; testes, tipos, lint, auditoria e navegador; container com 6 partidas
+  completas.
+- **Achados além do pedido:** três outras mensagens aceitavam valores inválidos (corrigidas);
+  suprimento de cubos não modelado (ADR 0001, item 21, não implementado).
+- **Erro no próprio teste:** a sala escolhida como Mercado não era um Mercado.
+- **Revisão humana:** pendente.
+
+## 2026-11-27: commit, push e fins de linha
+
+- **Pedido:** commit e push.
+- **Erro da própria IA:** roteiros de edição converteram o fim de linha duas vezes; arquivos
+  foram gravados com retorno duplicado, 10 deles já no push anterior. Percebido na contagem de
+  linhas alteradas de um commit, antes deste push.
+- **Gerado pela IA:** quatro commits da rodada; um quinto que converte para LF, adiciona
+  `.gitattributes` e um teste que barra a volta; push da branch.
+- **Verificação:** o teste falhou antes e passou depois; ignorando o fim de linha, só os dois
+  arquivos novos mudaram; verificação completa local; pipeline verde nos três jobs.
+- **Revisão humana:** pendente.
+
 ## 2026-11-27: vulnerabilidades e animações (Aulas 16 e 17)
 
 - **Pedido:** tratar as vulnerabilidades, testar e conferir se as animações são boas, fiéis e

@@ -195,6 +195,7 @@ Em aberto: horas por semana; região e capacidade A1 da conta Oracle.
   - [x] Correção: botão e avisos encobriam o topo do mapa
   - [x] R4: interface refatorada, com Zustand e Storybook (aula 14)
 - [x] Vulnerabilidades tratadas; auditoria barrando na pipeline (aula 16)
+- [x] Correções de regra: Mercado e entradas inválidas, teleporte na compra, túnel fatal e Olho de Dragão (aula 18)
 - [ ] Fase V: visual e animações
   - [x] Animações disparadas por eventos, versão reduzida e testes (aula 17)
   - [ ] Arte própria do dragão (precisa de créditos do Figma, a autorizar)
