@@ -355,10 +355,11 @@ export const DUNGEON_DECK: CardDefinition[] = [
     acquireEffects: { clank: 2 },
     playEffects: { drawCards: 1 },
     requiresRoomFlag: "isDepths",
+    endGameBonus: { when: "hasMastery", points: 10 },
     verified: true,
     triggersDragonAttack: true,
     // Nota: Gema. Ao adquirir, +2 Clank. Ao jogar, puxe uma carta. Ao revelar, ataque do dragão.
-    // Só pode ser adquirida nas Profundezas. Vale 10 pontos se tem uma moeda de maestria (condicional não modelado — base 0 pontos).
+    // Só pode ser adquirida nas Profundezas. Os 10 pontos com a Maestria vêm de `endGameBonus`.
   },
   {
     id: "flying-carpet",
@@ -1048,7 +1049,8 @@ export const ALL_CARDS: Record<string, CardDefinition> = Object.fromEntries(
 );
 
 export function getCard(id: string): CardDefinition {
-  const card = ALL_CARDS[id];
+  // `hasOwn`: sem ele, "toString" acharia uma função herdada de todo objeto.
+  const card = Object.hasOwn(ALL_CARDS, id) ? ALL_CARDS[id] : undefined;
   if (!card) throw new Error(`Carta desconhecida: ${id}`);
   return card;
 }

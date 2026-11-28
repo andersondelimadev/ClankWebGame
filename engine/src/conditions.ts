@@ -17,4 +17,10 @@ export const CONDITIONS: Record<ConditionId, Condition> = {
     isMet: (player) => player.artifactsCarried > 0,
     reason: "tem um Artefato",
   },
+  // CONFIRMADO no manual oficial: o token de Mastery é de quem pegou um Artefato e voltou
+  // para fora da masmorra antes de ser nocauteado.
+  hasMastery: {
+    isMet: (player) => player.hasLeftDungeon && player.artifactsCarried > 0,
+    reason: "tem a Maestria",
+  },
 };

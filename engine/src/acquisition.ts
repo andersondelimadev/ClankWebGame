@@ -14,7 +14,10 @@ export interface Acquisition {
   eventType: "cardAcquired" | "monsterDefeated";
   /** Entra no baralho do jogador? Senão vai para o descarte da masmorra. */
   joinsDeck: boolean;
-  /** Obter a carta pode conceder o teleporte dela (ver ADR 0001, item 11). */
+  /**
+   * O texto da carta age na própria compra? Só nos Devices ("USE"). Nas demais, teleporte
+   * e outros efeitos acontecem quando a carta é jogada.
+   */
   mayTeleport: boolean;
 }
 
@@ -26,7 +29,7 @@ const purchase: Acquisition = {
   preposition: "da",
   eventType: "cardAcquired",
   joinsDeck: true,
-  mayTeleport: true,
+  mayTeleport: false,
 };
 
 /**
@@ -38,7 +41,7 @@ const ACQUISITIONS: Record<CardKind, Acquisition> = {
   starting: purchase,
   dungeon: purchase,
   item: purchase,
-  device: { ...purchase, joinsDeck: false },
+  device: { ...purchase, joinsDeck: false, mayTeleport: true },
   monster: {
     resource: "swords",
     cost: (card) => card.swordCost ?? 0,

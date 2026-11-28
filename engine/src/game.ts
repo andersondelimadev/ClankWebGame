@@ -124,7 +124,7 @@ export class GameEngine {
    */
   resolveChoice(playerId: string, optionIndex: number) {
     const { player, pending } = this.requirePending(playerId, "choice");
-    const option = pending.options[optionIndex];
+    const option = Number.isInteger(optionIndex) ? pending.options[optionIndex] : undefined;
     if (!option) throw new Error(`Opção ${optionIndex} inválida (a carta tem ${pending.options.length} opções).`);
 
     this.applyEffects(player, this.effectsFromChoice(option));
@@ -207,7 +207,6 @@ export class GameEngine {
     }
     this.enterRoom(player, toRoomId);
     finishIfOver(this.state, this.journal);
-    this.passTurnIfKnockedOut(player);
   }
 
   /** Coloca o peão na sala e aplica os efeitos de chegada (ver `roomEntry.ts`). */

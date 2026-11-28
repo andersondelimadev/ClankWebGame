@@ -24,33 +24,34 @@ function almostDead() {
   return { game, a };
 }
 
-/** A atravessa um túnel com monstro sem Swords e é nocauteado. */
-function dieInTunnel() {
+/** A vence um monstro, a reposição dispara o ataque do dragão e A é nocauteado. */
+function dieByDragon() {
   const { game, a } = almostDead();
-  a.roomId = "room-28";
-  a.resources.boots = 1;
-  a.resources.swords = 0;
-  game.movePlayer("p1", "room-31");
+  a.clank = 1;
+  a.resources.swords = 5;
+  game.state.dungeonRow.slots[0] = "kobold";
+  game.state.dungeonRow.drawPile.unshift("diamond"); // a reposição dispara o ataque
+  game.fightMonster("p1", 0);
   return { game, a };
 }
 
 describe("nocaute no próprio turno", () => {
-  it("por túnel com monstro: a vez passa ao próximo jogador", () => {
-    const { game, a } = dieInTunnel();
+  it("por ataque do dragão ao vencer um monstro: a vez passa ao próximo jogador", () => {
+    const { game, a } = dieByDragon();
     expect(a.knockedOut).toBe(true);
     expect(game.currentPlayer.id).toBe("p2");
     expect(game.state.log).toContain("A foi nocauteado no próprio turno — a vez passou.");
   });
 
   it("a partida continua: o próximo joga e encerra o turno normalmente", () => {
-    const { game } = dieInTunnel();
+    const { game } = dieByDragon();
     game.playAllCards("p2");
     game.endTurn("p2");
     expect(game.currentPlayer.id).toBe("p3");
   });
 
   it("as cartas do nocauteado vão para o descarte (continuam valendo pontos) e os recursos zeram", () => {
-    const { a } = dieInTunnel();
+    const { a } = dieByDragon();
     expect(a.hand).toEqual([]);
     expect(a.playedThisTurn).toEqual([]);
     expect(a.discardPile).toHaveLength(5);
@@ -71,20 +72,8 @@ describe("nocaute no próprio turno", () => {
     game.playAllCards("p2"); // não está bloqueado
   });
 
-  it("por ataque do dragão ao vencer um monstro: a vez passa", () => {
-    const { game, a } = almostDead();
-    a.clank = 1;
-    a.resources.swords = 5;
-    game.state.dungeonRow.slots[0] = "kobold";
-    game.state.dungeonRow.drawPile.unshift("diamond"); // a reposição dispara o ataque
-    game.fightMonster("p1", 0);
-
-    expect(a.knockedOut).toBe(true);
-    expect(game.currentPlayer.id).toBe("p2");
-  });
-
   it("quem caiu primeiro anda na contagem regressiva quando a vez dele voltaria", () => {
-    const { game } = dieInTunnel();
+    const { game } = dieByDragon();
     expect(game.state.countdownTrack).toBe(1);
     for (const id of ["p2", "p3"]) {
       game.playAllCards(id);

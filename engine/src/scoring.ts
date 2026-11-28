@@ -1,8 +1,16 @@
 import { getCard } from "./cards.js";
-import type { PlayerState } from "./types.js";
+import { CONDITIONS } from "./conditions.js";
+import type { CardDefinition, PlayerState } from "./types.js";
 
 /** Bônus do token de Mastery para quem escapa da masmorra carregando um Artefato. */
 export const MASTERY_BONUS = 20;
+
+/** Quanto uma carta do baralho vale para quem a tem, no fim do jogo. */
+function cardValue(card: CardDefinition, owner: PlayerState): number {
+  const { points = 0, endGameBonus } = card;
+  const earned = endGameBonus && CONDITIONS[endGameBonus.when].isMet(owner);
+  return points + (earned ? endGameBonus.points : 0);
+}
 
 /**
  * Pontuação final = pontos de artefatos/coroas + Gold + valor das cartas no baralho
@@ -11,11 +19,8 @@ export const MASTERY_BONUS = 20;
  * `points === 0` como proxy de "sem artefato/coroa" (é a única fonte desses pontos
  * hoje no motor).
  *
- * Mastery (CONFIRMADO): "If you make it all the way back [outside, à Entrada] before
- * being knocked out, you will receive a Mastery token worth an additional 20 points."
- * — só quem escapou de verdade (`hasLeftDungeon`, o que já implica não ter sido
- * nocauteado, já que `leaveDungeon` exige estar jogando) E está carregando pelo menos
- * 1 artefato ganha o bônus.
+ * Mastery: bônus para quem escapou carregando um artefato (condição `hasMastery`, que as
+ * cartas também usam).
  */
 export function computeFinalScores(players: PlayerState[]): Record<string, number> {
   const scores: Record<string, number> = {};
@@ -26,8 +31,8 @@ export function computeFinalScores(players: PlayerState[]): Record<string, numbe
       continue;
     }
     const deckCardIds = [...player.hand, ...player.drawPile, ...player.discardPile, ...player.playedThisTurn];
-    const cardPoints = deckCardIds.reduce((sum, id) => sum + (getCard(id).points ?? 0), 0);
-    const masteryBonus = player.hasLeftDungeon && player.artifactsCarried > 0 ? MASTERY_BONUS : 0;
+    const cardPoints = deckCardIds.reduce((sum, id) => sum + cardValue(getCard(id), player), 0);
+    const masteryBonus = CONDITIONS.hasMastery.isMet(player) ? MASTERY_BONUS : 0;
     scores[player.id] = player.points + player.gold + cardPoints + masteryBonus;
   }
   return scores;

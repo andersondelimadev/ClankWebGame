@@ -73,13 +73,12 @@ export function buyFromMarket(
   if (player.gold < MARKET_ITEM_COST) {
     throw new Error(`Gold insuficiente pra comprar no Mercado (precisa ${MARKET_ITEM_COST}, tem ${player.gold}).`);
   }
-  // Um id desconhecido (o servidor repassa o que o cliente mandar) compra uma coroa:
-  // comportamento herdado, mantido nesta refatoração (ver ADR 0001, item 9).
-  const bought: MarketItemId = Object.hasOwn(MARKET_ITEMS, itemId) ? itemId : "crown";
-  const item = MARKET_ITEMS[bought];
+  // O servidor repassa o que o navegador mandar: o tipo não garante nada em execução.
+  if (!Object.hasOwn(MARKET_ITEMS, itemId)) throw new Error("Esse item não existe no Mercado.");
+  const item = MARKET_ITEMS[itemId];
   const refusal = item.refusal(player, market);
   if (refusal) throw new Error(refusal);
 
   player.gold -= MARKET_ITEM_COST;
-  return { item: bought, log: `${player.name} ${item.deliver(player, market)}` };
+  return { item: itemId, log: `${player.name} ${item.deliver(player, market)}` };
 }

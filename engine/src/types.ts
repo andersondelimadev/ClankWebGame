@@ -109,7 +109,13 @@ export type PendingType = PendingAction["type"];
 export type PendingOf<T extends PendingType> = Extract<PendingAction, { type: T }>;
 
 /** Condições "se você..." que uma carta pode exigir — implementadas em `conditions.ts`. */
-export type ConditionId = "hasArtifact";
+export type ConditionId = "hasArtifact" | "hasMastery";
+
+/** Pontos de fim de jogo que a carta só vale quando a condição é cumprida. */
+export interface EndGameBonus {
+  when: ConditionId;
+  points: number;
+}
 
 /** Efeito extra ao JOGAR a carta, só quando a condição vale (ex: Kobold Merchant). */
 export interface ConditionalBonus {
@@ -144,6 +150,8 @@ export interface CardDefinition {
   acquireEffects?: CardEffects;
   /** Pontos de vitória no fim de jogo (ex: Secret Tome). */
   points?: number;
+  /** Pontos condicionais, somados a `points` na pontuação final (ex: Dragon's Eye). */
+  endGameBonus?: EndGameBonus;
   /**
    * `true` = nome e valores conferidos contra uma fonte real sobre o jogo oficial.
    * `false`/ausente = valores estimados por mim, ainda não confirmados — ver aviso em cards.ts.
