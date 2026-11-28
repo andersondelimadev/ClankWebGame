@@ -200,6 +200,7 @@ Em aberto: horas por semana; região e capacidade A1 da conta Oracle.
   - [x] Animações disparadas por eventos, versão reduzida e testes (aula 17)
   - [ ] Arte própria do dragão (precisa de créditos do Figma, a autorizar)
   - [ ] Efeitos sonoros
+- [x] Assistir aos bots: uma jogada por vez, modo espectador e controle de ritmo (aula 19)
 - [ ] Servidor na Oracle
 
 Requisito transversal: **SOLID e GRASP** em todo código (`CLAUDE.md` e `docs/adr/0001`).

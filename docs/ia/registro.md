@@ -1,5 +1,24 @@
 # Registro de uso de IA
 
+## 2026-11-28: assistir aos bots jogando (Aula 19)
+
+- **Pedido:** ver cada ação dos bots, em vez de jogadas instantâneas, e poder assistir a dois
+  bots; atualizar o endereço do repositório e conferir a pipeline.
+- **Gerado pela IA:** bot em geradores (refatoração à parte); marca-passo com relógio
+  injetado; partida extraída da sala para `match.ts`; modo espectador; legenda de cada
+  jogada e controle de ritmo; testes; aula 19. Endereço remoto atualizado.
+- **Verificação:** depois da refatoração os retratos do bot ficaram idênticos; testes novos
+  falharam antes e passaram depois; tipos, lint, auditoria, testes e navegador.
+- **Pipeline do push anterior:** falhou no navegador. Causa provável: o teste lia o painel
+  com uma função que espera o elemento, justo quando a partida acabava. Corrigido, sem
+  reproduzir a corrida de propósito.
+- **Erros no próprio trabalho:** a primeira versão fez a sala crescer (extraída em seguida);
+  quatro testes de navegador ainda supunham bots instantâneos; dois roteiros de edição não
+  rodaram por erro de aspas no terminal. Repetindo a bateria apareceu uma falha antiga: um
+  teste comprava o Santuário e passava a vez sem responder à escolha (corrigido).
+- **Arte:** nenhuma imagem gerada.
+- **Revisão humana:** pendente.
+
 ## 2026-11-28: quatro defeitos de regra (Aula 18)
 
 - **Pedido:** começar pelos quatro defeitos de regra (ADR 0001, itens 9, 11, 13 e 15).
