@@ -145,7 +145,11 @@ test("o peão desliza até a sala e a carta que sai da Masmorra é a que foi lev
         }
       }
     }
-    if (!(moved && tookCard)) await ana.endTurn();
+    if (!(moved && tookCard)) {
+      // Uma carta recém-comprada pode pedir uma escolha, que impede de passar a vez.
+      while (await ana.answerDecision());
+      await ana.endTurn();
+    }
   }
 
   expect({ moved, tookCard }).toEqual({ moved: true, tookCard: true });
