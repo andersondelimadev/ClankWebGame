@@ -1,24 +1,20 @@
 /**
  * Controlador da sala: recebe o que vem da rede e delega. As regras estão no motor; a sala
- * de espera em `lobby.ts`; a cópia do estado em `stateMirror.ts`; o bot em `bot.ts`.
+ * de espera em `lobby.ts`; a partida em andamento (estado, avisos e bots) em `match.ts`.
  */
 import { Room, Client } from "@colyseus/core";
 import { GameEngine } from "@clank/engine";
-import { runBotTurns } from "../bot.js";
 import { GAME_ACTIONS } from "../gameActions.js";
 import { Lobby, MAX_PLAYERS } from "../lobby.js";
+import { createMatch, type Match } from "../match.js";
 import { roomCodes } from "../roomCodes.js";
 import { appendLog } from "../roomLog.js";
 import { ClankRoomState } from "../schema.js";
-import { createStateMirror } from "../stateMirror.js";
 
 /** Tempo que o assento fica guardado depois de uma queda de conexão. */
 const RECONNECTION_SECONDS = 120;
-
-interface Match {
-  engine: GameEngine;
-  mirror: ReturnType<typeof createStateMirror>;
-}
+/** Os testes automáticos encurtam as pausas dos bots; em produção vale 1. */
+const BOT_PACE_SCALE = Number(process.env.BOT_PACE_SCALE ?? 1);
 
 export class ClankRoom extends Room<ClankRoomState> {
   maxClients = MAX_PLAYERS;
@@ -35,7 +31,9 @@ export class ClankRoom extends Room<ClankRoomState> {
     this.onMessage("toggle_ready", (client) => this.lobby.toggleReady(client.sessionId));
     this.onMessage("add_bot", () => this.lobby.addBot());
     this.onMessage("remove_bot", (_client, botId: string) => this.lobby.removeBot(botId));
+    this.onMessage("spectate", (client) => this.lobby.spectate(client.sessionId));
     this.onMessage("start_game", (client) => this.handleStartGame(client));
+    this.onMessage("set_bot_speed", (_client, speed: unknown) => this.match?.setBotSpeed(speed));
     for (const [message, action] of Object.entries(GAME_ACTIONS)) {
       this.onMessage(message, (client, argument: unknown) =>
         this.handleAction(client, (engine) => action(engine, client.sessionId, argument)),
@@ -52,32 +50,38 @@ export class ClankRoom extends Room<ClankRoomState> {
   /**
    * Quem sai por vontade própria perde o assento. Numa queda de conexão o assento fica
    * guardado — o cliente volta com o mesmo `sessionId` (mesma mão, recursos e posição),
-   * sem recriar a sala nem perder a partida.
+   * sem recriar a sala nem perder a partida. Quem só assiste não tem assento, mas também
+   * pode voltar.
    */
   async onLeave(client: Client, consented: boolean) {
     const player = this.state.players.get(client.sessionId);
-    if (!player) return;
-    player.connected = false;
-    appendLog(this.state, `${player.name} saiu da sala.`);
+    if (player) {
+      player.connected = false;
+      appendLog(this.state, `${player.name} saiu da sala.`);
+    }
 
     if (consented) {
       this.state.players.delete(client.sessionId);
+      this.match?.refresh();
       return;
     }
 
     try {
       await this.allowReconnection(client, RECONNECTION_SECONDS);
-      player.connected = true;
-      appendLog(this.state, `${player.name} reconectou.`);
-      // A mão é privada (não faz parte do estado sincronizado) e `onJoin` não roda de
-      // novo para quem só reconectou.
-      this.sendHand(client.sessionId);
+      if (player) {
+        player.connected = true;
+        appendLog(this.state, `${player.name} reconectou.`);
+      }
+      // A mão não faz parte do estado sincronizado, e `onJoin` não roda de novo para quem
+      // só reconectou.
+      this.match?.showHand(client.sessionId);
     } catch {
-      appendLog(this.state, `${player.name} não reconectou a tempo.`);
+      if (player) appendLog(this.state, `${player.name} não reconectou a tempo.`);
     }
   }
 
   onDispose() {
+    this.match?.stop();
     roomCodes.release(this.state.roomCode);
     console.log(`ClankRoom encerrada: ${this.roomId}`);
   }
@@ -94,13 +98,12 @@ export class ClankRoom extends Room<ClankRoomState> {
 
     try {
       const engine = new GameEngine(players.map(({ id, name }) => ({ id, name })));
-      this.match = { engine, mirror: createStateMirror(engine, this.state) };
+      this.match = this.hostMatch(engine);
       this.state.phase = "playing";
       appendLog(this.state, "A partida começou.");
-      this.publish();
-      for (const { id } of players) this.sendHand(id);
-      this.runBotTurnsIfNeeded();
+      this.match.start();
     } catch (err) {
+      this.match?.stop();
       this.match = null;
       this.state.phase = "lobby";
       client.send("error", err instanceof Error ? err.message : "Não foi possível começar a partida.");
@@ -114,36 +117,27 @@ export class ClankRoom extends Room<ClankRoomState> {
       return;
     }
     try {
-      action(this.match.engine);
-      this.publish();
-      this.sendHand(client.sessionId);
-      this.runBotTurnsIfNeeded();
+      this.match.act(client.sessionId, action);
     } catch (err) {
       client.send("error", err instanceof Error ? err.message : "Ação inválida.");
     }
   }
 
-  /** A mão vai só para o dono dela. */
-  private sendHand(playerId: string) {
-    const player = this.match?.engine.state.players.find((p) => p.id === playerId);
-    if (!player) return;
-    this.clients.find((c) => c.sessionId === playerId)?.send("hand", player.hand);
-  }
-
-  private runBotTurnsIfNeeded() {
-    if (!this.match) return;
-    const ran = runBotTurns(this.match.engine, (id) => this.state.players.get(id)?.isBot === true);
-    if (ran) this.publish();
-  }
-
-  /**
-   * Atualiza o estado sincronizado e conta a todos o que aconteceu (para animações e
-   * avisos). Os eventos saem depois do estado, para a tela nunca animar algo que ainda
-   * não mostra.
-   */
-  private publish() {
-    if (!this.match) return;
-    const events = this.match.mirror.sync();
-    if (events.length > 0) this.broadcast("events", events, { afterNextPatch: true });
+  /** Dá à partida o que só a sala tem: relógio e conexões. */
+  private hostMatch(engine: GameEngine): Match {
+    return createMatch(
+      engine,
+      {
+        state: this.state,
+        schedule: (run, ms) => {
+          const timer = this.clock.setTimeout(run, ms);
+          return () => timer.clear();
+        },
+        viewers: () => this.clients.map((c) => c.sessionId),
+        announce: (events) => this.broadcast("events", events, { afterNextPatch: true }),
+        sendHand: (viewerId, hand) => this.clients.find((c) => c.sessionId === viewerId)?.send("hand", hand),
+      },
+      BOT_PACE_SCALE,
+    );
   }
 }

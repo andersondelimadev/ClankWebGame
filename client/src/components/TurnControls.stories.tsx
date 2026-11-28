@@ -15,3 +15,4 @@ type Story = StoryObj<typeof meta>;
 export const ComCartas: Story = { args: {} };
 export const PodeTerminar: Story = { args: { handCount: 0 } };
 export const ForaDaVez: Story = { args: { isMyTurn: false } };
+export const AssistindoUmBot: Story = { args: { watching: true, isMyTurn: false } };

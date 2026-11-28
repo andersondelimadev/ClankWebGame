@@ -19,10 +19,12 @@ async function startAgainstBot(player: Player) {
 /** Passa turnos até o dragão atacar; devolve as linhas do registro que vieram junto. */
 async function playUntilDragon(ana: Player) {
   for (let turn = 0; turn < 20; turn++) {
+    await ana.waitForMyTurn();
     await ana.playWholeHand();
     const before = await logLines(ana.page).first().innerText();
     const health = await myHealth(ana.page);
-    await ana.endTurn();
+    // O ataque pode vir no turno do bot, que então espera a cena acabar.
+    await ana.endTurn(() => scene(ana.page).isVisible());
     if (await scene(ana.page).isVisible()) {
       const lines = await logLines(ana.page).allInnerTexts();
       const end = lines.indexOf(before);
@@ -55,11 +57,10 @@ test("a cena não bloqueia o jogo: o clique atravessa, e Esc também a encerra",
   await startAgainstBot(ana);
 
   await playUntilDragon(ana);
-  const playAll = page.getByRole("button", { name: "Jogar Todas" });
-  await playAll.click({ trial: true, timeout: 1000 });
-  await playAll.click();
-  await expect(scene(page)).toBeHidden();
-  await expect(ana.handCards).toHaveCount(0);
+  // Um botão que responde mesmo no turno do bot, que é quando o dragão costuma vir.
+  await page.getByRole("button", { name: "Ajuda / tutorial" }).first().click({ timeout: 1000 });
+  await expect(scene(page)).toBeHidden({ timeout: 500 });
+  await page.getByRole("button", { name: "Entendi, vamos lá!" }).click();
 
   await playUntilDragon(ana);
   await page.keyboard.press("Escape");
@@ -70,15 +71,16 @@ test("a cena não bloqueia o jogo: o clique atravessa, e Esc também a encerra",
 test("com menos movimento pedido no sistema, o ataque vira só um aviso", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const ana = new Player(page);
+  const notices = await ana.recordNotices();
   await startAgainstBot(ana);
 
-  const notice = page.getByRole("status").getByText(/O dragão atacou!/);
-  for (let turn = 0; turn < 20 && !(await notice.first().isVisible()); turn++) {
+  const warned = async () => (await notices()).some((text) => /O dragão atacou!/.test(text));
+  for (let turn = 0; turn < 20 && !(await warned()); turn++) {
     await ana.playWholeHand();
     await ana.endTurn();
     await expect(scene(page)).toBeHidden({ timeout: 100 });
   }
-  await expect(notice.first()).toBeVisible();
+  await expect.poll(warned).toBe(true);
   await expect(page.locator("[data-effect=hurt]")).toHaveCount(0);
 });
 
@@ -101,10 +103,12 @@ test("os selos do oponente aparecem no painel dele e somem sozinhos", async ({ p
   // Espera passarem os meus próprios selos.
   await expect(page.locator("[data-effect=badges]")).toHaveCount(0);
 
-  await ana.endTurn();
-
   const botPanel = page.locator("div").filter({ has: page.getByText("Bot 1", { exact: true }) }).filter({ has: page.getByTitle("Cartas na mão") }).last();
-  await expect(botPanel.locator("[data-effect=badges] li").first()).toBeVisible();
+  const botBadge = botPanel.locator("[data-effect=badges] li").first();
+  // Os selos aparecem enquanto o bot joga; quando a vez volta eles já podem ter sumido.
+  await ana.endTurn(() => botBadge.isVisible());
+
+  await expect(botBadge).toBeVisible();
   await expect(page.locator("[data-effect=badges]")).toHaveCount(0);
 });
 

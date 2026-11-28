@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 import { Player } from "../support/player";
 
 test("uma partida inteira contra bots chega à tela final", async ({ page }) => {
+  // Depois de um nocaute os bots seguem sozinhos, parando a cada ataque do dragão.
+  test.setTimeout(240_000);
   const ana = new Player(page);
   const notices = await ana.recordNotices();
   await ana.createRoom("Ana");
@@ -11,14 +13,14 @@ test("uma partida inteira contra bots chega à tela final", async ({ page }) => 
 
   let turns = 0;
   while (!(await ana.gameOver.isVisible()) && turns < 60) {
-    if ((await ana.myTurnBanner.isVisible()) && (await ana.handCards.count()) > 0) {
+    if ((await ana.canPlay()) && !(await ana.isOver())) {
       await ana.playWholeHand();
       await ana.endTurn();
       turns++;
     } else {
-      await expect
-        .poll(async () => (await ana.gameOver.isVisible()) || (await ana.handCards.count()) > 0)
-        .toBe(true);
+      const nothingToWait = async () =>
+        (await ana.gameOver.isVisible()) || (!(await ana.isOver()) && (await ana.canPlay()));
+      await expect.poll(nothingToWait, { timeout: 180_000 }).toBe(true);
     }
   }
 

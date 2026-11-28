@@ -62,6 +62,8 @@ export function room(overrides: Partial<RoomSnapshot> = {}): RoomSnapshot {
     pendingTeleport: null,
     pendingDiscardChoice: null,
     roomCode: "4827",
+    botSpeed: "normal",
+    paceAdjustable: true,
     ...overrides,
   };
 }

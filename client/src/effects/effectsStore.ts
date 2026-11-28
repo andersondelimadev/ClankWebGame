@@ -1,6 +1,7 @@
 /** O que está animando agora. Cada efeito sai sozinho; nada aqui segura uma jogada. */
 import { create } from "zustand";
 import type { Badge, DragonScene, EffectPlan } from "./effectRules";
+import type { Narration } from "./narration";
 
 /** Os mesmos tempos das animações em index.css. */
 export const BADGE_MS = 2600;
@@ -14,9 +15,11 @@ interface EffectsState {
   scene: (DragonScene & { id: number }) | null;
   /** Muda a cada golpe sofrido por quem está vendo; `null` fora dele. */
   hurtId: number | null;
+  /** A última jogada de um bot; fica até a próxima, para dar tempo de ler. */
+  narration: (Narration & { id: number }) | null;
 }
 
-const idle: EffectsState = { badges: [], scene: null, hurtId: null };
+const idle: EffectsState = { badges: [], scene: null, hurtId: null, narration: null };
 
 export const useEffects = create<EffectsState>()(() => idle);
 const set = useEffects.setState;
@@ -46,6 +49,10 @@ function showBadges(badges: Badge[]) {
   // Notícia nova de um jogador substitui a anterior dele.
   set((s) => ({ badges: [...s.badges.filter((b) => !owners.has(b.playerId)), ...live] }));
   setTimeout(() => set((s) => ({ badges: s.badges.filter((b) => !ids.has(b.id)) })), BADGE_MS);
+}
+
+export function showNarration(narration: Narration) {
+  set({ narration: { ...narration, id: nextId++ } });
 }
 
 export function playEffects(plan: EffectPlan, myId: string, reduced: boolean, afterScene: () => void) {

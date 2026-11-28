@@ -4,13 +4,14 @@
  */
 import { create } from "zustand";
 import { isCentral, planEffects } from "../effects/effectRules";
-import { clearEffects, playEffects } from "../effects/effectsStore";
+import { clearEffects, playEffects, showNarration } from "../effects/effectsStore";
+import { narrate } from "../effects/narration";
 import { prefersReducedEffects } from "../effects/preferences";
 import { createConnection } from "../net/connection";
 import type { EventPopup } from "../notices/notice";
 import { createNoticeQueue } from "../notices/noticeQueue";
 import { noticesFor } from "../notices/noticeRules";
-import type { RoomSnapshot } from "../net/snapshot";
+import type { BotSpeed, RoomSnapshot } from "../net/snapshot";
 
 const ACTION_ERROR_TTL_MS = 4000;
 
@@ -61,6 +62,8 @@ export const connection = createConnection({
       (event) => isCentral(event, myId) && (reduced || event.type !== "dragonAttacked"),
     );
     playEffects(planEffects(events), myId, reduced, () => showNotices(notices));
+    const told = narrate(events);
+    if (told && snapshot?.players.some((p) => p.isBot && p.id === told.playerId)) showNarration(told);
   },
   rejected: (actionError) => {
     set({ actionError });
@@ -93,5 +96,7 @@ export const lobbyActions = {
   removeBot: (botId: string) => connection.send("remove_bot", botId),
   setColor: (color: string) => connection.send("set_color", color),
   startGame: () => connection.send("start_game"),
+  watchBots: () => enter(() => connection.watchBots(), "Falha ao criar sala."),
+  setBotSpeed: (speed: BotSpeed) => connection.send("set_bot_speed", speed),
   leaveRoom: () => connection.leave(),
 };

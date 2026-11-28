@@ -8,7 +8,9 @@ import { Avatar } from "./Avatar";
  * mode="wait" isso travaria o banner ANTIGO pra sempre (a troca de jogador nunca
  * apareceria, já que o "wait" espera o exit terminar antes de montar o próximo).
  */
-export function TurnBanner({ isMyTurn, currentPlayerId, currentPlayer }: {
+export function TurnBanner({ isMyTurn, currentPlayerId, currentPlayer, turnNumber }: {
+  /** Fica no HTML para os testes de navegador saberem que a vez de fato passou. */
+  turnNumber: number;
   isMyTurn: boolean;
   currentPlayerId: string;
   currentPlayer: PlayerSnapshot | undefined;
@@ -16,6 +18,7 @@ export function TurnBanner({ isMyTurn, currentPlayerId, currentPlayer }: {
   return (
     <motion.div
       key={currentPlayerId}
+      data-turn={turnNumber}
       initial={{ opacity: 0, y: -16 }}
       animate={{ opacity: 1, y: 0 }}
       className="pointer-events-none absolute inset-x-0 top-0 z-30 flex justify-center pt-2"

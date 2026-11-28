@@ -5,7 +5,7 @@ import { PLAYERS } from "../stories/fixtures";
 const meta = {
   title: "Partida/Faixa do turno",
   component: TurnBanner,
-  args: { isMyTurn: true, currentPlayerId: "bot-1", currentPlayer: PLAYERS[1] },
+  args: { isMyTurn: true, currentPlayerId: "bot-1", currentPlayer: PLAYERS[1], turnNumber: 3 },
 } satisfies Meta<typeof TurnBanner>;
 
 export default meta;

@@ -5,7 +5,7 @@ import { HomeScreen } from "./HomeScreen";
 const meta = {
   title: "Telas/Início",
   component: HomeScreen,
-  args: { name: "", joinCode: "", connecting: false, error: null, onNameChange: fn(), onJoinCodeChange: fn(), onCreate: fn(), onJoin: fn() },
+  args: { name: "", joinCode: "", connecting: false, error: null, onNameChange: fn(), onJoinCodeChange: fn(), onCreate: fn(), onJoin: fn(), onWatch: fn() },
 } satisfies Meta<typeof HomeScreen>;
 
 export default meta;

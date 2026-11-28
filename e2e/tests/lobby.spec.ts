@@ -23,7 +23,7 @@ test("duas pessoas se encontram pelo código e cada uma vê a própria mão", as
   await expect(bia.endTurnButton).toBeDisabled();
 
   await ana.playWholeHand();
-  await ana.endTurn();
+  await ana.passTurn();
   await expect(bia.myTurnBanner).toBeVisible();
 
   expect([...ana.errors, ...bia.errors]).toEqual([]);

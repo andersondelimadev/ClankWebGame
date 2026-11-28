@@ -34,7 +34,8 @@ beforeAll(async () => {
   HTTP = `http://127.0.0.1:${port}`;
   server = spawn(process.execPath, ["--import", "tsx", "src/index.ts"], {
     cwd: fileURLToPath(new URL("..", import.meta.url)),
-    env: { ...process.env, PORT: String(port) },
+    // Os bots jogam dez vezes mais rápido do que para as pessoas.
+    env: { ...process.env, PORT: String(port), BOT_PACE_SCALE: "0.1" },
     stdio: "pipe",
   });
   let output = "";
@@ -175,6 +176,62 @@ describe("servidor", () => {
     a.room.send("end_turn");
     await waitFor(() => state(a).currentPlayerId === a.room.sessionId && lastHand(a).length === 5);
     expect([...state(a).log].some((l: string) => l.startsWith("Bot 1 jogou"))).toBe(true);
+  });
+
+  /** Cria uma sala, levanta da mesa e deixa dois bots jogando. */
+  async function watchingTwoBots() {
+    const s = seat(await client().create("clank", {}));
+    for (const message of ["spectate", "add_bot", "add_bot", "start_game"]) s.room.send(message);
+    await waitFor(() => state(s).phase === "playing" && s.hands.length > 0);
+    return s;
+  }
+
+  const botPlays = (s: Seat) => s.events.filter((e) => e.type === "cardPlayed").length;
+
+  it("quem só assiste vê dois bots jogando uma ação de cada vez, com a mão do bot", async () => {
+    const watcher = await watchingTwoBots();
+    expect([...state(watcher).players.keys()]).toEqual(["bot-1", "bot-2"]);
+    expect(state(watcher).paceAdjustable).toBe(true);
+    expect(lastHand(watcher).length).toBeGreaterThan(0);
+    await waitFor(() => botPlays(watcher) >= 3);
+    // Uma jogada por envio: nunca duas cartas jogadas no mesmo lote.
+    expect(watcher.hands.length).toBeGreaterThan(2);
+    await waitFor(() => state(watcher).turnNumber >= 3, 10_000);
+    expect(watcher.errors).toEqual([]);
+  }, 20_000);
+
+  it("quem assiste pausa e retoma os bots", async () => {
+    const watcher = await watchingTwoBots();
+    watcher.room.send("set_bot_speed", "paused");
+    await waitFor(() => state(watcher).botSpeed === "paused");
+    await new Promise((r) => setTimeout(r, 150));
+    const stopped = watcher.events.length;
+    await new Promise((r) => setTimeout(r, 600));
+    expect(watcher.events).toHaveLength(stopped);
+
+    watcher.room.send("set_bot_speed", "turbo");
+    watcher.room.send("set_bot_speed", "fast");
+    await waitFor(() => watcher.events.length > stopped);
+    expect(state(watcher).botSpeed).toBe("fast");
+  });
+
+  it("com duas pessoas à mesa ninguém muda o ritmo", async () => {
+    const { a } = await twoPlayersStarted();
+    a.room.send("set_bot_speed", "paused");
+    a.room.send("play_all_cards");
+    await waitFor(() => lastHand(a).length === 0 || a.errors.length > 0);
+    expect(state(a).paceAdjustable).toBe(false);
+    expect(state(a).botSpeed).toBe("normal");
+  });
+
+  it("quem assiste também reconecta depois de uma queda", async () => {
+    const watcher = await watchingTwoBots();
+    const { reconnectionToken } = watcher.room;
+    await watcher.room.leave(false);
+    rooms.splice(rooms.indexOf(watcher.room), 1);
+    const back = seat(await client().reconnect(reconnectionToken));
+    await waitFor(() => back.hands.length > 0);
+    expect(state(back).phase).toBe("playing");
   });
 
   it("depois de uma queda, reconecta no mesmo assento e recebe a mão de novo", async () => {

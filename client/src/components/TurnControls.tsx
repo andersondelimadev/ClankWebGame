@@ -11,8 +11,11 @@ const RESOURCE_LABELS: Record<"skill" | "swords" | "boots" | "gold", string> = {
 /**
  * Resources / End Turn
  */
-export function TurnControls({ me, isMyTurn, handCount, onPlayAll, onEndTurn }: {
+export function TurnControls({ me, watching = false, isMyTurn, handCount, onPlayAll, onEndTurn }: {
+  /** O jogador cujos recursos aparecem: quem está vendo ou, para quem assiste, o da vez. */
   me: PlayerSnapshot | undefined;
+  /** Só assiste: vê os recursos, sem botões de jogada. */
+  watching?: boolean;
   isMyTurn: boolean;
   handCount: number;
   onPlayAll: () => void;
@@ -37,6 +40,7 @@ export function TurnControls({ me, isMyTurn, handCount, onPlayAll, onEndTurn }: 
                </div>
              ))}
            </div>
+           {!watching && (
            <div className="flex shrink-0 gap-2 sm:mt-3 sm:flex-col">
              {handCount > 1 && (
                <button
@@ -57,6 +61,7 @@ export function TurnControls({ me, isMyTurn, handCount, onPlayAll, onEndTurn }: 
                Terminar Turno
              </button>
            </div>
+           )}
         </div>
       )}
     </>

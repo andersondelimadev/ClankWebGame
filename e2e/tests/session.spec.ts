@@ -63,7 +63,8 @@ test("@celular as ações do oponente aparecem sem precisar rolar a tela", async
   await ana.playWholeHand();
   await ana.endTurnButton.scrollIntoViewIfNeeded();
 
-  await ana.endTurn();
+  const news = page.locator("[data-effect=ticker]").getByText("Bot 1:");
+  await ana.endTurn(() => news.isVisible());
 
-  await expect(page.locator("[data-effect=ticker]").getByText("Bot 1:")).toBeInViewport();
+  await expect(news).toBeInViewport();
 });

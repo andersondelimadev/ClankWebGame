@@ -55,6 +55,9 @@ function parsePending(json: string): PendingAction | null {
   }
 }
 
+/** Velocidades que o servidor aceita para os bots. */
+export type BotSpeed = "slow" | "normal" | "fast" | "paused";
+
 export interface RoomSnapshot {
   players: PlayerSnapshot[];
   phase: "lobby" | "playing" | "ended";
@@ -85,6 +88,9 @@ export interface RoomSnapshot {
   pendingDiscardChoice: PendingDiscardChoiceSnapshot | null;
   /** Código amigável de 4 dígitos (o que aparece pro jogador) — não é o id interno do Colyseus. */
   roomCode: string;
+  botSpeed: BotSpeed;
+  /** Se quem está na sala pode mudar o ritmo dos bots. */
+  paceAdjustable: boolean;
 }
 
 export function toSnapshot(rawState: unknown): RoomSnapshot | null {
@@ -107,6 +113,8 @@ export function toSnapshot(rawState: unknown): RoomSnapshot | null {
     marketCrownsAvailable: number[];
     pendingJson: string;
     roomCode: string;
+    botSpeed?: BotSpeed;
+    paceAdjustable?: boolean;
   };
   if (!state || !state.players) return null;
   const players: PlayerSnapshot[] = [];
@@ -173,5 +181,7 @@ export function toSnapshot(rawState: unknown): RoomSnapshot | null {
     pendingTeleport: pending?.type === "teleport" ? pending : null,
     pendingDiscardChoice: pending?.type === "discard" ? pending : null,
     roomCode: state.roomCode ?? "",
+    botSpeed: state.botSpeed ?? "normal",
+    paceAdjustable: state.paceAdjustable ?? false,
   };
 }

@@ -2,6 +2,7 @@
  * Formato do estado sincronizado com os navegadores. Só dados: quem o preenche é a sala.
  */
 import { ArraySchema, MapSchema, Schema, type } from "@colyseus/schema";
+import type { BotSpeed } from "./botPace.js";
 
 /** Paleta fixa de cores por jogador — sem arte oficial, só blocos de cor + inicial. */
 export const PLAYER_COLORS = ["#38bdf8", "#f472b6", "#a3e635", "#fb923c", "#a78bfa", "#2dd4bf"];
@@ -68,4 +69,7 @@ export class ClankRoomState extends Schema {
   @type("string") pendingJson = "";
   /** Código amigável de 4 dígitos (ver `roomCodes.ts`) — o que o jogador digita/vê, não o id interno do Colyseus. */
   @type("string") roomCode = "";
+  /** Velocidade dos bots (`BotSpeed`) e se quem está na sala pode mudá-la. */
+  @type("string") botSpeed: BotSpeed = "normal";
+  @type("boolean") paceAdjustable = false;
 }

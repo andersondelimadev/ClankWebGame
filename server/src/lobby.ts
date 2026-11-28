@@ -59,6 +59,15 @@ export class Lobby {
     appendLog(this.state, `${bot.name} saiu da sala.`);
   }
 
+  /** Levanta da mesa para só assistir. A pessoa continua na sala, vendo tudo o que é público. */
+  spectate(playerId: string) {
+    if (this.state.phase !== "lobby") return;
+    const player = this.state.players.get(playerId);
+    if (!player || player.isBot) return;
+    this.state.players.delete(playerId);
+    appendLog(this.state, `${player.name} vai só assistir.`);
+  }
+
   /** Quem entraria na partida se ela começasse agora. */
   connectedPlayers(): { id: string; name: string; ready: boolean }[] {
     return [...this.state.players.entries()]

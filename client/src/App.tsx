@@ -42,6 +42,7 @@ function CurrentScreen() {
         onNameChange={setName}
         onJoinCodeChange={setJoinCode}
         onCreate={() => lobbyActions.createRoom(name || "Jogador")}
+        onWatch={lobbyActions.watchBots}
         onJoin={() => lobbyActions.joinRoom(joinCode, name || "Jogador")}
       />
     );

@@ -26,6 +26,7 @@ import { BoardMap } from "../game/BoardMap";
 import { useCardPreview } from "../hooks/useCardPreview";
 import { useTutorial } from "../hooks/useTutorial";
 import type { RoomSnapshot } from "../net/snapshot";
+import { BotFeedBar } from "./BotFeedBar";
 import { gameActions } from "../state/gameActions";
 import { lobbyActions, useSession } from "../state/sessionStore";
 
@@ -87,7 +88,12 @@ export function GameScreen({ snapshot, mySessionId }: { snapshot: RoomSnapshot; 
           />
         )}
 
-        <TurnBanner isMyTurn={isMyTurn} currentPlayerId={snapshot.currentPlayerId} currentPlayer={currentPlayer} />
+        <TurnBanner
+          isMyTurn={isMyTurn}
+          currentPlayerId={snapshot.currentPlayerId}
+          currentPlayer={currentPlayer}
+          turnNumber={snapshot.turnNumber}
+        />
 
         {/* Board Area */}
         <div className="relative flex-1 overflow-hidden">
@@ -119,11 +125,14 @@ export function GameScreen({ snapshot, mySessionId }: { snapshot: RoomSnapshot; 
           onLeaveDungeon={gameActions.leaveDungeon}
         />
 
+        <BotFeedBar snapshot={snapshot} preview={preview} />
+
         {/* Bottom Panel: Hand & Resources */}
         <div className="relative flex shrink-0 h-44 flex-col border-t border-slate-800 bg-slate-900 shadow-[0_-8px_30px_rgba(0,0,0,0.5)] z-20 sm:h-48 sm:flex-row">
           <Hand hand={hand} isMyTurn={isMyTurn} onPlay={gameActions.playCard} preview={preview} />
           <TurnControls
-            me={me}
+            me={me ?? currentPlayer}
+            watching={!me}
             isMyTurn={isMyTurn}
             handCount={hand.length}
             onPlayAll={gameActions.playAllCards}

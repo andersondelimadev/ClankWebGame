@@ -30,7 +30,8 @@ export default defineConfig({
     command: "npm --prefix .. run build:client && node --import tsx --import ../e2e/support/rig.mjs src/index.ts",
     cwd: "../server",
     url: `http://localhost:${PORT}/health`,
-    env: { PORT: String(PORT) },
+    // Os bots jogam vinte vezes mais rápido do que para as pessoas.
+    env: { PORT: String(PORT), BOT_PACE_SCALE: "0.05" },
     // Nunca reaproveitar: um servidor antigo testaria código antigo.
     reuseExistingServer: false,
     timeout: 120_000,

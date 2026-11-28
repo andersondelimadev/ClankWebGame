@@ -198,8 +198,9 @@ export function runBotTurn(engine: GameEngine, botId: string) {
 }
 
 /**
- * Joga enquanto o jogador da vez for um bot — cobre 2+ bots seguidos, ou um bot começar.
- * O limite protege contra um defeito fazer isso girar para sempre. Devolve se algum bot jogou.
+ * Joga sem pausas enquanto o jogador da vez for um bot. A sala usa o marca-passo
+ * (`botPacer.ts`); isto serve aos testes, que jogam partidas inteiras de uma vez. O limite
+ * protege contra um defeito fazer isso girar para sempre. Devolve se algum bot jogou.
  */
 export function runBotTurns(engine: GameEngine, isBot: (playerId: string) => boolean): boolean {
   let ranAny = false;

@@ -7,6 +7,7 @@ interface HomeScreenProps {
   onJoinCodeChange: (v: string) => void;
   onCreate: () => void;
   onJoin: () => void;
+  onWatch: () => void;
 }
 
 export function HomeScreen({
@@ -18,6 +19,7 @@ export function HomeScreen({
   onJoinCodeChange,
   onCreate,
   onJoin,
+  onWatch,
 }: HomeScreenProps) {
   return (
     <main className="min-h-dvh flex items-center justify-center bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 px-4 py-[max(1rem,env(safe-area-inset-top))] text-slate-100">
@@ -45,6 +47,14 @@ export function HomeScreen({
             className="w-full rounded-xl bg-amber-500 px-4 py-3 text-base font-semibold text-slate-950 active:scale-[0.98] disabled:opacity-50"
           >
             Criar sala nova
+          </button>
+
+          <button
+            onClick={onWatch}
+            disabled={connecting}
+            className="w-full rounded-xl bg-slate-800 px-4 py-3 text-sm font-semibold text-slate-100 ring-1 ring-slate-700 active:scale-[0.98] disabled:opacity-50"
+          >
+            👀 Assistir 2 bots jogando
           </button>
 
           <div className="flex items-center gap-2 text-xs text-slate-500">

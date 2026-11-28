@@ -45,6 +45,18 @@ describe("sala de espera", () => {
     expect([...state.players.keys()]).toEqual(["a", "bot-2", "bot-3"]);
   });
 
+  it("quem escolhe assistir levanta da mesa; bots não, e só antes de começar", () => {
+    const { state, lobby } = setup();
+    lobby.join("a");
+    lobby.join("b");
+    lobby.addBot();
+    lobby.spectate("a");
+    lobby.spectate("bot-1");
+    state.phase = "playing";
+    lobby.spectate("b");
+    expect([...state.players.keys()]).toEqual(["b", "bot-1"]);
+  });
+
   it("lista apenas quem está conectado", () => {
     const { state, lobby } = setup();
     lobby.join("a");

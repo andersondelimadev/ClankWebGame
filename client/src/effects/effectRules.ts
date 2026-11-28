@@ -108,7 +108,7 @@ const COLLECT: Collect = {
   gameEnded: elsewhere,
 };
 
-const ITEM_NAMES: Record<MarketItemId, string> = { key: "Chave-mestra", backpack: "Mochila", crown: "Coroa" };
+export const ITEM_NAMES: Record<MarketItemId, string> = { key: "Chave-mestra", backpack: "Mochila", crown: "Coroa" };
 
 const TREASURE_BADGE: {
   [Kind in Treasure["kind"]]: (t: Extract<Treasure, { kind: Kind }>) => { icon: string; label: string };

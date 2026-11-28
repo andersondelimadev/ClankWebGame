@@ -84,6 +84,12 @@ export function createConnection(listener: ConnectionListener) {
       bind(joined);
       joined.send("set_name", name);
     },
+    /** Cria uma sala, levanta da mesa e deixa dois bots jogando. */
+    async watchBots() {
+      const created = await client.create("clank", {});
+      bind(created);
+      for (const message of ["spectate", "add_bot", "add_bot", "start_game"]) created.send(message);
+    },
     send(message: string, argument?: unknown) {
       room?.send(message, argument);
     },

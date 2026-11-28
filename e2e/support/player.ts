@@ -4,6 +4,9 @@
  */
 import { expect, type Locator, type Page } from "@playwright/test";
 
+/** Os bots jogam uma ação por vez; uma rodada deles, com ataques do dragão, leva um tempo. */
+const BOTS_TIMEOUT_MS = 60_000;
+
 export class Player {
   /** Erros do navegador; um teste saudável termina com a lista vazia. */
   readonly errors: string[] = [];
@@ -122,13 +125,60 @@ export class Player {
     throw new Error("a mão não terminou depois de 30 passos");
   }
 
-  /** Termina o turno e espera a mão nova (ou o fim da partida). */
-  async endTurn() {
+  /** Número do turno que a tela mostra, ou 0 fora da partida. */
+  async turnNumber(): Promise<number> {
+    const [turn] = await this.page.locator("[data-turn]").evaluateAll((banners) => banners.map((b) => b.getAttribute("data-turn")));
+    return Number(turn ?? 0);
+  }
+
+  /** Dá para jogar agora: é a minha vez e a mão chegou. */
+  async canPlay(): Promise<boolean> {
+    return (await this.myTurnBanner.isVisible()) && (await this.handCards.count()) > 0;
+  }
+
+  /** A partida acabou para mim: pela tela final, por nocaute ou porque escapei. */
+  async isOver(): Promise<boolean> {
+    return (await this.gameOver.isVisible()) || (await this.myPanel.getByText(/^(Nocauteado|Escapou)$/).isVisible());
+  }
+
+  /** Espera os bots terminarem; para antes se a partida acabar ou eu sair do jogo. */
+  async waitForMyTurn() {
+    await expect.poll(async () => (await this.canPlay()) || (await this.isOver()), { timeout: BOTS_TIMEOUT_MS }).toBe(true);
+    await this.waitUntilConsistent();
+  }
+
+  /** Termina o turno e espera só a vez passar adiante (para outra pessoa). */
+  async passTurn() {
+    await this.endTurnUntil(async (passed) => passed);
+  }
+
+  /**
+   * Termina o turno e espera a vez voltar (ou a partida acabar, ou eu sair do jogo).
+   * `interrupt` encerra a espera antes, quando algo passa pela tela no turno dos outros.
+   */
+  async endTurn(interrupt: () => Promise<boolean> = async () => false) {
+    await this.endTurnUntil(
+      async (passed) => (await interrupt()) || (await this.isOver()) || (passed && (await this.canPlay())),
+    );
+  }
+
+  private async endTurnUntil(done: (passed: boolean) => Promise<boolean>) {
+    const turn = await this.turnNumber();
     await this.endTurnButton.click();
     await expect
-      .poll(async () => (await this.gameOver.isVisible()) || (await this.handCards.count()) > 0 || !(await this.myTurnBanner.isVisible()))
+      .poll(async () => (await this.gameOver.isVisible()) || (await done((await this.turnNumber()) > turn)), {
+        timeout: BOTS_TIMEOUT_MS,
+      })
       .toBe(true);
     await this.waitUntilConsistent();
+  }
+
+  private get myPanel(): Locator {
+    return this.page
+      .locator("div")
+      .filter({ has: this.page.getByText(this.name, { exact: true }) })
+      .filter({ has: this.page.getByTitle("Cartas na mão") })
+      .last();
   }
 
   /** Executa uma ação e espera a tela reagir, para não clicar duas vezes na mesma coisa. */
@@ -146,18 +196,13 @@ export class Player {
    * age de novo quando o painel do jogador concorda com as cartas na tela.
    */
   private async waitUntilConsistent() {
-    const myPanel = this.page
-      .locator("div")
-      .filter({ has: this.page.getByText(this.name, { exact: true }) })
-      .filter({ has: this.page.getByTitle("Cartas na mão") })
-      .last();
     await expect
       .poll(async () => {
         if (await this.gameOver.isVisible()) return true;
         const shown = await this.handCards.count();
         // Sem esperar pelo elemento: a partida pode acabar agora e o painel sumir; a
         // próxima volta vê a tela final. `innerText` ficaria esperando até o tempo estourar.
-        const [panel] = await myPanel.getByTitle("Cartas na mão").allInnerTexts();
+        const [panel] = await this.myPanel.getByTitle("Cartas na mão").allInnerTexts();
         return panel?.endsWith(` ${shown}`) ?? false;
       })
       .toBe(true);
