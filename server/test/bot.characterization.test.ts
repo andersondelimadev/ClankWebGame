@@ -35,7 +35,8 @@ function playBotGame(seed: number) {
   );
   // Cada chamada roda no máximo 20 turnos (a proteção do próprio `runBotTurns`).
   for (let round = 0; round < MAX_ROUNDS && game.state.phase === "playing"; round++) {
-    runBotTurns(game, () => true);
+    // Os dois jeitos na mesma mesa, como no nível misto.
+    runBotTurns(game, () => true, (id) => (Number(id.slice(4)) % 2 === 1 ? "cautious" : "bold"));
   }
   return game;
 }

@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Avatar } from "../components/Avatar";
+import { BotLevelPicker } from "../components/BotLevelPicker";
 import { PLAYER_COLORS } from "../game/playerColors";
-import type { RoomSnapshot } from "../net/snapshot";
+import { BOT_STYLE_LABELS } from "../game/botStyles";
+import type { BotLevel, RoomSnapshot } from "../net/snapshot";
 
 interface LobbyScreenProps {
   roomCode: string;
@@ -12,6 +14,7 @@ interface LobbyScreenProps {
   onAddBot: () => void;
   onRemoveBot: (botId: string) => void;
   onSetColor: (color: string) => void;
+  onSetBotLevel: (level: BotLevel) => void;
   onStartGame: () => void;
   onLeave: () => void;
 }
@@ -24,6 +27,7 @@ export function LobbyScreen({
   onAddBot,
   onRemoveBot,
   onSetColor,
+  onSetBotLevel,
   onStartGame,
   onLeave,
 }: LobbyScreenProps) {
@@ -79,7 +83,7 @@ export function LobbyScreen({
                     <Avatar name={p.name} color={p.color} />
                     <span className={p.connected ? "" : "text-slate-500 line-through"}>
                       {p.name}
-                      {p.isBot && " 🤖"}
+                      {p.isBot && ` 🤖 ${BOT_STYLE_LABELS[p.botStyle]}`}
                       {!p.connected && " (desconectado)"}
                     </span>
                   </span>
@@ -111,6 +115,7 @@ export function LobbyScreen({
               🤖 Adicionar Bot
             </button>
           )}
+          <BotLevelPicker level={snapshot.botLevel} onChange={onSetBotLevel} />
         </section>
 
         {me && (

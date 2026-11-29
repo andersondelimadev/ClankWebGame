@@ -4,6 +4,7 @@
  * Não conhece o Colyseus: a sala entrega o que ela precisa (`Table`).
  */
 import type { GameEngine, GameEvent } from "@clank/engine";
+import { botTurn } from "./bot.js";
 import { botDelay, isBotSpeed } from "./botPace.js";
 import { createBotPacer, type Schedule } from "./botPacer.js";
 import type { ClankRoomState } from "./schema.js";
@@ -45,6 +46,7 @@ export function createMatch(engine: GameEngine, table: Table, paceScale = 1) {
   const pacer = createBotPacer({
     engine,
     isBot: (id) => table.state.players.get(id)?.isBot === true,
+    movesFor: (id) => botTurn(engine, id, table.state.players.get(id)!.botStyle),
     schedule: table.schedule,
     delay: (events) => botDelay(table.state.botSpeed, events, paceScale),
     afterMove: () => {

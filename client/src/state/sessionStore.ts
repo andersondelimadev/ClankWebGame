@@ -11,7 +11,7 @@ import { createConnection } from "../net/connection";
 import type { EventPopup } from "../notices/notice";
 import { createNoticeQueue } from "../notices/noticeQueue";
 import { noticesFor } from "../notices/noticeRules";
-import type { BotSpeed, RoomSnapshot } from "../net/snapshot";
+import type { BotLevel, BotSpeed, RoomSnapshot, WatchOptions } from "../net/snapshot";
 
 const ACTION_ERROR_TTL_MS = 4000;
 
@@ -93,7 +93,8 @@ export const lobbyActions = {
   removeBot: (botId: string) => connection.send("remove_bot", botId),
   setColor: (color: string) => connection.send("set_color", color),
   startGame: () => connection.send("start_game"),
-  watchBots: () => enter(() => connection.watchBots(), "Falha ao criar sala."),
+  watchBots: (options?: WatchOptions) => enter(() => connection.watchBots(options), "Falha ao criar sala."),
+  setBotLevel: (level: BotLevel) => connection.send("set_bot_level", level),
   setBotSpeed: (speed: BotSpeed) => connection.send("set_bot_speed", speed),
   leaveRoom: () => connection.leave(),
 };

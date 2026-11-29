@@ -235,6 +235,16 @@ describe("servidor", () => {
     expect(state(back).phase).toBe("playing");
   });
 
+  it.each([3, 4])("assistir a %i bots, no nível pedido", async (botCount) => {
+    const watcher = seat(await client().create("clank", {}));
+    watcher.room.send("watch_bots", { botCount, level: "bold" });
+    await waitFor(() => state(watcher).phase === "playing" && watcher.hands.length > 0);
+    expect(state(watcher).players.size).toBe(botCount);
+    expect([...state(watcher).players.values()].every((p: any) => p.botStyle === "bold")).toBe(true);
+    await waitFor(() => state(watcher).turnNumber > botCount, 15_000);
+    expect(watcher.errors).toEqual([]);
+  }, 25_000);
+
   const seatOf = (viewer: Seat, who: Seat) => state(viewer).players.get(who.room.sessionId);
 
   it("quem abandona na própria vez dá lugar a um bot, e a partida segue", async () => {

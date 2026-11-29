@@ -5,6 +5,8 @@
 import { BOARD, GameEngine, type PlayerState } from "@clank/engine";
 import { describe, expect, it } from "vitest";
 import { runBotTurn, runBotTurns } from "../src/bot.js";
+import { BOT_PROFILES } from "../src/botProfiles.js";
+import { goalRoom } from "../src/botRoute.js";
 
 const BOT = "bot-1";
 
@@ -74,11 +76,11 @@ describe("bot", () => {
   });
 });
 
-/** Deixa só um artefato disponível no tabuleiro. */
-function onlyArtifact(engine: GameEngine, roomId: string) {
+/** Deixa disponíveis só os artefatos dessas salas. */
+function onlyArtifact(engine: GameEngine, ...roomIds: string[]) {
   engine.state.claimedArtifacts = Object.fromEntries(
     Object.values(BOARD.rooms)
-      .filter((room) => room.artifactValue !== undefined && room.id !== roomId)
+      .filter((room) => room.artifactValue !== undefined && !roomIds.includes(room.id))
       .map((room) => [room.id, true]),
   );
 }
@@ -94,6 +96,45 @@ function playUntil(engine: GameEngine, bot: PlayerState, done: () => boolean) {
     }
   }
 }
+
+describe("jeitos de jogar", () => {
+  it("cauteloso vai ao artefato perto; ousado atravessa mais pelo valioso", () => {
+    const { engine, bot } = setup();
+    onlyArtifact(engine, "room-41", "room-56");
+    expect(goalRoom(engine.state, bot, BOT_PROFILES.cautious)).toBe("room-41");
+    expect(goalRoom(engine.state, bot, BOT_PROFILES.bold)).toBe("room-56");
+  });
+
+  it("muito ferido, o ousado também procura o mais perto", () => {
+    const { engine, bot } = setup({ damage: BOT_PROFILES.bold.retreatDamage });
+    onlyArtifact(engine, "room-41", "room-56");
+    expect(goalRoom(engine.state, bot, BOT_PROFILES.bold)).toBe("room-41");
+  });
+
+  it.each(Object.values(BOT_PROFILES))("$label: sem pressa, leva o artefato para a Entrada", (profile) => {
+    const { engine, bot } = setup({ roomId: "room-56", artifactsCarried: 1 });
+    expect(goalRoom(engine.state, bot, profile)).toBe(BOARD.entranceRoomId);
+  });
+
+  it.each(Object.values(BOT_PROFILES))("$label: sem tempo de chegar lá, ao menos sai das Profundezas", (profile) => {
+    const { engine, bot } = setup({ roomId: "room-56", artifactsCarried: 1 });
+    Object.assign(engine.state, { countdownPlayerId: "humano", countdownTrack: 4 });
+    const goal = goalRoom(engine.state, bot, profile)!;
+    expect(goal).not.toBe(BOARD.entranceRoomId);
+    expect(BOARD.rooms[goal].isDepths ?? false).toBe(false);
+  });
+
+  it("anda antes de lutar: as Swords servem primeiro ao túnel com monstro", () => {
+    const from = Object.values(BOARD.rooms).find((r) => r.tunnels.some((t) => t.icon?.monsterSwordCost === 1 && !t.icon.locked))!;
+    const to = from.tunnels.find((t) => t.icon?.monsterSwordCost === 1 && !t.icon.locked)!.to;
+    const { engine, bot } = setup({ roomId: from.id });
+    Object.assign(bot.resources, { swords: 1, boots: 2 });
+    onlyArtifact(engine, to);
+    engine.state.dungeonRow.slots[0] = "kobold";
+    runBotTurn(engine, BOT);
+    expect(bot.damage).toBe(0);
+  });
+});
 
 describe("rota do bot", () => {
   it("atravessa o mapa até o artefato disponível e o pega", () => {

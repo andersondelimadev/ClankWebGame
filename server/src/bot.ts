@@ -1,8 +1,8 @@
 /**
- * IA bem simples só pra dar um oponente pra testar sozinho — não é estratégica de verdade.
- * O turno segue o `TURN_PLAN`; escolhas e descartes recebem a primeira alternativa, e o
- * caminho vem de `botRoute.ts`. O bot não aplica regras: tenta a jogada e, se o motor
- * recusar, segue em frente.
+ * O bot: segue o `TURN_PLAN` com o jeito do seu perfil (`botProfiles.ts`). O objetivo vem
+ * antes dos gastos: anda (usando Swords nos túneis), depois compra e luta com a sobra. O
+ * caminho vem de `botRoute.ts` e as compras de `botCards.ts`. O bot não aplica regras: tenta
+ * a jogada e, se o motor recusar, segue em frente.
  *
  * Os passos são geradores: param (`yield`) depois de cada jogada aceita. Assim o bot diz
  * O QUE fazer, e quem consome decide QUANDO pedir a próxima jogada.
@@ -10,21 +10,21 @@
 import {
   BOARD,
   getCard,
-  meetsRoomRequirement,
-  priceOf,
-  type CardDefinition,
   type GameEngine,
   type PendingOf,
   type PendingType,
   type PickTarget,
   type PlayerState,
 } from "@clank/engine";
-import { nextStepToGoal } from "./botRoute.js";
+import { offers, type Currency } from "./botCards.js";
+import { BOT_PROFILES, type BotProfile, type BotStyle } from "./botProfiles.js";
+import { goalRoom, nextStepToGoal } from "./botRoute.js";
 
 /** O que cada passo enxerga. */
 interface BotTurn {
   engine: GameEngine;
   botId: string;
+  profile: BotProfile;
   /** Consulta o motor a cada uso: ele é a fonte da verdade. */
   me: () => PlayerState;
 }
@@ -78,9 +78,9 @@ const PENDING_ANSWERS: Record<PendingType, (turn: BotTurn) => Trial> = {
     const cardId = me().hand[0];
     return cardId !== undefined && (yield* attempt(() => engine.resolveDiscardChoice(botId, cardId)));
   },
-  teleport: function* ({ engine, botId, me }) {
+  teleport: function* ({ engine, botId, me, profile }) {
     // O teleporte é obrigatório: sem objetivo à vista, vai para a primeira sala vizinha.
-    const target = nextStepToGoal(engine.state, me()) ?? BOARD.rooms[me().roomId]?.tunnels[0]?.to;
+    const target = nextStepToGoal(engine.state, me(), profile) ?? BOARD.rooms[me().roomId]?.tunnels[0]?.to;
     return target !== undefined && (yield* attempt(() => engine.teleportTo(botId, target)));
   },
 };
@@ -101,94 +101,48 @@ const playHand: Step = function* (turn) {
   }
 };
 
-/** Um jeito de gastar recurso em cartas: o que muda entre comprar e lutar. */
-interface Spending {
-  resource: "skill" | "swords";
-  wants: (card: CardDefinition) => boolean;
-  takeFromRow: (turn: BotTurn, slotIndex: number) => void;
-}
-
-const BUYING: Spending = {
-  resource: "skill",
-  wants: (card) => card.kind !== "monster",
-  takeFromRow: ({ engine, botId }, slotIndex) => engine.acquireCard(botId, slotIndex),
-};
-
-const FIGHTING: Spending = {
-  resource: "swords",
-  wants: (card) => card.kind === "monster",
-  takeFromRow: ({ engine, botId }, slotIndex) => engine.fightMonster(botId, slotIndex),
-};
-
-/** O preço de agora, com os descontos do turno. */
-const costNow = (turn: BotTurn, cardId: string) => priceOf(getCard(cardId), turn.engine.state.turn.perks.gemDiscount);
-
-function affordable(turn: BotTurn, spending: Spending, cardId: string): boolean {
-  const card = getCard(cardId);
-  return (
-    spending.wants(card) &&
-    meetsRoomRequirement(turn.me(), card) &&
-    costNow(turn, cardId) <= turn.me().resources[spending.resource]
-  );
-}
-
-/** Posição da carta mais barata da fileira que dá para pagar, ou -1. */
-function cheapestSlot(turn: BotTurn, spending: Spending): number {
-  let best = -1;
-  let bestCost = Infinity;
-  turn.engine.state.dungeonRow.slots.forEach((cardId, index) => {
-    if (!cardId || !affordable(turn, spending, cardId)) return;
-    const cost = costNow(turn, cardId);
-    if (cost < bestCost) {
-      best = index;
-      bestCost = cost;
-    }
-  });
-  return best;
-}
-
-/** Pega a primeira carta da Reserva que der. */
-function* takeFromReserve(turn: BotTurn, spending: Spending): Trial {
-  for (const [cardId, count] of Object.entries(turn.engine.state.reserve.remaining)) {
-    if (count <= 0 || !affordable(turn, spending, cardId)) continue;
-    if (yield* attempt(() => turn.engine.acquireFromReserve(turn.botId, cardId))) return true;
-  }
-  return false;
-}
-
-/** Gasta repetidamente na opção mais barata: primeiro a fileira, depois a Reserva. */
-const spend = (spending: Spending): Step =>
+/** Compra (Skill) ou luta (Swords) pela melhor oferta, até nada mais servir. */
+const spend = (currency: Currency): Step =>
   function* (turn) {
     for (let guard = 0; guard < 20; guard++) {
-      if (turn.me().resources[spending.resource] <= 0) return;
-      const slot = cheapestSlot(turn, spending);
-      const took =
-        (slot !== -1 && (yield* attempt(() => spending.takeFromRow(turn, slot)))) ||
-        (yield* takeFromReserve(turn, spending));
+      if (turn.me().resources[currency] < 0 || turn.engine.currentPlayer.id !== turn.botId) return;
+      let took = false;
+      for (const offer of offers(turn.engine, turn.botId, currency, turn.profile)) {
+        took = yield* attempt(offer.take);
+        if (took) break;
+      }
       yield* answerPending(turn);
       if (!took) return;
     }
   };
 
-/** Ídolo de Macaco não precisa de passo: o motor o entrega ao entrar na sala. */
-const takeArtifact: Step = function* ({ engine, botId }) {
-  yield* attempt(() => engine.takeArtifact(botId));
+/** O que fazer na sala onde está: pegar o artefato que procurava, comprar ou sair. */
+const interact: Step = function* (turn) {
+  const { engine, botId, me, profile } = turn;
+  const room = BOARD.rooms[me().roomId];
+  // O Ídolo de Macaco não precisa de passo: o motor o entrega ao entrar na sala.
+  if (room?.artifactValue !== undefined && goalRoom(engine.state, me(), profile) === room.id) {
+    yield* attempt(() => engine.takeArtifact(botId));
+    yield* answerPending(turn);
+  }
+  if (room?.isMarket) {
+    for (const item of profile.market) {
+      if (yield* attempt(() => engine.buyMarketItem(botId, item))) break;
+    }
+  }
+  if (room?.isEntrance && me().artifactsCarried > 0) yield* attempt(() => engine.leaveDungeon(botId));
 };
 
-/** Anda em direção ao objetivo, pegando o artefato assim que chega até ele. */
+/** Anda em direção ao objetivo, aproveitando cada sala por onde passa. */
 const walk: Step = function* (turn) {
-  for (let guard = 0; guard < 10; guard++) {
-    const roomId = nextStepToGoal(turn.engine.state, turn.me());
+  for (let guard = 0; guard < 12; guard++) {
+    yield* interact(turn);
+    if (turn.engine.currentPlayer.id !== turn.botId) return;
+    const roomId = nextStepToGoal(turn.engine.state, turn.me(), turn.profile);
     // O motor recusa quando faltam Boots; o bot então espera o próximo turno.
     if (!roomId || !(yield* attempt(() => turn.engine.movePlayer(turn.botId, roomId)))) return;
     yield* answerPending(turn);
-    yield* takeArtifact(turn);
   }
-};
-
-const leaveWithArtifact: Step = function* ({ engine, botId, me }) {
-  const { roomId, artifactsCarried } = me();
-  if (BOARD.rooms[roomId]?.isEntrance && artifactsCarried > 0) yield* attempt(() => engine.leaveDungeon(botId));
 };
 
 /**
@@ -205,22 +159,28 @@ const playLeftovers: Step = function* (turn) {
   }
 };
 
-/** A ordem do turno. Um comportamento novo entra como um passo a mais. */
+/**
+ * A ordem do turno. Um comportamento novo entra como um passo a mais. Anda antes de lutar,
+ * para as Swords servirem primeiro aos túneis; anda de novo porque cartas compradas e jogadas
+ * podem dar mais Boots.
+ */
 const TURN_PLAN: Step[] = [
-  answerPending,
   playHand,
-  spend(BUYING),
-  spend(FIGHTING),
-  takeArtifact,
   walk,
-  leaveWithArtifact,
+  spend("skill"),
+  playHand,
+  walk,
+  spend("swords"),
+  interact,
   playLeftovers,
 ];
 
 /** As jogadas de um turno inteiro, terminando com a passagem da vez. */
-export function* botTurn(engine: GameEngine, botId: string): BotMoves {
-  const turn: BotTurn = { engine, botId, me: () => engine.state.players.find((p) => p.id === botId)! };
+export function* botTurn(engine: GameEngine, botId: string, style: BotStyle = "cautious"): BotMoves {
+  const me = () => engine.state.players.find((p) => p.id === botId)!;
+  const turn: BotTurn = { engine, botId, me, profile: BOT_PROFILES[style] };
   try {
+    yield* answerPending(turn);
     for (const step of TURN_PLAN) {
       yield* step(turn);
       // Qualquer ação pode deixar uma decisão (ex: o bônus de uma carta ao pegar um artefato).
@@ -236,8 +196,8 @@ export function* botTurn(engine: GameEngine, botId: string): BotMoves {
 }
 
 /** Joga o turno de uma vez, sem pausas. */
-export function runBotTurn(engine: GameEngine, botId: string) {
-  const moves = botTurn(engine, botId);
+export function runBotTurn(engine: GameEngine, botId: string, style?: BotStyle) {
+  const moves = botTurn(engine, botId, style);
   while (!moves.next().done);
 }
 
@@ -246,12 +206,16 @@ export function runBotTurn(engine: GameEngine, botId: string) {
  * (`botPacer.ts`); isto serve aos testes, que jogam partidas inteiras de uma vez. O limite
  * protege contra um defeito fazer isso girar para sempre. Devolve se algum bot jogou.
  */
-export function runBotTurns(engine: GameEngine, isBot: (playerId: string) => boolean): boolean {
+export function runBotTurns(
+  engine: GameEngine,
+  isBot: (playerId: string) => boolean,
+  styleOf: (playerId: string) => BotStyle = () => "cautious",
+): boolean {
   let ranAny = false;
   for (let guard = 0; guard < 20 && engine.state.phase === "playing"; guard++) {
     const { id } = engine.currentPlayer;
     if (!isBot(id)) break;
-    runBotTurn(engine, id);
+    runBotTurn(engine, id, styleOf(id));
     ranAny = true;
   }
   return ranAny;

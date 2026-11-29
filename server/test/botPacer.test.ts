@@ -4,7 +4,7 @@
  */
 import { GameEngine, type GameEvent } from "@clank/engine";
 import { describe, expect, it } from "vitest";
-import { runBotTurns } from "../src/bot.js";
+import { botTurn, runBotTurns } from "../src/bot.js";
 import { createBotPacer } from "../src/botPacer.js";
 
 function fakeClock() {
@@ -53,6 +53,7 @@ function setup({ players = TWO_BOTS, seed = 1, delay = (_events: GameEvent[]): n
   const pacer = createBotPacer({
     engine,
     isBot: (id) => id.startsWith("bot-"),
+    movesFor: (id) => botTurn(engine, id),
     schedule: clock.schedule,
     delay: (events) => delay(events),
     afterMove: () => {

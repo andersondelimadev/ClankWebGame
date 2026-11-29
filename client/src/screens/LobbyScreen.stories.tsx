@@ -6,7 +6,7 @@ import { room } from "../stories/fixtures";
 const meta = {
   title: "Telas/Sala de espera",
   component: LobbyScreen,
-  args: { roomCode: "4827", mySessionId: "ana", snapshot: room(), onToggleReady: fn(), onAddBot: fn(), onRemoveBot: fn(), onSetColor: fn(), onStartGame: fn(), onLeave: fn() },
+  args: { roomCode: "4827", mySessionId: "ana", snapshot: room(), onToggleReady: fn(), onAddBot: fn(), onRemoveBot: fn(), onSetColor: fn(), onSetBotLevel: fn(), onStartGame: fn(), onLeave: fn() },
 } satisfies Meta<typeof LobbyScreen>;
 
 export default meta;

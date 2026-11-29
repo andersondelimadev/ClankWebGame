@@ -8,6 +8,7 @@ import { HomeScreen } from "./screens/HomeScreen";
 import { LobbyScreen } from "./screens/LobbyScreen";
 import { ReconnectingScreen } from "./screens/ReconnectingScreen";
 import { lobbyActions, useSession } from "./state/sessionStore";
+import type { WatchOptions } from "./net/snapshot";
 
 /** Aplica a preferência de movimento e os efeitos de tela inteira a qualquer tela. */
 export default function App() {
@@ -42,7 +43,7 @@ function CurrentScreen() {
         onNameChange={setName}
         onJoinCodeChange={setJoinCode}
         onCreate={() => lobbyActions.createRoom(name || "Jogador")}
-        onWatch={lobbyActions.watchBots}
+        onWatch={(options?: WatchOptions) => lobbyActions.watchBots(options)}
         onJoin={() => lobbyActions.joinRoom(joinCode, name || "Jogador")}
       />
     );
@@ -60,6 +61,7 @@ function CurrentScreen() {
       onAddBot={lobbyActions.addBot}
       onRemoveBot={lobbyActions.removeBot}
       onSetColor={lobbyActions.setColor}
+      onSetBotLevel={lobbyActions.setBotLevel}
       onStartGame={lobbyActions.startGame}
       onLeave={lobbyActions.leaveRoom}
     />

@@ -32,7 +32,12 @@ export class ClankRoom extends Room<ClankRoomState> {
     this.onMessage("add_bot", () => this.lobby.addBot());
     this.onMessage("remove_bot", (_client, botId: string) => this.lobby.removeBot(botId));
     this.onMessage("spectate", (client) => this.lobby.spectate(client.sessionId));
+    this.onMessage("set_bot_level", (_client, level: unknown) => this.lobby.setBotLevel(level));
     this.onMessage("start_game", (client) => this.handleStartGame(client));
+    this.onMessage("watch_bots", (client, options: unknown) => {
+      this.lobby.prepareWatching(client.sessionId, options);
+      this.handleStartGame(client);
+    });
     this.onMessage("set_bot_speed", (_client, speed: unknown) => this.match?.setBotSpeed(speed));
     for (const [message, action] of Object.entries(GAME_ACTIONS)) {
       this.onMessage(message, (client, argument: unknown) =>

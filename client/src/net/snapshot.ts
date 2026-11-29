@@ -8,6 +8,8 @@ export interface PlayerSnapshot {
   connected: boolean;
   ready: boolean;
   isBot: boolean;
+  /** Só vale quando `isBot`. */
+  botStyle: BotStyle;
   knockedOut: boolean;
   handCount: number;
   drawPileCount: number;
@@ -52,6 +54,16 @@ function parsePending(json: string): PendingAction | null {
   }
 }
 
+/** Jeitos de jogar que um bot pode ter, e o que se escolhe na sala (os dois alternados). */
+export type BotStyle = "cautious" | "bold";
+export type BotLevel = BotStyle | "mixed";
+
+/** O que se pede ao assistir os bots; o servidor escolhe o padrão do que faltar. */
+export interface WatchOptions {
+  botCount?: 2 | 3 | 4;
+  level?: BotLevel;
+}
+
 /** Velocidades que o servidor aceita para os bots. */
 export type BotSpeed = "slow" | "normal" | "fast" | "paused";
 
@@ -91,6 +103,7 @@ export interface RoomSnapshot {
   botSpeed: BotSpeed;
   /** Se quem está na sala pode mudar o ritmo dos bots. */
   paceAdjustable: boolean;
+  botLevel: BotLevel;
 }
 
 export function toSnapshot(rawState: unknown): RoomSnapshot | null {
@@ -116,6 +129,7 @@ export function toSnapshot(rawState: unknown): RoomSnapshot | null {
     roomCode: string;
     botSpeed?: BotSpeed;
     paceAdjustable?: boolean;
+    botLevel?: BotLevel;
   };
   if (!state || !state.players) return null;
   const players: PlayerSnapshot[] = [];
@@ -127,6 +141,7 @@ export function toSnapshot(rawState: unknown): RoomSnapshot | null {
       connected: p.connected,
       ready: p.ready,
       isBot: p.isBot,
+      botStyle: p.botStyle ?? "cautious",
       knockedOut: p.knockedOut,
       handCount: p.handCount,
       drawPileCount: p.drawPileCount,
@@ -187,5 +202,6 @@ export function toSnapshot(rawState: unknown): RoomSnapshot | null {
     roomCode: state.roomCode ?? "",
     botSpeed: state.botSpeed ?? "normal",
     paceAdjustable: state.paceAdjustable ?? false,
+    botLevel: state.botLevel ?? "mixed",
   };
 }

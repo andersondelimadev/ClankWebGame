@@ -3,6 +3,7 @@
  */
 import { ArraySchema, MapSchema, Schema, type } from "@colyseus/schema";
 import type { BotSpeed } from "./botPace.js";
+import type { BotLevel, BotStyle } from "./botProfiles.js";
 
 /** Paleta fixa de cores por jogador — sem arte oficial, só blocos de cor + inicial. */
 export const PLAYER_COLORS = ["#38bdf8", "#f472b6", "#a3e635", "#fb923c", "#a78bfa", "#2dd4bf"];
@@ -15,6 +16,8 @@ export class Player extends Schema {
   @type("boolean") ready = false;
   /** Bot local (sem client de verdade por trás) — pra testar sozinho. Ver `bot.ts`. */
   @type("boolean") isBot = false;
+  /** Jeito de jogar do bot (`BotStyle`); só vale quando `isBot`. */
+  @type("string") botStyle: BotStyle = "cautious";
 
   // Estado de jogo (populado quando phase vira "playing")
   @type("boolean") knockedOut = false;
@@ -76,4 +79,6 @@ export class ClankRoomState extends Schema {
   /** Velocidade dos bots (`BotSpeed`) e se quem está na sala pode mudá-la. */
   @type("string") botSpeed: BotSpeed = "normal";
   @type("boolean") paceAdjustable = false;
+  /** Nível escolhido para os bots da sala (`BotLevel`). */
+  @type("string") botLevel: BotLevel = "mixed";
 }

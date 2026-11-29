@@ -3,7 +3,7 @@
  * sabe jogar (`bot.ts`), não sabe quanto esperar (`botPace.ts`) e não conhece a rede.
  */
 import type { GameEngine, GameEvent } from "@clank/engine";
-import { botTurn, type BotMoves } from "./bot.js";
+import type { BotMoves } from "./bot.js";
 
 /** Agenda algo para daqui a pouco e devolve como cancelar. O relógio vem de fora. */
 export type Schedule = (run: () => void, ms: number) => () => void;
@@ -11,6 +11,8 @@ export type Schedule = (run: () => void, ms: number) => () => void;
 export interface BotPacerOptions {
   engine: GameEngine;
   isBot: (playerId: string) => boolean;
+  /** As jogadas do turno que o bot vai fazer. */
+  movesFor: (botId: string) => BotMoves;
   schedule: Schedule;
   /** Quanto esperar depois destes acontecimentos; `null` = não continuar. */
   delay: (events: GameEvent[]) => number | null;
@@ -18,7 +20,7 @@ export interface BotPacerOptions {
   afterMove: () => GameEvent[];
 }
 
-export function createBotPacer({ engine, isBot, schedule, delay, afterMove }: BotPacerOptions) {
+export function createBotPacer({ engine, isBot, movesFor, schedule, delay, afterMove }: BotPacerOptions) {
   let cancel: (() => void) | null = null;
   let turn: { number: number; moves: BotMoves } | null = null;
   let latest: GameEvent[] = [];
@@ -34,7 +36,7 @@ export function createBotPacer({ engine, isBot, schedule, delay, afterMove }: Bo
   function move() {
     cancel = null;
     const { turnNumber } = engine.state;
-    if (turn?.number !== turnNumber) turn = { number: turnNumber, moves: botTurn(engine, engine.currentPlayer.id) };
+    if (turn?.number !== turnNumber) turn = { number: turnNumber, moves: movesFor(engine.currentPlayer.id) };
     // Se o turno acabou sem a vez passar, a próxima espera recomeça um turno novo.
     if (turn.moves.next().done) turn = null;
     wake(afterMove());

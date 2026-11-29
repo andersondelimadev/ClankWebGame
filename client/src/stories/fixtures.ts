@@ -11,6 +11,7 @@ export function player(overrides: Partial<PlayerSnapshot> = {}): PlayerSnapshot 
     connected: true,
     ready: true,
     isBot: false,
+    botStyle: "cautious",
     knockedOut: false,
     handCount: 5,
     drawPileCount: 5,
@@ -67,6 +68,7 @@ export function room(overrides: Partial<RoomSnapshot> = {}): RoomSnapshot {
     roomCode: "4827",
     botSpeed: "normal",
     paceAdjustable: true,
+    botLevel: "mixed",
     ...overrides,
   };
 }

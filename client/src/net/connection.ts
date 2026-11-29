@@ -6,7 +6,7 @@ import { Client, type Room } from "colyseus.js";
 import type { GameEvent } from "@clank/engine";
 import { clearReconnectToken, readReconnectToken, saveReconnectToken } from "./reconnectToken";
 import { SERVER_HTTP_URL, SERVER_URL } from "./serverUrl";
-import { toSnapshot, type RoomSnapshot } from "./snapshot";
+import { toSnapshot, type RoomSnapshot, type WatchOptions } from "./snapshot";
 
 export interface ConnectionListener {
   joined: (sessionId: string) => void;
@@ -84,11 +84,12 @@ export function createConnection(listener: ConnectionListener) {
       bind(joined);
       joined.send("set_name", name);
     },
-    /** Cria uma sala, levanta da mesa e deixa dois bots jogando. */
-    async watchBots() {
+    /** Cria uma sala só para assistir: o servidor senta os bots e começa a partida. */
+    async watchBots(options?: WatchOptions) {
       const created = await client.create("clank", {});
       bind(created);
-      for (const message of ["spectate", "add_bot", "add_bot", "start_game"]) created.send(message);
+      // Campo a campo: quem chama pode passar outra coisa (como o evento de um clique).
+      created.send("watch_bots", { botCount: options?.botCount, level: options?.level });
     },
     send(message: string, argument?: unknown) {
       room?.send(message, argument);

@@ -81,6 +81,48 @@ describe("sala de espera", () => {
     expect(state.players.get("b")!.isBot).toBe(false);
   });
 
+  it("o nível vale para os bots da mesa; misto alterna os dois jeitos", () => {
+    const { state, lobby } = setup();
+    lobby.addBot();
+    lobby.addBot();
+    lobby.addBot();
+    const styles = () => [...state.players.values()].map((p) => p.botStyle);
+    expect(state.botLevel).toBe("mixed");
+    expect(styles()).toEqual(["cautious", "bold", "cautious"]);
+    lobby.setBotLevel("bold");
+    expect(styles()).toEqual(["bold", "bold", "bold"]);
+    for (const junk of [undefined, null, 1, "", "turbo", "constructor", {}]) lobby.setBotLevel(junk);
+    expect(state.botLevel).toBe("bold");
+    state.phase = "playing";
+    lobby.setBotLevel("cautious");
+    expect(state.botLevel).toBe("bold");
+  });
+
+  it.each([
+    [{ botCount: 3, level: "bold" }, 3, "bold"],
+    [{ botCount: 4 }, 4, "mixed"],
+    [undefined, 2, "mixed"],
+    [{ botCount: 99, level: "turbo" }, 2, "mixed"],
+    [{ botCount: "4", level: 7 }, 2, "mixed"],
+    [{ botCount: 1 }, 2, "mixed"],
+    [{ botCount: 2.5 }, 2, "mixed"],
+    ["banana", 2, "mixed"],
+  ])("mesa para assistir com %j", (options, count, level) => {
+    const { state, lobby } = setup();
+    lobby.join("curioso");
+    lobby.prepareWatching("curioso", options);
+    expect([...state.players.values()].filter((p) => p.isBot)).toHaveLength(count);
+    expect(state.players.size).toBe(count);
+    expect(state.botLevel).toBe(level);
+  });
+
+  it("assistir não passa do limite de assentos de quem já está sentado", () => {
+    const { state, lobby } = setup();
+    for (const id of ["curioso", "b", "c"]) lobby.join(id);
+    lobby.prepareWatching("curioso", { botCount: 4 });
+    expect(state.players.size).toBe(MAX_PLAYERS);
+  });
+
   it("lista apenas quem está conectado", () => {
     const { state, lobby } = setup();
     lobby.join("a");

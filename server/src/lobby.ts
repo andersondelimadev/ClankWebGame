@@ -2,11 +2,14 @@
  * Sala de espera: quem está sentado, com que nome e cor, quem está pronto. Não conhece a
  * rede nem o motor, então se testa sem subir o servidor.
  */
+import { isBotLevel, styleFor } from "./botProfiles.js";
 import { appendLog } from "./roomLog.js";
 import { ClankRoomState, Player, PLAYER_COLORS } from "./schema.js";
 
 export const MAX_PLAYERS = 4;
 const MAX_NAME_LENGTH = 20;
+/** Para uma partida só de assistir precisa haver disputa. */
+const MIN_WATCHED_BOTS = 2;
 
 export class Lobby {
   private botCount = 0;
@@ -48,6 +51,7 @@ export class Lobby {
     const bot = this.seat(`bot-${number}`, `Bot ${number}`);
     bot.isBot = true;
     bot.ready = true;
+    this.restyleBots();
     appendLog(this.state, `${bot.name} entrou na sala.`);
   }
 
@@ -56,7 +60,34 @@ export class Lobby {
     const bot = this.state.players.get(botId);
     if (!bot?.isBot) return;
     this.state.players.delete(botId);
+    this.restyleBots();
     appendLog(this.state, `${bot.name} saiu da sala.`);
+  }
+
+  /** Vale para os bots que já estão na mesa e para os próximos. */
+  setBotLevel(level: unknown) {
+    if (this.state.phase !== "lobby" || !isBotLevel(level)) return;
+    this.state.botLevel = level;
+    this.restyleBots();
+  }
+
+  /**
+   * Monta a mesa de quem só quer assistir: a pessoa levanta e os bots completam o número
+   * pedido. As opções chegam pela rede: o que não fizer sentido vira o padrão.
+   */
+  prepareWatching(playerId: string, options: unknown) {
+    if (this.state.phase !== "lobby") return;
+    const { botCount, level } = (typeof options === "object" && options !== null ? options : {}) as {
+      botCount?: unknown;
+      level?: unknown;
+    };
+    const wanted =
+      Number.isInteger(botCount) && (botCount as number) >= MIN_WATCHED_BOTS && (botCount as number) <= MAX_PLAYERS
+        ? (botCount as number)
+        : MIN_WATCHED_BOTS;
+    this.spectate(playerId);
+    this.setBotLevel(isBotLevel(level) ? level : "mixed");
+    while (this.bots().length < wanted && this.state.players.size < MAX_PLAYERS) this.addBot();
   }
 
   /** Levanta da mesa para só assistir. A pessoa continua na sala, vendo tudo o que é público. */
@@ -83,6 +114,7 @@ export class Lobby {
       player.name = `${player.name} (bot)`;
       player.isBot = true;
       player.connected = true;
+      this.restyleBots();
     }
   }
 
@@ -91,6 +123,14 @@ export class Lobby {
     return [...this.state.players.entries()]
       .filter(([, player]) => player.connected)
       .map(([id, { name, ready }]) => ({ id, name, ready }));
+  }
+
+  private bots(): Player[] {
+    return [...this.state.players.values()].filter((player) => player.isBot);
+  }
+
+  private restyleBots() {
+    this.bots().forEach((bot, index) => (bot.botStyle = styleFor(this.state.botLevel, index)));
   }
 
   private seat(playerId: string, name: string): Player {

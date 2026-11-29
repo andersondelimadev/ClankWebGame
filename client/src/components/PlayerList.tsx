@@ -1,6 +1,7 @@
 import { HEALTH_TRACK_SIZE } from "@clank/engine";
 import type { Badge } from "../effects/effectRules";
 import type { PlayerSnapshot } from "../net/snapshot";
+import { BOT_STYLE_LABELS } from "../game/botStyles";
 import { Avatar } from "./Avatar";
 import { ClankCubes } from "./ClankCubes";
 import { LifeTrack } from "./LifeTrack";
@@ -21,6 +22,7 @@ export function PlayerList({ players, currentPlayerId, badges = [] }: {
             <Avatar name={p.name} color={p.color} size="md" />
             <div className="flex flex-col">
               <span className="font-bold text-sm leading-tight truncate w-32">{p.name}</span>
+              {p.isBot && <span className="text-[10px] text-slate-500">{BOT_STYLE_LABELS[p.botStyle]}</span>}
               <span className="text-[10px] uppercase text-slate-400 font-semibold tracking-wider">
                 {p.id === currentPlayerId ? 'Turno Atual' : p.knockedOut ? 'Nocauteado' : p.hasLeftDungeon ? 'Escapou' : 'Aguardando'}
               </span>
