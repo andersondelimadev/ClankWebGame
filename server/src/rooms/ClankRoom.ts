@@ -11,8 +11,8 @@ import { roomCodes } from "../roomCodes.js";
 import { appendLog } from "../roomLog.js";
 import { ClankRoomState } from "../schema.js";
 
-/** Tempo que o assento fica guardado depois de uma queda de conexão. */
-const RECONNECTION_SECONDS = 120;
+/** Tempo que o assento fica guardado depois de uma queda de conexão (os testes encurtam). */
+const RECONNECTION_SECONDS = Number(process.env.RECONNECTION_SECONDS ?? 120);
 /** Os testes automáticos encurtam as pausas dos bots; em produção vale 1. */
 const BOT_PACE_SCALE = Number(process.env.BOT_PACE_SCALE ?? 1);
 
@@ -48,7 +48,7 @@ export class ClankRoom extends Room<ClankRoomState> {
   }
 
   /**
-   * Quem sai por vontade própria perde o assento. Numa queda de conexão o assento fica
+   * Quem sai por vontade própria deixa o assento na hora. Numa queda de conexão ele fica
    * guardado — o cliente volta com o mesmo `sessionId` (mesma mão, recursos e posição),
    * sem recriar a sala nem perder a partida. Quem só assiste não tem assento, mas também
    * pode voltar.
@@ -61,8 +61,7 @@ export class ClankRoom extends Room<ClankRoomState> {
     }
 
     if (consented) {
-      this.state.players.delete(client.sessionId);
-      this.match?.refresh();
+      this.giveUpSeat(client.sessionId);
       return;
     }
 
@@ -76,8 +75,15 @@ export class ClankRoom extends Room<ClankRoomState> {
       // só reconectou.
       this.match?.showHand(client.sessionId);
     } catch {
-      if (player) appendLog(this.state, `${player.name} não reconectou a tempo.`);
+      if (!player) return;
+      appendLog(this.state, `${player.name} não reconectou a tempo.`);
+      this.giveUpSeat(client.sessionId);
     }
+  }
+
+  private giveUpSeat(playerId: string) {
+    this.lobby.vacate(playerId);
+    this.match?.resume();
   }
 
   onDispose() {

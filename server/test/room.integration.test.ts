@@ -35,7 +35,8 @@ beforeAll(async () => {
   server = spawn(process.execPath, ["--import", "tsx", "src/index.ts"], {
     cwd: fileURLToPath(new URL("..", import.meta.url)),
     // Os bots jogam dez vezes mais rápido do que para as pessoas.
-    env: { ...process.env, PORT: String(port), BOT_PACE_SCALE: "0.1" },
+    // E o assento de quem cai é guardado por poucos segundos, não por dois minutos.
+    env: { ...process.env, PORT: String(port), BOT_PACE_SCALE: "0.1", RECONNECTION_SECONDS: "3" },
     stdio: "pipe",
   });
   let output = "";
@@ -232,6 +233,40 @@ describe("servidor", () => {
     const back = seat(await client().reconnect(reconnectionToken));
     await waitFor(() => back.hands.length > 0);
     expect(state(back).phase).toBe("playing");
+  });
+
+  const seatOf = (viewer: Seat, who: Seat) => state(viewer).players.get(who.room.sessionId);
+
+  it("quem abandona na própria vez dá lugar a um bot, e a partida segue", async () => {
+    const { current, other } = await twoPlayersStarted();
+    const leaving = current.room.sessionId;
+    await current.room.leave();
+    rooms.splice(rooms.indexOf(current.room), 1);
+
+    await waitFor(() => state(other).currentPlayerId === other.room.sessionId, 15_000);
+    expect(state(other).players.get(leaving)).toMatchObject({ isBot: true });
+    expect(state(other).players.size).toBe(2);
+    expect([...state(other).log].some((l: string) => l.includes("um bot assumiu"))).toBe(true);
+  }, 20_000);
+
+  it("quem cai e não volta a tempo também é substituído por um bot", async () => {
+    const { current, other } = await twoPlayersStarted();
+    await current.room.leave(false);
+    rooms.splice(rooms.indexOf(current.room), 1);
+
+    await waitFor(() => seatOf(other, current)?.connected === false);
+    expect(seatOf(other, current).isBot).toBe(false);
+    await waitFor(() => state(other).currentPlayerId === other.room.sessionId, 20_000);
+    expect(seatOf(other, current).isBot).toBe(true);
+  }, 30_000);
+
+  it("sair da sala de espera libera o assento", async () => {
+    const a = await createWithName("Ana");
+    const b = seat(await client().joinById(a.room.roomId, {}));
+    await waitFor(() => state(a).players.size === 2);
+    await b.room.leave();
+    rooms.splice(rooms.indexOf(b.room), 1);
+    await waitFor(() => state(a).players.size === 1);
   });
 
   it("depois de uma queda, reconecta no mesmo assento e recebe a mão de novo", async () => {

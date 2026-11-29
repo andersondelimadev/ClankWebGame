@@ -72,8 +72,12 @@ export function createMatch(engine: GameEngine, table: Table, paceScale = 1) {
       table.state.botSpeed = speed;
       pacer.reschedule();
     },
-    /** Alguém saiu ou entrou: o que depende de quem está à mesa precisa ser revisto. */
-    refresh: () => void publish(),
+    /** Mudou quem está à mesa: mostra como ficou e, se a vez agora é de um bot, ele joga. */
+    resume() {
+      const events = publish();
+      showHands();
+      pacer.wake(events);
+    },
     showHand,
     stop: pacer.stop,
   };

@@ -57,6 +57,30 @@ describe("sala de espera", () => {
     expect([...state.players.keys()]).toEqual(["b", "bot-1"]);
   });
 
+  it("em partida, o lugar de quem abandona passa a um bot, com o mesmo assento e cor", () => {
+    const { state, lobby } = setup();
+    lobby.join("a");
+    lobby.setName("a", "Ana");
+    const { color } = state.players.get("a")!;
+    state.players.get("a")!.connected = false;
+    state.phase = "playing";
+    lobby.vacate("a");
+    lobby.vacate("a");
+    expect(state.players.get("a")).toMatchObject({ name: "Ana (bot)", isBot: true, connected: true, color });
+    expect([...state.log].filter((line) => line.includes("um bot assumiu"))).toHaveLength(1);
+  });
+
+  it("na sala de espera o assento é liberado; depois do fim ele fica para o placar", () => {
+    const { state, lobby } = setup();
+    lobby.join("a");
+    lobby.join("b");
+    lobby.vacate("a");
+    state.phase = "ended";
+    lobby.vacate("b");
+    expect([...state.players.keys()]).toEqual(["b"]);
+    expect(state.players.get("b")!.isBot).toBe(false);
+  });
+
   it("lista apenas quem está conectado", () => {
     const { state, lobby } = setup();
     lobby.join("a");

@@ -68,6 +68,24 @@ export class Lobby {
     appendLog(this.state, `${player.name} vai só assistir.`);
   }
 
+  /**
+   * O assento de quem não vai voltar. Na sala de espera ele é liberado; em partida, um bot
+   * assume com tudo o que havia nele (a partida não pode ficar parada na vez de ninguém);
+   * depois do fim, continua lá para o placar.
+   */
+  vacate(playerId: string) {
+    const player = this.state.players.get(playerId);
+    if (!player) return;
+    if (this.state.phase === "lobby") {
+      this.state.players.delete(playerId);
+    } else if (this.state.phase === "playing" && !player.isBot) {
+      appendLog(this.state, `${player.name} abandonou a partida; um bot assumiu o lugar.`);
+      player.name = `${player.name} (bot)`;
+      player.isBot = true;
+      player.connected = true;
+    }
+  }
+
   /** Quem entraria na partida se ela começasse agora. */
   connectedPlayers(): { id: string; name: string; ready: boolean }[] {
     return [...this.state.players.entries()]
