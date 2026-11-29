@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { Icon } from "./Icon";
 
 /**
  * Instrução e ação ficam ABAIXO do mapa: por cima dele, encobriam as salas do topo,
@@ -20,7 +21,8 @@ export function MapActions({ teleportCardName, canLeaveDungeon, isMyTurn, onLeav
               animate={{ opacity: 1, y: 0 }}
               className="rounded-xl bg-indigo-950/90 px-4 py-2 text-center text-sm font-semibold text-indigo-200 ring-1 ring-indigo-400/50"
             >
-              ✨ {teleportCardName}: escolha uma câmara adjacente no mapa pra teleportar.
+              <Icon name="teleport" className="mr-1.5 h-5 w-5" />
+              {teleportCardName}: escolha uma câmara adjacente no mapa pra teleportar.
             </motion.p>
           )}
           {canLeaveDungeon && (

@@ -14,18 +14,18 @@ type Story = StoryObj<typeof meta>;
 export const Golpe: Story = {
   args: {
     badges: [
-      { playerId: "ana", icon: "💀", label: "nocauteado", tone: "bad" },
-      { playerId: "ana", icon: "💔", label: "−2 de vida", tone: "bad" },
-      { playerId: "ana", icon: "🔔", label: "+3 Clank!", tone: "bad" },
+      { playerId: "ana", icon: "skull", label: "nocauteado", tone: "bad" },
+      { playerId: "ana", icon: "hurt", label: "−2 de vida", tone: "bad" },
+      { playerId: "ana", icon: "clank", label: "+3 Clank!", tone: "bad" },
     ],
   },
 };
 export const Ganhos: Story = {
   args: {
     badges: [
-      { playerId: "ana", icon: "💎", label: "Artefato 15", tone: "good" },
-      { playerId: "ana", icon: "⚔️", label: "venceu Kobold", tone: "good" },
-      { playerId: "ana", icon: "🃏", label: "jogou 5 cartas", tone: "neutral" },
+      { playerId: "ana", icon: "artifact", label: "Artefato 15", tone: "good" },
+      { playerId: "ana", icon: "swords", label: "venceu Kobold", tone: "good" },
+      { playerId: "ana", icon: "cards", label: "jogou 5 cartas", tone: "neutral" },
     ],
   },
 };

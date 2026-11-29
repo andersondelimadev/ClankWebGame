@@ -1,4 +1,5 @@
 import type { Badge, BadgeTone } from "../effects/effectRules";
+import { Icon } from "./Icon";
 
 const TONES: Record<BadgeTone, string> = {
   good: "bg-emerald-600 text-emerald-50",
@@ -23,7 +24,7 @@ export function PlayerBadges({ badges }: { badges: (Badge & { id?: number })[] }
           className={`effect-badge max-w-[9.5rem] truncate rounded-full px-2 py-0.5 text-[11px] font-bold shadow-lg ring-1 ring-black/40 ${TONES[badge.tone]}`}
           style={{ animationDelay: `${i * STAGGER_MS}ms` }}
         >
-          {badge.icon} {badge.label}
+          <Icon name={badge.icon} /> {badge.label}
         </li>
       ))}
     </ul>

@@ -2,6 +2,7 @@ import { getCard } from "@clank/engine";
 import { cardImageUrl } from "../game/cardImages";
 import type { CardPreview } from "../hooks/useCardPreview";
 import { InfoButton } from "./InfoButton";
+import { Icon } from "./Icon";
 
 /**
  * Reserve
@@ -52,12 +53,14 @@ export function Reserve({ remainingByCard, isMyTurn, onAcquire, preview }: {
               </div>
               {!isMonster && (
                 <div className="absolute bottom-0 inset-x-0 h-5 flex items-center justify-center bg-slate-900/90 text-[10px] font-bold text-indigo-300 backdrop-blur">
-                  {card.skillCost ?? 0} ✦
+                  <span>{card.skillCost ?? 0}</span>
+                  <Icon name="skill" label="Habilidade" className="ml-1 h-3.5 w-3.5" />
                 </div>
               )}
               {isMonster && (
                 <div className="absolute bottom-0 inset-x-0 h-5 flex items-center justify-center bg-slate-900/90 text-[10px] font-bold text-red-300 backdrop-blur">
-                  {card.swordCost ?? 0} ⚔
+                  <span>{card.swordCost ?? 0}</span>
+                  <Icon name="swords" label="Espadas" className="ml-1 h-3.5 w-3.5" />
                 </div>
               )}
             </div>

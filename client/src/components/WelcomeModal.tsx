@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { Icon } from "./Icon";
 
 /**
  * Modal de boas-vindas / tutorial — pedido de playtest ("precisa de historinha o
@@ -20,13 +21,16 @@ export function WelcomeModal({ onClose }: { onClose: () => void }) {
         className="flex max-h-[85vh] w-full max-w-md flex-col gap-3 overflow-y-auto rounded-2xl bg-slate-900 p-5 shadow-2xl ring-1 ring-white/10"
       >
         <div className="flex items-start justify-between gap-3">
-          <p className="text-xl font-bold text-slate-100">🐉 Fuja da Masmorra!</p>
+          <p className="text-xl font-bold text-slate-100">
+            <Icon name="dragon" className="mr-1.5 h-7 w-7" />
+            Fuja da Masmorra!
+          </p>
           <button
             onClick={onClose}
             aria-label="Fechar"
             className="shrink-0 rounded-full bg-slate-800 px-2.5 py-1 text-sm text-slate-400 active:bg-slate-700"
           >
-            ✕
+            <Icon name="close" className="h-3.5 w-3.5" />
           </button>
         </div>
         <p className="text-sm leading-relaxed text-slate-300">
@@ -37,10 +41,18 @@ export function WelcomeModal({ onClose }: { onClose: () => void }) {
         <div className="rounded-xl bg-slate-800/60 p-3">
           <p className="mb-1.5 text-xs font-bold uppercase tracking-widest text-slate-400">No seu turno</p>
           <ul className="space-y-1 text-sm text-slate-300">
-            <li>🃏 Jogue cartas da mão pra ganhar Habilidade, Espadas, Botas e Ouro.</li>
-            <li>🛒 Use Habilidade pra comprar cartas da Fileira da Masmorra ou da Reserva.</li>
-            <li>⚔️ Use Espadas pra derrotar monstros.</li>
-            <li>👣 Use Botas pra se mover pelos túneis do mapa.</li>
+            <li>
+              <Icon name="cards" className="mr-1.5 h-5 w-5" />
+              Jogue cartas da mão pra ganhar Habilidade, Espadas, Botas e Ouro.</li>
+            <li>
+              <Icon name="cart" className="mr-1.5 h-5 w-5" />
+              Use Habilidade pra comprar cartas da Fileira da Masmorra ou da Reserva.</li>
+            <li>
+              <Icon name="swords" className="mr-1.5 h-5 w-5" />
+              Use Espadas pra derrotar monstros.</li>
+            <li>
+              <Icon name="boots" className="mr-1.5 h-5 w-5" />
+              Use Botas pra se mover pelos túneis do mapa.</li>
           </ul>
         </div>
         <div className="rounded-xl bg-red-950/40 p-3 ring-1 ring-red-500/20">

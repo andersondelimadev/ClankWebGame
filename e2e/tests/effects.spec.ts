@@ -136,7 +136,7 @@ test("o peão desliza até a sala e a carta que sai da Masmorra é a que foi lev
       for (const card of await cards.all()) {
         const label = (await card.getAttribute("aria-label")) ?? "";
         const text = await card.innerText();
-        const cost = Number(text.match(/(\d+) [⚔✦]/)?.[1] ?? 99);
+        const cost = Number(text.match(/^\s*(\d+)\s*$/m)?.[1] ?? 99);
         if (cost > (label.startsWith("Atacar") ? swords : skill)) continue;
         const image = await card.locator("img").first().getAttribute("src");
         await card.click();

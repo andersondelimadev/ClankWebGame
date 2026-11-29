@@ -1,7 +1,9 @@
+import type { ReactNode } from "react";
 import type { BotSpeed } from "../net/snapshot";
+import { Icon } from "./Icon";
 
-const OPTIONS: { speed: BotSpeed; text: string; label: string }[] = [
-  { speed: "paused", text: "⏸", label: "Pausar os bots" },
+const OPTIONS: { speed: BotSpeed; text: ReactNode; label: string }[] = [
+  { speed: "paused", text: <Icon name="pause" className="h-3.5 w-3.5" />, label: "Pausar os bots" },
   { speed: "slow", text: "Lento", label: "Bots lentos" },
   { speed: "normal", text: "Normal", label: "Bots no ritmo normal" },
   { speed: "fast", text: "Rápido", label: "Bots rápidos" },

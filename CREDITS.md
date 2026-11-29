@@ -22,7 +22,7 @@ público, essas artes precisam ser trocadas por um reskin próprio primeiro.
   `client/src/game/tokenImages.ts` — os 7 Artefatos (Anel/Cruz/Vaso/Banana/Escudo/
   Armadura/Orbe), as 3 coroas (8/9/10), Chave-mestra, Mochila, os 3 Ídolos de Macaco, e
   alguns tokens de efeito secreto (Bota/Moeda/Cura/Mana/Dano/Cartas — só as combinações
-  ícone+quantidade que têm arte exata; o resto cai pra emoji). Três imagens copiadas mas
+  ícone+quantidade que têm arte exata; o resto usa os ícones próprios). Três imagens copiadas mas
   **ainda não usadas** por não haver mecânica implementada pra elas: `Chalice.png`,
   `EggDragon.png`, `MasteryToken.png`.
 - Fotos originais (não recortadas/processadas) ficam em
@@ -31,6 +31,12 @@ público, essas artes precisam ser trocadas por um reskin próprio primeiro.
   `research/clank-steam/README.md`, seção sobre integração de arte, pra detalhes: hoje
   essa pasta NÃO está no `.gitignore`, mas é conteúdo bruto/redundante já que as versões
   processadas que o jogo realmente usa estão em `client/src/assets/`).
+
+## Ícones da interface (arte própria)
+
+Os ícones que substituíram os emojis foram desenhados para este projeto (com assistência de
+IA), em SVG, em `scripts/icons/icons.mjs`. Não derivam de arte de terceiros. `npm run icons`
+gera os PNGs em `client/src/assets/icons/`.
 
 ## Assets de terceiros sob licença livre (uso original do projeto, antes da arte oficial)
 

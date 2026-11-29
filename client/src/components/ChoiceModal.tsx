@@ -1,20 +1,22 @@
 import { motion } from "framer-motion";
 import { choiceTokenImageUrl } from "../game/tokenImages";
 import type { ChoiceIcon, PendingChoiceSnapshot } from "../net/snapshot";
+import type { IconName } from "../game/iconNames";
+import { Icon } from "./Icon";
 
-const CHOICE_ICON_EMOJI: Record<ChoiceIcon, string> = {
-  skill: "💎",
-  swords: "⚔️",
-  boots: "👢",
-  gold: "💰",
-  clank: "🔔",
-  heal: "❤️",
-  drawCards: "🃏",
-  dragon: "🐉",
-  trash: "🗑️",
-  tome: "📕",
-  teleport: "🌀",
-  secret: "✨",
+const CHOICE_ICONS: Record<ChoiceIcon, IconName> = {
+  skill: "skill",
+  swords: "swords",
+  boots: "boots",
+  gold: "gold",
+  clank: "clank",
+  heal: "heart",
+  drawCards: "cards",
+  dragon: "dragon",
+  trash: "discard",
+  tome: "tome",
+  teleport: "teleport",
+  secret: "secret",
 };
 
 /**
@@ -61,7 +63,7 @@ export function ChoiceModal({
                     className="h-8 w-8 shrink-0 object-contain"
                   />
                 ) : (
-                  <span className="text-xl">{CHOICE_ICON_EMOJI[option.icon]}</span>
+                  <Icon name={CHOICE_ICONS[option.icon]} className="h-8 w-8" />
                 )}
                 <span>
                   {option.label}

@@ -1,5 +1,6 @@
 import type { MarketItemId } from "@clank/engine";
 import { backpackImageUrl, crownImageUrl, masterKeyImageUrl } from "../game/tokenImages";
+import { Icon } from "./Icon";
 
 /**
  * Market area
@@ -16,7 +17,10 @@ export function MarketPanel({ keys, backpacks, crowns, hasKey, hasBackpack, isMy
   return (
     <div className="rounded-xl border border-amber-600/30 bg-amber-900/10 p-3">
       <h3 className="text-xs font-bold uppercase tracking-widest text-amber-500 mb-3 flex items-center justify-between">
-        Mercado <span>(7💰)</span>
+        Mercado
+        <span className="flex items-center gap-1">
+          7 <Icon name="gold" label="Ouro" className="h-4 w-4" />
+        </span>
       </h3>
       <div className="flex gap-2">
         <button

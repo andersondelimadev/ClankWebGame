@@ -6,6 +6,7 @@
  * jogador mostra só os selos mais importantes.
  */
 import { COUNTDOWN_TRACK_SIZE, getCard, type GameEvent, type MarketItemId, type Treasure } from "@clank/engine";
+import type { IconName } from "../game/iconNames";
 
 /** Com três, o último cobria a vida e os pontos do painel. */
 export const MAX_BADGES_PER_PLAYER = 2;
@@ -14,7 +15,7 @@ export type BadgeTone = "good" | "bad" | "neutral";
 
 export interface Badge {
   playerId: string;
-  icon: string;
+  icon: IconName;
   label: string;
   tone: BadgeTone;
 }
@@ -116,16 +117,16 @@ const COLLECT: Collect = {
 export const ITEM_NAMES: Record<MarketItemId, string> = { key: "Chave-mestra", backpack: "Mochila", crown: "Coroa" };
 
 const TREASURE_BADGE: {
-  [Kind in Treasure["kind"]]: (t: Extract<Treasure, { kind: Kind }>) => { icon: string; label: string };
+  [Kind in Treasure["kind"]]: (t: Extract<Treasure, { kind: Kind }>) => { icon: IconName; label: string };
 } = {
-  artifact: ({ value }) => ({ icon: "💎", label: `Artefato ${value}` }),
-  monkeyIdol: () => ({ icon: "🐵", label: "Ídolo de Macaco" }),
-  secret: ({ name }) => ({ icon: "✨", label: name }),
+  artifact: ({ value }) => ({ icon: "artifact", label: `Artefato ${value}` }),
+  monkeyIdol: () => ({ icon: "monkey", label: "Ídolo de Macaco" }),
+  secret: ({ name }) => ({ icon: "secret", label: name }),
 };
 
 type Draft = Omit<Badge, "playerId">;
 
-const badge = (icon: string, label: string, tone: BadgeTone): Draft => ({ icon, label, tone });
+const badge = (icon: IconName, label: string, tone: BadgeTone): Draft => ({ icon, label, tone });
 
 /** Um nome quando é uma coisa só; a quantidade quando são várias. */
 function summary(cardIds: string[], plural: (count: number) => string, single: (name: string) => string) {
@@ -134,25 +135,25 @@ function summary(cardIds: string[], plural: (count: number) => string, single: (
 
 /** Do mais grave para o mais rotineiro: é nesta ordem que os selos disputam espaço. */
 const BADGES: ((tally: Tally) => Draft[])[] = [
-  (t) => (t.knockedOut ? [badge("💀", "nocauteado", "bad")] : []),
-  (t) => (t.escaped ? [badge("🏃", "escapou!", "good")] : []),
-  (t) => (t.damage > 0 ? [badge("💔", `−${t.damage} de vida`, "bad")] : []),
+  (t) => (t.knockedOut ? [badge("skull", "nocauteado", "bad")] : []),
+  (t) => (t.escaped ? [badge("escape", "escapou!", "good")] : []),
+  (t) => (t.damage > 0 ? [badge("hurt", `−${t.damage} de vida`, "bad")] : []),
   (t) =>
     t.treasures.map((treasure) => {
-      const draw = TREASURE_BADGE[treasure.kind] as (value: Treasure) => { icon: string; label: string };
+      const draw = TREASURE_BADGE[treasure.kind] as (value: Treasure) => { icon: IconName; label: string };
       const { icon, label } = draw(treasure);
       return badge(icon, label, "good");
     }),
-  (t) => (t.countdown > 0 ? [badge("⏳", `contagem ${t.countdown}/${COUNTDOWN_TRACK_SIZE}`, "bad")] : []),
+  (t) => (t.countdown > 0 ? [badge("hourglass", `contagem ${t.countdown}/${COUNTDOWN_TRACK_SIZE}`, "bad")] : []),
   (t) =>
-    t.clank === 0 ? [] : [badge("🔔", `${t.clank > 0 ? "+" : "−"}${Math.abs(t.clank)} Clank!`, t.clank > 0 ? "bad" : "good")],
-  (t) => (t.healed > 0 ? [badge("💚", `+${t.healed} de vida`, "good")] : []),
-  (t) => (t.exhausted ? [badge("🔷", "exausto", "neutral")] : []),
-  (t) => t.items.map((item) => badge("🪙", `comprou ${ITEM_NAMES[item]}`, "good")),
-  (t) => (t.monsters.length ? [badge("⚔️", summary(t.monsters, (n) => `venceu ${n} monstros`, (name) => `venceu ${name}`), "good")] : []),
-  (t) => (t.acquired.length ? [badge("🛒", summary(t.acquired, (n) => `+${n} cartas`, (name) => name), "neutral")] : []),
-  (t) => (t.trashed.length ? [badge("🗑️", summary(t.trashed, (n) => `jogou fora ${n} cartas`, (name) => `jogou fora ${name}`), "neutral")] : []),
-  (t) => (t.played > 0 ? [badge("🃏", t.played === 1 ? "jogou 1 carta" : `jogou ${t.played} cartas`, "neutral")] : []),
+    t.clank === 0 ? [] : [badge("clank", `${t.clank > 0 ? "+" : "−"}${Math.abs(t.clank)} Clank!`, t.clank > 0 ? "bad" : "good")],
+  (t) => (t.healed > 0 ? [badge("heal", `+${t.healed} de vida`, "good")] : []),
+  (t) => (t.exhausted ? [badge("exhausted", "exausto", "neutral")] : []),
+  (t) => t.items.map((item) => badge("gold", `comprou ${ITEM_NAMES[item]}`, "good")),
+  (t) => (t.monsters.length ? [badge("swords", summary(t.monsters, (n) => `venceu ${n} monstros`, (name) => `venceu ${name}`), "good")] : []),
+  (t) => (t.acquired.length ? [badge("cart", summary(t.acquired, (n) => `+${n} cartas`, (name) => name), "neutral")] : []),
+  (t) => (t.trashed.length ? [badge("discard", summary(t.trashed, (n) => `jogou fora ${n} cartas`, (name) => `jogou fora ${name}`), "neutral")] : []),
+  (t) => (t.played > 0 ? [badge("cards", t.played === 1 ? "jogou 1 carta" : `jogou ${t.played} cartas`, "neutral")] : []),
 ];
 
 export function planEffects(events: GameEvent[]): EffectPlan {

@@ -1,6 +1,8 @@
 import { DragonLair, Embers } from "../components/DragonLair";
 import { WatchBotsPanel } from "../components/WatchBotsPanel";
 import type { WatchOptions } from "../net/snapshot";
+import { Icon } from "../components/Icon";
+import type { IconName } from "../game/iconNames";
 
 interface HomeScreenProps {
   name: string;
@@ -14,10 +16,10 @@ interface HomeScreenProps {
   onWatch: (options: WatchOptions) => void;
 }
 
-const STEPS = [
-  { icon: "⛏️", title: "Desça", text: "Monte seu baralho e avance pelos túneis." },
-  { icon: "💎", title: "Roube", text: "Pegue um artefato sem fazer muito Clank!" },
-  { icon: "🏃", title: "Fuja", text: "Saia vivo antes que o dragão acorde." },
+const STEPS: { icon: IconName; title: string; text: string }[] = [
+  { icon: "pickaxe", title: "Desça", text: "Monte seu baralho e avance pelos túneis." },
+  { icon: "artifact", title: "Roube", text: "Pegue um artefato sem fazer muito Clank!" },
+  { icon: "escape", title: "Fuja", text: "Saia vivo antes que o dragão acorde." },
 ];
 
 const FIELD =
@@ -48,9 +50,7 @@ export function HomeScreen({
           <ol className="hidden grid-cols-3 gap-2 pt-2 md:grid">
             {STEPS.map((step) => (
               <li key={step.title} className="rounded-xl bg-slate-900/60 p-3 ring-1 ring-white/10">
-                <span aria-hidden="true" className="text-2xl">
-                  {step.icon}
-                </span>
+                <Icon name={step.icon} className="mx-auto h-9 w-9" />
                 <strong className="block text-sm text-amber-300">{step.title}</strong>
                 <span className="block text-xs text-slate-300">{step.text}</span>
               </li>

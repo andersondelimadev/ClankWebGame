@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { getCard } from "@clank/engine";
 import { cardImageUrl } from "../game/cardImages";
+import { Icon } from "./Icon";
 
 /** Modal de detalhes de uma carta — arte grande + nome e descrição em português. */
 export function CardDetailModal({ cardId, onClose }: { cardId: string; onClose: () => void }) {
@@ -30,7 +31,7 @@ export function CardDetailModal({ cardId, onClose }: { cardId: string; onClose: 
             aria-label="Fechar"
             className="shrink-0 rounded-full bg-slate-800 px-2.5 py-1 text-sm text-slate-400 active:bg-slate-700"
           >
-            ✕
+            <Icon name="close" className="h-3.5 w-3.5" />
           </button>
         </div>
         {url && (

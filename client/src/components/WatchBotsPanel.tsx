@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { BotLevel, WatchOptions } from "../net/snapshot";
+import { Icon } from "./Icon";
 
 type BotCount = NonNullable<WatchOptions["botCount"]>;
 
@@ -73,7 +74,7 @@ export function WatchBotsPanel({ disabled, onWatch }: { disabled: boolean; onWat
         disabled={disabled}
         className="w-full rounded-xl bg-slate-800 px-4 py-3 text-sm font-semibold text-amber-200 ring-1 ring-amber-400/50 transition hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 active:scale-[0.98] disabled:opacity-50"
       >
-        <span aria-hidden="true">👀 </span>
+        <Icon name="eye" className="mr-1.5 h-5 w-5" />
         Assistir {botCount} bots jogando
       </button>
     </section>

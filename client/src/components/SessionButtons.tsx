@@ -2,6 +2,8 @@
  * Abandonar a partida, reduzir animações e abrir a ajuda. Em tela larga ficam no pé da barra esquerda; no
  * celular, no fim da página.
  */
+import { Icon } from "./Icon";
+
 const STYLES = {
   sidebar: {
     box: "hidden border-t border-slate-800 bg-slate-950/50 p-3 md:flex md:gap-2",
@@ -42,7 +44,7 @@ export function SessionButtons({
         title={reducedEffects ? "Animações reduzidas" : "Animações completas"}
         className={`${style.help} ${reducedEffects ? "opacity-50" : ""}`}
       >
-        ✨
+        <Icon name="effects" className="h-4 w-4" />
       </button>
       <button onClick={onHelp} aria-label="Ajuda / tutorial" title="Como jogar" className={style.help}>
         ?

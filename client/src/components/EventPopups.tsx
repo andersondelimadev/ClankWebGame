@@ -1,6 +1,7 @@
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 import type { EventPopup, PopupKind } from "../notices/notice";
+import { Icon } from "./Icon";
 
 const POPUP_STYLES: Record<PopupKind, string> = {
   dragon: "bg-red-950/95 ring-red-500/60",
@@ -30,7 +31,7 @@ export function EventPopups({ popups }: { popups: EventPopup[] }) {
           transition={{ type: "spring", stiffness: 400, damping: 24 }}
           className={`flex max-w-sm items-center gap-2 rounded-2xl px-4 py-2 text-center shadow-2xl ring-2 sm:gap-3 sm:px-5 sm:py-3 ${POPUP_STYLES[p.kind]}`}
         >
-          <span className="shrink-0 text-xl sm:text-2xl">{p.icon}</span>
+          <Icon name={p.icon} className="h-8 w-8 sm:h-10 sm:w-10" />
           <span className="text-xs font-bold leading-snug text-white sm:text-sm">{p.text}</span>
         </motion.div>
       ))}

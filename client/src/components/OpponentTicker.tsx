@@ -1,5 +1,7 @@
+import { Fragment } from "react";
 import type { Badge } from "../effects/effectRules";
 import type { PlayerSnapshot } from "../net/snapshot";
+import { Icon } from "./Icon";
 
 type Seat = Pick<PlayerSnapshot, "id" | "name" | "color">;
 
@@ -26,7 +28,14 @@ export function OpponentTicker({ badges, opponents }: { badges: (Badge & { id?: 
         >
           <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: seat.color }} />
           <span className="shrink-0 font-bold">{seat.name}:</span>
-          <span className="truncate">{own.map((badge) => `${badge.icon} ${badge.label}`).join(" · ")}</span>
+          <span className="truncate">
+            {own.map((badge, i) => (
+              <Fragment key={badge.id ?? i}>
+                {i > 0 && " · "}
+                <Icon name={badge.icon} /> {badge.label}
+              </Fragment>
+            ))}
+          </span>
         </li>
       ))}
     </ul>

@@ -2,6 +2,7 @@ import { compareStandings } from "@clank/engine";
 import { motion } from "framer-motion";
 import { Avatar } from "../components/Avatar";
 import type { PlayerSnapshot, RoomSnapshot } from "../net/snapshot";
+import { Icon } from "../components/Icon";
 
 interface EndScreenProps {
   snapshot: RoomSnapshot;
@@ -54,7 +55,7 @@ export function EndScreen({ snapshot, onLeave }: EndScreenProps) {
                 }`}
               >
                 <span className="flex items-center gap-2 font-semibold">
-                  {p === winner ? "🏆" : `${i + 1}º`}
+                  {p === winner ? <Icon name="trophy" label="Vencedor" className="h-6 w-6" /> : `${i + 1}º`}
                   <Avatar name={p.name} color={p.color} />
                   {p.name}
                   <OutcomeNote outcome={p.outcome} highlighted={p === winner} />

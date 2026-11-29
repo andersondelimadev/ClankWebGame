@@ -3,6 +3,9 @@ import { motion } from "framer-motion";
 import { BOARD } from "@clank/engine";
 import boardPhoto from "../assets/board/ClankBoardCastle.jpg";
 import { artifactImageUrl } from "./tokenImages";
+import { Icon } from "../components/Icon";
+import { TunnelMark } from "./TunnelMark";
+import { iconUrl } from "./icons";
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 4;
@@ -346,20 +349,10 @@ export function BoardMap({ players, claimedArtifacts, currentRoomId, onRoomClick
               strokeDasharray={edge.oneWay ? "6 4" : undefined}
             />
             {edge.icon?.monsterSwordCost && (
-              <text x={midX} y={midY - 4} textAnchor="middle" fontSize={13}>
-                👹{edge.icon.monsterSwordCost}⚔
-              </text>
+              <TunnelMark x={midX} y={midY} icon="monster" amount={edge.icon.monsterSwordCost} />
             )}
-            {edge.icon?.footprint && (
-              <text x={midX} y={midY - 4} textAnchor="middle" fontSize={13}>
-                👣2
-              </text>
-            )}
-            {edge.icon?.locked && (
-              <text x={midX} y={midY - 4} textAnchor="middle" fontSize={13}>
-                🔒
-              </text>
-            )}
+            {edge.icon?.footprint && <TunnelMark x={midX} y={midY} icon="footprint" amount={2} />}
+            {edge.icon?.locked && <TunnelMark x={midX} y={midY} icon="lock" />}
           </g>
         );
       })}
@@ -422,14 +415,10 @@ export function BoardMap({ players, claimedArtifacts, currentRoomId, onRoomClick
               </text>
             )}
             {room.isMarket && !hasArtifact && (
-              <text x={pos.x} y={pos.y + 5} textAnchor="middle" fontSize={14}>
-                🏪
-              </text>
+              <image href={iconUrl("market")} x={pos.x - 15} y={pos.y - 15} width={30} height={30} />
             )}
             {room.isEntrance && (
-              <text x={pos.x} y={pos.y + 5} textAnchor="middle" fontSize={14}>
-                🚪
-              </text>
+              <image href={iconUrl("entrance")} x={pos.x - 16} y={pos.y - 16} width={32} height={32} />
             )}
             <text x={pos.x} y={pos.y + 38} textAnchor="middle" fontSize={9} fill="#cbd5e1">
               {room.name}
@@ -491,7 +480,7 @@ export function BoardMap({ players, claimedArtifacts, currentRoomId, onRoomClick
           aria-label="Resetar zoom"
           className="flex h-11 w-11 items-center justify-center rounded-lg bg-slate-900/80 text-xs font-bold text-slate-100 shadow-lg ring-1 ring-white/10 backdrop-blur active:scale-95 disabled:opacity-30 sm:h-9 sm:w-9"
         >
-          ⤾
+          <Icon name="reset" className="h-4 w-4" />
         </button>
       </div>
     </div>

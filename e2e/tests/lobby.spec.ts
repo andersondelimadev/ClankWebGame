@@ -36,12 +36,12 @@ test("o nível escolhido vale para os bots da sala, e até quatro jogadores cabe
   for (let i = 0; i < 3; i++) await ana.addBot();
   await expect(page.getByText("Jogadores (4/4)")).toBeVisible();
   // Misto é o padrão: os dois jeitos se alternam.
-  await expect(page.getByText(/🤖 cauteloso/)).toHaveCount(2);
-  await expect(page.getByText(/🤖 ousado/)).toHaveCount(1);
+  await expect(page.getByText("cauteloso", { exact: true })).toHaveCount(2);
+  await expect(page.getByText("ousado", { exact: true })).toHaveCount(1);
 
   await page.getByRole("button", { name: "Ousado", exact: true }).click();
 
-  await expect(page.getByText(/🤖 ousado/)).toHaveCount(3);
+  await expect(page.getByText("ousado", { exact: true })).toHaveCount(3);
   await expect(page.getByRole("button", { name: "Ousado", exact: true })).toHaveAttribute("aria-pressed", "true");
   expect(ana.errors).toEqual([]);
 });

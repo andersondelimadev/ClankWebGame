@@ -5,6 +5,7 @@ import type { CardPreview } from "../hooks/useCardPreview";
 import { useDungeonFlashes } from "../hooks/useDungeonFlashes";
 import { InfoButton } from "./InfoButton";
 import { LeavingCard } from "./LeavingCard";
+import { Icon } from "./Icon";
 
 /**
  * Dungeon Row
@@ -73,7 +74,8 @@ export function DungeonRow({ slots, gemDiscount = 0, isMyTurn, onAcquire, onFigh
                   </div>
                 )}
                 <div className={`shrink-0 h-6 flex items-center justify-center font-bold text-xs ${isMonster ? 'bg-red-900/90 text-red-200' : 'bg-indigo-900/90 text-indigo-200'} backdrop-blur w-full border-t border-slate-900/50`}>
-                  {`${priceOf(card, gemDiscount)} ${isMonster ? "⚔" : "✦"}`}
+                  <span>{priceOf(card, gemDiscount)}</span>
+                  <Icon name={isMonster ? "swords" : "skill"} label={isMonster ? "Espadas" : "Habilidade"} className="ml-1 h-4 w-4" />
                 </div>
                 <div className="absolute inset-0 bg-slate-950/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity backdrop-blur-[2px]">
                   <span className="bg-amber-500 text-amber-950 px-2 py-1 rounded text-xs font-bold">

@@ -16,9 +16,9 @@ type Story = StoryObj<typeof meta>;
 export const DoisOponentes: Story = {
   args: {
     badges: [
-      { playerId: "bot-1", icon: "💔", label: "−2 de vida", tone: "bad" },
-      { playerId: "bot-1", icon: "🛒", label: "Mercenário", tone: "neutral" },
-      { playerId: "bia", icon: "💀", label: "nocauteado", tone: "bad" },
+      { playerId: "bot-1", icon: "hurt", label: "−2 de vida", tone: "bad" },
+      { playerId: "bot-1", icon: "cart", label: "Mercenário", tone: "neutral" },
+      { playerId: "bia", icon: "skull", label: "nocauteado", tone: "bad" },
     ],
   },
 };

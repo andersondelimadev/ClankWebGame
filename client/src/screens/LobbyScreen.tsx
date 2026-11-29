@@ -5,6 +5,7 @@ import { BotLevelPicker } from "../components/BotLevelPicker";
 import { PLAYER_COLORS } from "../game/playerColors";
 import { BOT_STYLE_LABELS } from "../game/botStyles";
 import type { BotLevel, RoomSnapshot } from "../net/snapshot";
+import { Icon } from "../components/Icon";
 
 interface LobbyScreenProps {
   roomCode: string;
@@ -56,7 +57,12 @@ export function LobbyScreen({
               onClick={copyCode}
               className="font-mono text-lg font-bold tracking-widest text-amber-400"
             >
-              {roomCode} {copied ? "✓" : "⧉"}
+              {roomCode}{" "}
+              {copied ? (
+                <Icon name="check" label="Copiado" />
+              ) : (
+                <span className="text-xs font-semibold tracking-normal text-amber-200/80">copiar</span>
+              )}
             </button>
           </div>
           <button onClick={onLeave} className="rounded-lg px-3 py-2 text-sm text-slate-400 active:bg-slate-800">
@@ -83,7 +89,12 @@ export function LobbyScreen({
                     <Avatar name={p.name} color={p.color} />
                     <span className={p.connected ? "" : "text-slate-500 line-through"}>
                       {p.name}
-                      {p.isBot && ` 🤖 ${BOT_STYLE_LABELS[p.botStyle]}`}
+                      {p.isBot && (
+                        <span className="ml-1.5 inline-flex items-center gap-1 text-xs text-slate-400">
+                          <Icon name="bot" label="Bot" className="h-4 w-4" />
+                          <span>{BOT_STYLE_LABELS[p.botStyle]}</span>
+                        </span>
+                      )}
                       {!p.connected && " (desconectado)"}
                     </span>
                   </span>
@@ -112,7 +123,8 @@ export function LobbyScreen({
               onClick={onAddBot}
               className="mt-2 w-full rounded-xl bg-slate-700 px-4 py-2.5 text-sm font-semibold active:scale-[0.98]"
             >
-              🤖 Adicionar Bot
+              <Icon name="bot" className="mr-1.5 h-5 w-5" />
+              Adicionar Bot
             </button>
           )}
           <BotLevelPicker level={snapshot.botLevel} onChange={onSetBotLevel} />

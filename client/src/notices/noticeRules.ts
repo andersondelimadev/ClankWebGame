@@ -38,19 +38,19 @@ const treasureNotice: {
 } = {
   artifact: ({ value }, who, room) => ({
     kind: "artifact",
-    icon: "💎",
+    icon: "artifact",
     text: `${who} pegou um artefato (${value} pontos) em ${room}! O dragão está mais irritado.`,
   }),
   monkeyIdol: ({ name }, who) => ({
     kind: "idol",
-    icon: "🐵",
+    icon: "monkey",
     text: `${who} pegou o Ídolo de Macaco "${name}" (${MONKEY_IDOL_VALUE} pontos)!`,
   }),
   secret: ({ name, major }, who) => {
     const effect = SECRETS.find((secret) => secret.nomePt === name)?.effect ?? "";
     return {
       kind: "secret",
-      icon: "✨",
+      icon: "secret",
       text: `${who} encontrou um Segredo ${major ? "Maior" : "Menor"} (${name}): ${effect}`.trim(),
     };
   },
@@ -60,7 +60,7 @@ const treasureNotice: {
 const damageNotice: Record<DamageSource, (who: string, amount: number) => NoticeContent | null> = {
   tunnel: (who, amount) => ({
     kind: "damage",
-    icon: "⚔️",
+    icon: "swords",
     text: `${who} levou ${amount} de dano passando por um túnel com monstro.`,
   }),
   dragon: silent,
@@ -80,7 +80,7 @@ const RULES: Rules = {
   turnChanged: silent,
   roomEffect: ({ playerId, effect }, { name }) =>
     effect === "healingFountain"
-      ? { kind: "heal", icon: "💚", text: `${name(playerId)} entrou numa Fonte de Cura: -1 dano.` }
+      ? { kind: "heal", icon: "heal", text: `${name(playerId)} entrou numa Fonte de Cura: -1 dano.` }
       : null,
   treasureObtained: ({ playerId, roomId, treasure }, { name }) =>
     // A tabela garante que cada tipo de tesouro recebe a função do seu próprio formato.
@@ -91,31 +91,31 @@ const RULES: Rules = {
     ),
   playerEscaped: ({ playerId }, { name }) => ({
     kind: "escape",
-    icon: "🏃",
+    icon: "escape",
     text: `${name(playerId)} escapou da masmorra!`,
   }),
   dragonAttacked: (event, { name, following }) => ({
     kind: "dragon",
-    icon: "🐉",
+    icon: "dragon",
     text: describeDragonAttack(summarizeAttack([event, ...following])!, name),
   }),
   playerDamaged: ({ playerId, amount, source }, { name }) => damageNotice[source](name(playerId), amount),
   playerKnockedOut: ({ playerId }, { name }) => ({
     kind: "knockout",
-    icon: "💀",
+    icon: "skull",
     text: `${name(playerId)} foi nocauteado!`,
   }),
   countdownAdvanced: ({ space }) =>
     space >= COUNTDOWN_TRACK_SIZE
       ? {
           kind: "dragon",
-          icon: "🐉",
+          icon: "dragon",
           text: "A Contagem Regressiva chegou ao fim — o dragão acordou de vez! Quem estava na masmorra foi nocauteado.",
         }
       : null,
   gameEnded: ({ winnerId, scores }, { name }) => ({
     kind: "gameEnd",
-    icon: "🏆",
+    icon: "trophy",
     text: winnerId
       ? `A partida terminou! ${name(winnerId)} venceu com ${scores[winnerId]} pontos.`
       : "A partida terminou: ninguém escapou do dragão.",

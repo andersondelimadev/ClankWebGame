@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import type { DragonScene as Scene } from "../effects/effectRules";
 import type { PlayerSnapshot } from "../net/snapshot";
+import { Icon } from "./Icon";
 
 /** Tempo total para os cubos caírem, por mais que sejam. */
 const CUBE_REVEAL_MS = 1400;
@@ -40,8 +41,8 @@ export function DragonScene({ scene, players, myId, onDismiss }: {
       aria-live="assertive"
       className="effect-scene pointer-events-none fixed inset-0 z-[72] flex flex-col items-center justify-center gap-3 px-4 text-center"
     >
-      <span aria-hidden="true" className="effect-dragon text-[7rem] leading-none sm:text-[9rem]">
-        🐉
+      <span aria-hidden="true" className="effect-dragon">
+        <Icon name="dragon" className="h-28 w-28 sm:h-36 sm:w-36" />
       </span>
       <p className="text-2xl font-black uppercase tracking-widest text-amber-300 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
         {scene.attacks > 1 ? `O dragão atacou ${scene.attacks} vezes!` : "O dragão atacou!"}

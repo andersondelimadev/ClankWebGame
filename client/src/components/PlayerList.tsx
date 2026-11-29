@@ -6,6 +6,7 @@ import { Avatar } from "./Avatar";
 import { ClankCubes } from "./ClankCubes";
 import { LifeTrack } from "./LifeTrack";
 import { PlayerBadges } from "./PlayerBadges";
+import { Icon } from "./Icon";
 
 export function PlayerList({ players, currentPlayerId, badges = [] }: {
   players: PlayerSnapshot[];
@@ -33,22 +34,28 @@ export function PlayerList({ players, currentPlayerId, badges = [] }: {
           <div className="flex flex-col gap-1.5 rounded-lg border border-slate-700/50 bg-slate-950/50 p-1.5">
             <div className="flex items-center justify-between text-xs font-mono font-semibold">
               <span className="flex items-center gap-1 text-emerald-400" title="Vida">
-                ❤ {HEALTH_TRACK_SIZE - p.damage}
+                <Icon name="heart" label="Vida" /> {HEALTH_TRACK_SIZE - p.damage}
               </span>
               <span className="flex items-center gap-1 text-amber-300" title="Pontos">
-                ★ {p.points}
+                <Icon name="star" label="Pontos" /> {p.points}
               </span>
               <span className="flex items-center gap-1 text-slate-300" title="Clank (Cubos)">
-                🔔 {p.clank}
+                <Icon name="clank" label="Clank (Cubos)" /> {p.clank}
               </span>
             </div>
             <LifeTrack damage={p.damage} />
             {p.clank > 0 && <ClankCubes count={p.clank} color={p.color} />}
           </div>
           <div className="flex items-center justify-between text-[10px] font-mono text-slate-500">
-            <span title="Cartas na mão">✋ {p.handCount}</span>
-            <span title="Cartas no monte de compra">🂠 {p.drawPileCount}</span>
-            <span title="Cartas na pilha de descarte">🗑 {p.discardPileCount}</span>
+            <span title="Cartas na mão" className="flex items-center gap-1">
+              <Icon name="hand" label="Cartas na mão" className="h-3.5 w-3.5" /> {p.handCount}
+            </span>
+            <span title="Cartas no monte de compra" className="flex items-center gap-1">
+              <Icon name="deck" label="Cartas no monte de compra" className="h-3.5 w-3.5" /> {p.drawPileCount}
+            </span>
+            <span title="Cartas na pilha de descarte" className="flex items-center gap-1">
+              <Icon name="discard" label="Cartas na pilha de descarte" className="h-3.5 w-3.5" /> {p.discardPileCount}
+            </span>
           </div>
         </div>
       ))}

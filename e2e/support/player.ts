@@ -203,7 +203,7 @@ export class Player {
         // Sem esperar pelo elemento: a partida pode acabar agora e o painel sumir; a
         // próxima volta vê a tela final. `innerText` ficaria esperando até o tempo estourar.
         const [panel] = await this.myPanel.getByTitle("Cartas na mão").allInnerTexts();
-        return panel?.endsWith(` ${shown}`) ?? false;
+        return panel?.trim() === String(shown);
       })
       .toBe(true);
   }

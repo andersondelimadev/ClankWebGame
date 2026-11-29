@@ -60,7 +60,7 @@ button {
 }
 .effect-dragon {
   animation: dragon-roar 1.4s ease-out both;
-  filter: drop-shadow(0 0 28px rgb(249 115 22 / 0.9)) sepia(1) saturate(4) hue-rotate(-35deg);
+  filter: drop-shadow(0 0 28px rgb(249 115 22 / 0.9));
 }
 
 @keyframes cube-drop {
