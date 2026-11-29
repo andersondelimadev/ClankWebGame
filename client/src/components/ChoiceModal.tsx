@@ -10,6 +10,11 @@ const CHOICE_ICON_EMOJI: Record<ChoiceIcon, string> = {
   clank: "🔔",
   heal: "❤️",
   drawCards: "🃏",
+  dragon: "🐉",
+  trash: "🗑️",
+  tome: "📕",
+  teleport: "🌀",
+  secret: "✨",
 };
 
 /**
@@ -45,7 +50,8 @@ export function ChoiceModal({
             <button
               key={i}
               onClick={() => onChoose(i)}
-              className="flex items-center justify-between rounded-xl bg-slate-800 px-4 py-3 text-left active:scale-[0.98] active:bg-slate-700"
+              disabled={option.unavailable !== undefined}
+              className="flex items-center justify-between gap-2 rounded-xl bg-slate-800 px-4 py-3 text-left active:scale-[0.98] active:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <span className="flex items-center gap-2 text-sm font-semibold text-slate-100">
                 {choiceTokenImageUrl(option.icon, option.amount ?? 0) ? (
@@ -57,9 +63,16 @@ export function ChoiceModal({
                 ) : (
                   <span className="text-xl">{CHOICE_ICON_EMOJI[option.icon]}</span>
                 )}
-                {option.label}
+                <span>
+                  {option.label}
+                  {option.unavailable && <span className="block text-xs font-normal text-red-300">{option.unavailable}</span>}
+                </span>
               </span>
-              {option.amount !== undefined && <span className="text-lg font-bold text-amber-400">+{option.amount}</span>}
+              {option.amount !== undefined && (
+                <span className="text-lg font-bold text-amber-400">
+                  {option.amount > 0 ? `+${option.amount}` : option.amount}
+                </span>
+              )}
             </button>
           ))}
         </div>

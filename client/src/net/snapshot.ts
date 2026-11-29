@@ -38,6 +38,8 @@ export type PendingChoiceSnapshot = PendingOf<"choice">;
 export type PendingTeleportSnapshot = PendingOf<"teleport">;
 /** "Descarte uma carta pra comprar N" pendente (ex: Sleight of Hand). */
 export type PendingDiscardChoiceSnapshot = PendingOf<"discard">;
+/** Pedido de um alvo: carta sua, carta da fileira ou sala. */
+export type PendingPickSnapshot = PendingOf<"pick">;
 
 function parsePending(json: string): PendingAction | null {
   if (!json) return null;
@@ -79,6 +81,9 @@ export interface RoomSnapshot {
   pendingTeleport: PendingTeleportSnapshot | null;
   /** null quando não há nenhum descarte pendente pro jogador da vez. */
   pendingDiscardChoice: PendingDiscardChoiceSnapshot | null;
+  pendingPick: PendingPickSnapshot | null;
+  /** Skill a menos no preço das Gemas neste turno. */
+  gemDiscount: number;
   /** Código amigável de 4 dígitos (o que aparece pro jogador) — não é o id interno do Colyseus. */
   roomCode: string;
   botSpeed: BotSpeed;
@@ -105,6 +110,7 @@ export function toSnapshot(rawState: unknown): RoomSnapshot | null {
     marketBackpacksRemaining: number;
     marketCrownsAvailable: number[];
     pendingJson: string;
+    gemDiscount?: number;
     roomCode: string;
     botSpeed?: BotSpeed;
     paceAdjustable?: boolean;
@@ -173,6 +179,8 @@ export function toSnapshot(rawState: unknown): RoomSnapshot | null {
     pendingChoice: pending?.type === "choice" ? pending : null,
     pendingTeleport: pending?.type === "teleport" ? pending : null,
     pendingDiscardChoice: pending?.type === "discard" ? pending : null,
+    pendingPick: pending?.type === "pick" ? pending : null,
+    gemDiscount: state.gemDiscount ?? 0,
     roomCode: state.roomCode ?? "",
     botSpeed: state.botSpeed ?? "normal",
     paceAdjustable: state.paceAdjustable ?? false,

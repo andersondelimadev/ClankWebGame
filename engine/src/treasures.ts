@@ -61,6 +61,13 @@ export function claimMonkeyIdol(state: TreasureState, player: PlayerState, room:
   return available;
 }
 
+const secretsIn = (room: RoomDefinition) => (room.majorSecret ? 1 : (room.minorSecrets ?? 0));
+
+/** A sala ainda tem um Segredo para pegar? */
+export function hasSecretLeft(state: TreasureState, room: RoomDefinition): boolean {
+  return (state.claimedSecrets[room.id] ?? 0) < secretsIn(room);
+}
+
 /**
  * Segredo (Maior ou Menor): `room.majorSecret`/`room.minorSecrets` definem quantos a sala
  * tem; `claimedSecrets[room.id]` conta quantos já saíram dali. Sorteia do pool certo e
@@ -75,15 +82,16 @@ export function claimSecret(
   applyEffects: (effects: CardEffects) => void,
 ): { secret: SecretDefinition; major: boolean } | undefined {
   const major = Boolean(room.majorSecret);
-  const total = major ? 1 : room.minorSecrets ?? 0;
-  const claimedSoFar = state.claimedSecrets[room.id] ?? 0;
-  if (claimedSoFar >= total) return undefined;
-  state.claimedSecrets[room.id] = claimedSoFar + 1;
+  if (!hasSecretLeft(state, room)) return undefined;
+  state.claimedSecrets[room.id] = (state.claimedSecrets[room.id] ?? 0) + 1;
 
   const pool = major ? MAJOR_SECRETS_REFERENCE : MINOR_SECRETS_REFERENCE;
   const secret = pool[Math.floor(rng() * pool.length)];
   if (secret.cardEffects) applyEffects(secret.cardEffects);
-  if (secret.points) player.points += secret.points;
+  if (secret.points) {
+    player.points += secret.points;
+    player.secretsHeld.push(secret.name);
+  }
   if (secret.advancesRageTrack) advanceRage(state.dragon);
   return { secret, major };
 }

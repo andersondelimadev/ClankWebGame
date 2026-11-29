@@ -25,6 +25,7 @@ const WITH_ARGUMENT: Record<string, PendingAction | null> = {
   buy_market_item: null,
   teleport_to: { type: "teleport", cardId: "teleporter", cardName: "Teleportador" },
   resolve_choice: CHOICE,
+  resolve_pick: { type: "pick", cardId: "treasure-hunter", cardName: "Caçador de Tesouros", prompt: "Escolha", targets: [{ kind: "rowSlot", slot: 0, cardId: "ladder" }] },
   resolve_discard_choice: { type: "discard", cardId: "sleight-of-hand", cardName: "Prestidigitação", prompt: "Descarte", then: [] },
 };
 

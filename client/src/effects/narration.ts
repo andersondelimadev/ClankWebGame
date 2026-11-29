@@ -61,6 +61,12 @@ const TELL: Tell = {
   playerDamaged: ({ playerId, amount }) => ({ playerId, text: `levou ${amount} de dano` }),
   playerEscaped: ({ playerId }) => ({ playerId, text: "escapou da masmorra!" }),
   playerKnockedOut: ({ playerId }) => ({ playerId, text: "foi nocauteado" }),
+  cardTrashed: ({ playerId, cardId }) => ({ playerId, cardId, text: `jogou fora ${cardName(cardId)}` }),
+  rowCardReplaced: ({ playerId, oldCardId }) => ({
+    playerId,
+    cardId: oldCardId,
+    text: `trocou ${cardName(oldCardId)} na Masmorra`,
+  }),
   turnChanged: ({ playerId }) => ({ playerId, text: "começou o turno" }),
   dragonAttacked: () => ({ text: "o dragão atacou!" }),
   clankChanged: silent,

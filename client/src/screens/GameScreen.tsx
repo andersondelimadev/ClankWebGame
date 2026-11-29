@@ -1,10 +1,8 @@
 /** A tela da partida: lê a sessão, calcula o que depende do jogador e distribui aos painéis. */
 import { motion } from "framer-motion";
-import { BOARD } from "@clank/engine";
+import { adjacentRoomIds, BOARD } from "@clank/engine";
 import { ArtifactPanel } from "../components/ArtifactPanel";
 import { CardDetailModal } from "../components/CardDetailModal";
-import { ChoiceModal } from "../components/ChoiceModal";
-import { DiscardChoiceModal } from "../components/DiscardChoiceModal";
 import { DragonPanel } from "../components/DragonPanel";
 import { DungeonRow } from "../components/DungeonRow";
 import { EventLog } from "../components/EventLog";
@@ -27,6 +25,7 @@ import { useCardPreview } from "../hooks/useCardPreview";
 import { useTutorial } from "../hooks/useTutorial";
 import type { RoomSnapshot } from "../net/snapshot";
 import { BotFeedBar } from "./BotFeedBar";
+import { Decisions } from "./Decisions";
 import { gameActions } from "../state/gameActions";
 import { lobbyActions, useSession } from "../state/sessionStore";
 
@@ -77,16 +76,7 @@ export function GameScreen({ snapshot, mySessionId }: { snapshot: RoomSnapshot; 
 
       {/* CENTER: Board + Bottom Panel */}
       <section className="flex min-h-[60vh] flex-1 flex-col relative overflow-hidden bg-slate-950 md:min-h-0">
-        {isMyTurn && snapshot.pendingChoice && (
-          <ChoiceModal choice={snapshot.pendingChoice} onChoose={gameActions.resolveChoice} />
-        )}
-        {isMyTurn && snapshot.pendingDiscardChoice && (
-          <DiscardChoiceModal
-            pending={snapshot.pendingDiscardChoice}
-            hand={hand}
-            onDiscard={gameActions.resolveDiscardChoice}
-          />
-        )}
+        {isMyTurn && <Decisions snapshot={snapshot} hand={hand} />}
 
         <TurnBanner
           isMyTurn={isMyTurn}
@@ -101,7 +91,10 @@ export function GameScreen({ snapshot, mySessionId }: { snapshot: RoomSnapshot; 
             players={snapshot.players}
             claimedArtifacts={snapshot.claimedArtifacts}
             currentRoomId={myRoom?.id}
-            reachableRoomIds={new Set(myRoom?.tunnels.map((t) => t.to) ?? [])}
+            // O teleporte alcança toda sala ligada, mesmo contra a mão única.
+            reachableRoomIds={
+              new Set(snapshot.pendingTeleport && me ? adjacentRoomIds(me.roomId) : (myRoom?.tunnels.map((t) => t.to) ?? []))
+            }
             onRoomClick={
               isMyTurn ? (snapshot.pendingTeleport ? gameActions.teleportTo : gameActions.movePlayer) : undefined
             }
@@ -166,6 +159,7 @@ export function GameScreen({ snapshot, mySessionId }: { snapshot: RoomSnapshot; 
           )}
           <DungeonRow
             slots={snapshot.dungeonRowSlots}
+            gemDiscount={snapshot.gemDiscount}
             isMyTurn={isMyTurn}
             onAcquire={gameActions.acquireCard}
             onFight={gameActions.fightMonster}

@@ -1,15 +1,35 @@
 import { getCard } from "./cards.js";
 import { CONDITIONS } from "./conditions.js";
-import type { CardDefinition, PlayerState } from "./types.js";
+import type { CardDefinition, EndGameScaling, PlayerState } from "./types.js";
 
 /** Bônus do token de Mastery para quem escapa da masmorra carregando um Artefato. */
 export const MASTERY_BONUS = 20;
 
+type Counters = {
+  [Per in EndGameScaling["per"]]: (
+    owner: PlayerState,
+    deck: string[],
+    scaling: Extract<EndGameScaling, { per: Per }>,
+  ) => number;
+};
+
+/** O que uma pontuação por quantidade sabe contar. */
+const COUNTERS: Counters = {
+  gold: (owner) => owner.gold,
+  card: (_owner, deck, { cardId }) => deck.filter((id) => id === cardId).length,
+};
+
+function scaledPoints(scaling: EndGameScaling, owner: PlayerState, deck: string[]): number {
+  const count = COUNTERS[scaling.per] as (o: PlayerState, d: string[], s: EndGameScaling) => number;
+  return Math.floor(count(owner, deck, scaling) / scaling.every) * scaling.points;
+}
+
 /** Quanto uma carta do baralho vale para quem a tem, no fim do jogo. */
-function cardValue(card: CardDefinition, owner: PlayerState): number {
-  const { points = 0, endGameBonus } = card;
+function cardValue(card: CardDefinition, owner: PlayerState, deck: string[]): number {
+  const { points = 0, endGameBonus, endGameScaling } = card;
   const earned = endGameBonus && CONDITIONS[endGameBonus.when].isMet(owner);
-  return points + (earned ? endGameBonus.points : 0);
+  const scaled = endGameScaling ? scaledPoints(endGameScaling, owner, deck) : 0;
+  return points + (earned ? endGameBonus.points : 0) + scaled;
 }
 
 /**
@@ -31,7 +51,7 @@ export function computeFinalScores(players: PlayerState[]): Record<string, numbe
       continue;
     }
     const deckCardIds = [...player.hand, ...player.drawPile, ...player.discardPile, ...player.playedThisTurn];
-    const cardPoints = deckCardIds.reduce((sum, id) => sum + cardValue(getCard(id), player), 0);
+    const cardPoints = deckCardIds.reduce((sum, id) => sum + cardValue(getCard(id), player, deckCardIds), 0);
     const masteryBonus = CONDITIONS.hasMastery.isMet(player) ? MASTERY_BONUS : 0;
     scores[player.id] = player.points + player.gold + cardPoints + masteryBonus;
   }

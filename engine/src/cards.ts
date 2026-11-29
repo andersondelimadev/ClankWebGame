@@ -16,32 +16,12 @@ import type { CardDefinition, SecretDefinition } from "./types.js";
  *    usado pro baralho inicial, Reserva, e como desempate em 2-3 cartas citadas como
  *    exemplo no próprio manual (Burgle, Stumble, Move Silently, Mercenary, Orc Grunt).
  *
- * Efeitos incluídos aqui (`playEffects`/`acquireEffects`/`arriveEffects`) só cobrem o
- * que dá pra representar com segurança no modelo atual de `CardEffects`
- * (skill/swords/boots/gold/clank/drawCards/heal). Nunca adivinho qual branch de um
- * "escolha X -OU- Y" ou de um "se você..." condicional deveria valer — toda carta
- * guarda o texto oficial completo (traduzido) num comentário `// Nota:` logo abaixo,
- * então nada foi perdido. Mecânicas ainda sem suporte genérico no motor, usadas por
- * várias cartas abaixo (ver comentários pontuais):
- * - Escolha entre efeitos (ex: "3 Swords -OU- $2 -OU- cura 1") — motor não tem conceito
- *   de escolha do jogador dentro de uma carta.
- * - "Descarte uma carta pra..." — exige escolher qual carta descartar da mão.
- * - Bônus condicional a ter outro Companheiro em jogo, um Artefato, uma Coroa, um
- *   Ídolo de Macaco, etc. — exigiria consultar o estado do jogador durante o efeito.
- * - Teleporte (mover pra sala adjacente ignorando túnel/custo) — não existe no motor.
- * - Trocar uma carta da Dungeon Row, ou "trash" uma carta específica da mão/descarte —
- *   não existem como ações genéricas ainda.
- * - "+1 mana/ouro/ponto por cada X que você tem" (bônus escalável) — não modelado.
- * - Efeito que afeta só os OUTROS jogadores (diferente de `arriveEffects`, que afeta
- *   TODOS, e de `playEffects`/`acquireEffects`, que só afetam quem jogou/adquiriu).
+ * `playEffects`/`acquireEffects`/`arriveEffects` são os recursos diretos. O restante do texto
+ * de cada carta é dado em `playActions`/`acquireActions` (`cardActions.ts`), `playBonuses`
+ * (condições "se você...") e `endGameBonus`/`endGameScaling` (pontos). Os valores são
+ * conferidos contra as fotos das cartas em `test/printedCards.test.ts`.
  *
- * `descriptionPt` (2026-07-28, a pedido do usuário): descrição em português do efeito
- * completo da carta, pro jogador ler na UI — inclui as cláusulas condicionais/de escolha
- * de cima mesmo quando o motor não as executa automaticamente (mesma lógica do texto
- * oficial impresso na carta física). Isso é intencional: a carta real diz isso, e
- * esconder a cláusula deixaria a descrição incompleta/enganosa por omissão. O comentário
- * `// Nota:` de cada carta continua sendo a referência de que fração disso é de fato
- * aplicada pelo motor.
+ * `descriptionPt`: o efeito completo em português, para a pessoa ler na tela.
  */
 
 export const STARTING_DECK: CardDefinition[] = [
@@ -169,23 +149,30 @@ export const DUNGEON_DECK: CardDefinition[] = [
     id: "underworld-dealing",
     name: "Underworld Dealing",
     nomePt: "Negócio do Submundo",
-    descriptionPt: "Ganhe 1 Moeda -OU- gaste 7 Moedas para comprar 2 Tomos Secretos.",
+    descriptionPt: "Ganhe 1 Moeda -OU- gaste 7 Moedas para pegar 2 Tomos Secretos.",
     kind: "item",
     skillCost: 1,
     verified: true,
-    // Nota: 1 Moeda -OU- gaste 7 moedas para comprar 2 Tomos Secreto. Escolha não modelada.
+    playActions: [
+      {
+        do: "choose",
+        options: [
+          { icon: "gold", amount: 1, label: "Moeda +1", actions: [{ do: "gain", effects: { gold: 1 } }] },
+          { icon: "tome", label: "Gaste 7 Moedas: 2 Tomos Secretos", actions: [{ do: "buyFromReserve", cardId: "secret-tome", count: 2, gold: 7 }] },
+        ],
+      },
+    ],
   },
   {
     id: "dead-run",
     name: "Dead Run",
     nomePt: "Corrida Mortal",
-    descriptionPt: "Ganhe 2 Botas e 2 Clank!. Você não precisa parar em Cavernas de Cristal neste turno.",
+    descriptionPt: "Ganhe 2 Botas e 2 Clank!. Neste turno, você não precisa parar em Cavernas de Cristal.",
     kind: "item",
     skillCost: 3,
     playEffects: { boots: 2, clank: 2 },
     verified: true,
-    // Nota: +2 Clank. Você não precisa parar em Cavernas de Cristal esse turno.
-    // ⚠️ Regra de "não precisa parar" não modelada (motor não tem exceção de movimento por turno).
+    playActions: [{ do: "perk", perks: { ignoreCrystalCaves: true } }],
   },
   {
     id: "pickaxe",
@@ -265,13 +252,12 @@ export const DUNGEON_DECK: CardDefinition[] = [
     id: "search",
     name: "Search",
     nomePt: "Busca",
-    descriptionPt: "Ganhe 2 Skill e 1 Bota. A cada Moeda ganha neste turno, ganhe +1 Moeda extra.",
+    descriptionPt: "Ganhe 2 Skill e 1 Bota. A cada vez que ganhar Moedas neste turno, ganhe +1 Moeda.",
     kind: "item",
     skillCost: 4,
     playEffects: { skill: 2, boots: 1 },
     verified: true,
-    // Nota: Cada vez que você ganhar ouro esse turno, ganhe +1 ouro a mais.
-    // ⚠️ Bônus escalável de ouro no turno não modelado.
+    playActions: [{ do: "perk", perks: { extraGold: 1 } }],
   },
   {
     id: "sleight-of-hand",
@@ -377,8 +363,7 @@ export const DUNGEON_DECK: CardDefinition[] = [
     playEffects: { boots: 2 },
     points: 2,
     verified: true,
-    // Nota: Nesse turno, ignore monstros em túneis e você não precisa parar em Cavernas de Cristal.
-    // ⚠️ Regras especiais de movimento no turno não modeladas.
+    playActions: [{ do: "perk", perks: { ignoreTunnelMonsters: true, ignoreCrystalCaves: true } }],
   },
   {
     id: "swagger",
@@ -389,7 +374,7 @@ export const DUNGEON_DECK: CardDefinition[] = [
     skillCost: 2,
     playEffects: { boots: 1 },
     verified: true,
-    // Nota: Para cada Clank que fizer esse turno, ganhe +1 Skill. Bônus reativo não modelado.
+    playActions: [{ do: "perk", perks: { skillPerClank: 1 } }],
   },
   {
     id: "bracers-of-agility",
@@ -454,12 +439,20 @@ export const DUNGEON_DECK: CardDefinition[] = [
     id: "wand-of-wind",
     name: "Wand of Wind",
     nomePt: "Varinha do Vento",
-    descriptionPt: "Teleporte para uma câmara adjacente -OU- pegue um bônus/segredo de uma câmara adjacente.",
+    descriptionPt: "Teleporte para uma câmara adjacente -OU- pegue um Segredo de uma câmara adjacente.",
     kind: "item",
     skillCost: 6,
     points: 3,
     verified: true,
-    // Nota: Teleporte para uma câmara adjacente -OU- pegue um bônus/segredo de uma câmara adjacente. Não modelado.
+    playActions: [
+      {
+        do: "choose",
+        options: [
+          { icon: "teleport", label: "Teleportar", actions: [{ do: "teleport" }] },
+          { icon: "secret", label: "Pegar um Segredo vizinho", actions: [{ do: "takeAdjacentSecret" }] },
+        ],
+      },
+    ],
   },
   {
     id: "tattle",
@@ -470,7 +463,7 @@ export const DUNGEON_DECK: CardDefinition[] = [
     skillCost: 3,
     playEffects: { skill: 2 },
     verified: true,
-    // Foto da carta: Skill 2 no canto, custo 3, sem hexágono de pontos.
+    playActions: [{ do: "affectOthers", effects: { clank: 1 } }],
   },
   {
     id: "tunnel-guide",
@@ -496,7 +489,7 @@ export const DUNGEON_DECK: CardDefinition[] = [
     playEffects: { skill: 2, clank: -2 },
     points: 2,
     verified: true,
-    // Nota: -2 Clank. Gemas custam 2 Skill a menos nesse turno. Desconto temporário não modelado.
+    playActions: [{ do: "perk", perks: { gemDiscount: 2 } }],
   },
   {
     id: "invoker-of-the-ancients",
@@ -531,14 +524,14 @@ export const DUNGEON_DECK: CardDefinition[] = [
     id: "rebel-miner",
     name: "Rebel Miner",
     nomePt: "Minerador Rebelde",
-    descriptionPt: "Ganhe 2 Moedas. Se você tiver um Companheiro em jogo, compre 1 carta.",
+    descriptionPt: "Ganhe 2 Moedas. Se você tiver outro Companheiro em jogo, compre 1 carta.",
     kind: "item",
     isCompanion: true,
     skillCost: 2,
     playEffects: { gold: 2 },
     points: 1,
     verified: true,
-    // Nota: Se você tem um companheiro na área de jogo, puxe uma carta. Condicional não modelado.
+    playBonuses: [{ when: "hasOtherCompanion", actions: [{ do: "gain", effects: { drawCards: 1 } }], description: "1 carta" }],
   },
   {
     id: "monkey-bot-3000",
@@ -579,70 +572,79 @@ export const DUNGEON_DECK: CardDefinition[] = [
     points: 2,
     playActions: [
       {
-        do: "choose",
-        options: [
-          { icon: "swords", amount: 3, label: "Swords +3", actions: [{ do: "gain", effects: { swords: 3 } }] },
-          { icon: "gold", amount: 2, label: "Moedas +2", actions: [{ do: "gain", effects: { gold: 2 } }] },
-          { icon: "heal", amount: 1, label: "Cura 1", actions: [{ do: "gain", effects: { heal: 1 } }] },
+        do: "discard",
+        prompt: "Descarte uma carta para escolher um efeito",
+        then: [
+          {
+            do: "choose",
+            options: [
+              { icon: "swords", amount: 3, label: "Swords +3", actions: [{ do: "gain", effects: { swords: 3 } }] },
+              { icon: "gold", amount: 2, label: "Moedas +2", actions: [{ do: "gain", effects: { gold: 2 } }] },
+              { icon: "heal", amount: 1, label: "Cura 1", actions: [{ do: "gain", effects: { heal: 1 } }] },
+            ],
+          },
         ],
       },
     ],
-    verified: true,
-    // Nota: Descarte uma carta para escolher um dos seguintes: +3 Swords -OU- +2 Moedas
-    // -OU- +1 Coração. ⚠️ O requisito de descartar uma carta primeiro NÃO é modelado
-    // (exigiria escolher qual carta da mão descartar) — a escolha do efeito em si já é.
   },
   {
     id: "dwarven-peddler",
     name: "Dwarven Peddler",
     nomePt: "Vendedor Anão",
-    descriptionPt:
-      "Ganhe 1 Bota e 2 Moedas. Vale 4 pontos se você tiver pelo menos 2 dos seguintes: Cálice, Ovo de Dragão e Ídolo de Macaco.",
+    descriptionPt: "Ganhe 1 Bota e 2 Moedas. Vale 4 pontos se você tiver dois destes: Cálice, Ovo de Dragão e Ídolo de Macaco.",
     kind: "item",
     isCompanion: true,
     skillCost: 4,
     playEffects: { boots: 1, gold: 2 },
     verified: true,
-    // Nota: Vale 4 pontos se você tem pelo menos 2 dos seguintes: Cálice, Ovo de Dragão e Ídolo de Macaco.
+    endGameBonus: { when: "hasTwoRelics", points: 4 },
   },
   {
     id: "master-burglar",
     name: "Master Burglar",
     nomePt: "Mestre Ladrão",
-    descriptionPt: "Ganhe 2 Skill. Jogue um Burgle da sua mão ou descarte para o lixo (trash).",
+    descriptionPt: "Ganhe 2 Skill. No fim do turno, um Furtar da sua área de jogo ou do descarte sai do baralho.",
     kind: "item",
     isCompanion: true,
     skillCost: 3,
     playEffects: { skill: 2 },
     points: 2,
     verified: true,
-    // Nota: Jogue um Burgle da sua mão ou descarte para o lixo (trash). Ação de "trash" específica não modelada.
+    playActions: [{ do: "trashAtTurnEnd", cardId: "burgle" }],
   },
   {
     id: "mister-whiskers",
     name: "Mister Whiskers",
     nomePt: "Senhor Bigodes",
-    descriptionPt: "O Dragão ataca -OU- remova 2 Clank!. Ao ser revelada na Fileira da Masmorra, dispara um ataque do dragão.",
+    descriptionPt: "O dragão ataca -OU- remova 2 Clank!. Ao ser revelada na Fileira da Masmorra, dispara um ataque do dragão.",
     kind: "item",
     isCompanion: true,
     skillCost: 1,
     points: 1,
     triggersDragonAttack: true,
     verified: true,
-    // Nota: O Dragão ataca -OU- -2 Clank (escolha não modelada). Ao revelar, ataque do dragão.
+    playActions: [
+      {
+        do: "choose",
+        options: [
+          { icon: "dragon", label: "O dragão ataca", actions: [{ do: "dragonAttack" }] },
+          { icon: "clank", amount: -2, label: "Remover 2 Clank!", actions: [{ do: "gain", effects: { clank: -2 } }] },
+        ],
+      },
+    ],
   },
   {
     id: "archaeologist",
     name: "Archaeologist",
     nomePt: "Arqueólogo",
-    descriptionPt: "Compre 1 carta. Se você possuir um Ídolo de Macaco, ganhe +2 Skill.",
+    descriptionPt: "Compre 1 carta. Se você tiver um Ídolo de Macaco, ganhe +2 Skill.",
     kind: "item",
     isCompanion: true,
     skillCost: 2,
     playEffects: { drawCards: 1 },
     points: 1,
     verified: true,
-    // Nota: Se você possui um Ídolo de Macaco, +2 Skill. Condicional não modelado.
+    playBonuses: [{ when: "hasMonkeyIdol", actions: [{ do: "gain", effects: { skill: 2 } }], description: "+2 Skill" }],
   },
   {
     id: "queen-of-hearts",
@@ -655,98 +657,98 @@ export const DUNGEON_DECK: CardDefinition[] = [
     playEffects: { skill: 3, swords: 1 },
     points: 3,
     verified: true,
-    // Nota: Se tiver uma coroa, a carta vale +1 Coração (cura). Condicional não modelado.
+    playBonuses: [{ when: "hasCrown", actions: [{ do: "gain", effects: { heal: 1 } }], description: "cura de 1" }],
   },
   {
     id: "rebel-captain",
     name: "Rebel Captain",
     nomePt: "Capitão Rebelde",
-    descriptionPt: "Ganhe 2 Skill. Se você tiver um Companheiro em jogo, compre 1 carta.",
+    descriptionPt: "Ganhe 2 Skill. Se você tiver outro Companheiro em jogo, compre 1 carta.",
     kind: "item",
     isCompanion: true,
     skillCost: 3,
     playEffects: { skill: 2 },
     points: 1,
     verified: true,
-    // Nota: Se você tem um companheiro na área de jogo, puxe uma carta. Condicional não modelado.
+    playBonuses: [{ when: "hasOtherCompanion", actions: [{ do: "gain", effects: { drawCards: 1 } }], description: "1 carta" }],
   },
   {
     id: "rebel-scout",
     name: "Rebel Scout",
     nomePt: "Batedor Rebelde",
-    descriptionPt: "Ganhe 2 Botas. Se você tiver um Companheiro em jogo, compre 1 carta.",
+    descriptionPt: "Ganhe 2 Botas. Se você tiver outro Companheiro em jogo, compre 1 carta.",
     kind: "item",
     isCompanion: true,
     skillCost: 3,
     playEffects: { boots: 2 },
     points: 1,
     verified: true,
-    // Nota: Se você tem um companheiro na área de jogo, puxe uma carta. Condicional não modelado.
+    playBonuses: [{ when: "hasOtherCompanion", actions: [{ do: "gain", effects: { drawCards: 1 } }], description: "1 carta" }],
   },
   {
     id: "rebel-soldier",
     name: "Rebel Soldier",
     nomePt: "Soldado Rebelde",
-    descriptionPt: "Ganhe 2 Swords. Se você tiver um Companheiro em jogo, compre 1 carta.",
+    descriptionPt: "Ganhe 2 Swords. Se você tiver outro Companheiro em jogo, compre 1 carta.",
     kind: "item",
     isCompanion: true,
     skillCost: 2,
     playEffects: { swords: 2 },
     points: 1,
     verified: true,
-    // Nota: Se você tem um companheiro na área de jogo, puxe uma carta. Condicional não modelado.
+    playBonuses: [{ when: "hasOtherCompanion", actions: [{ do: "gain", effects: { drawCards: 1 } }], description: "1 carta" }],
   },
   {
     id: "treasure-hunter",
     name: "Treasure Hunter",
     nomePt: "Caçador de Tesouros",
-    descriptionPt:
-      "Ganhe 2 Skill e 2 Swords. Troque uma carta na Fileira da Masmorra por outra do monte; se a nova carta tiver o símbolo de ataque do dragão, ignore o ataque.",
+    descriptionPt: "Ganhe 2 Skill e 2 Swords. Troque uma carta da Fileira da Masmorra por outra do monte, ignorando o símbolo do dragão.",
     kind: "item",
     isCompanion: true,
     skillCost: 3,
     playEffects: { skill: 2, swords: 2 },
     points: 1,
     verified: true,
-    // Nota: Troque uma carta na Dungeon Row por outra do monte. Se a nova carta tiver
-    // símbolo de ataque do dragão, ignore o ataque. Troca de carta não modelada.
+    playActions: [{ do: "replaceInRow" }],
   },
   {
     id: "mountain-king",
     name: "The Mountain King",
     nomePt: "O Rei da Montanha",
-    descriptionPt: "Ganhe 2 Skill, 1 Bota e 1 Sword (2 Swords e 2 Botas se você tiver uma coroa).",
+    descriptionPt: "Ganhe 2 Skill, 1 Sword e 1 Bota. Se você tiver uma coroa, ganhe +1 Sword e +1 Bota.",
     kind: "item",
     isCompanion: true,
     skillCost: 6,
     playEffects: { skill: 2, boots: 1, swords: 1 },
     points: 3,
     verified: true,
-    // Nota: Se tiver uma coroa, vale +2 Swords e +2 Boots (em vez de +1/+1). Condicional não modelado.
+    playBonuses: [
+      { when: "hasCrown", actions: [{ do: "gain", effects: { swords: 1, boots: 1 } }], description: "+1 Sword e +1 Bota" },
+    ],
   },
   {
     id: "the-duke",
     name: "The Duke",
     nomePt: "O Duque",
-    descriptionPt: "Ganhe 2 Skill e 2 Swords. Vale +1 ponto para cada 5 Moedas que você tiver no fim de jogo.",
+    descriptionPt: "Ganhe 2 Skill e 2 Swords. Vale 1 ponto para cada 5 Moedas que você tiver no fim do jogo.",
     kind: "item",
     isCompanion: true,
     skillCost: 5,
     playEffects: { skill: 2, swords: 2 },
     verified: true,
-    // Nota: Vale +1 ponto por cada 5 moedas que você tiver no fim de jogo. Pontuação escalável não modelada (pontos base = 0).
+    endGameScaling: { per: "gold", every: 5, points: 1 },
   },
   {
     id: "wizard",
     name: "Wizard",
     nomePt: "Mago",
-    descriptionPt: "Ganhe 3 Skill. Vale +2 pontos para cada Tomo Secreto que você tiver no fim de jogo.",
+    descriptionPt: "Ganhe 3 Skill. Vale 2 pontos para cada Tomo Secreto que você tiver no fim do jogo.",
     kind: "item",
     isCompanion: true,
     skillCost: 6,
     playEffects: { skill: 3 },
     verified: true,
-    // Nota: Vale +2 pontos para cada Tomo Secreto que você tem no fim de jogo. Pontuação escalável não modelada (pontos base = 0).
+    endGameScaling: { per: "card", cardId: "secret-tome", every: 1, points: 2 },
   },
   // --- Dispositivos (Devices) ---
   {
@@ -783,15 +785,20 @@ export const DUNGEON_DECK: CardDefinition[] = [
     id: "dragon-shrine",
     name: "Dragon Shrine",
     nomePt: "Altar do Dragão",
-    descriptionPt:
-      "PERIGO — enquanto estiver na Fileira da Masmorra, ataques do dragão puxam +1 cubo extra. USE: 2 Moedas -OU- jogue uma carta fora (trash).",
+    descriptionPt: "PERIGO — enquanto estiver na Fileira da Masmorra, ataques do dragão puxam +1 cubo. USE: 2 Moedas -OU- jogue fora uma carta da área de jogo ou do descarte.",
     kind: "device",
     skillCost: 4,
     isDanger: true,
     verified: true,
-    // Nota: PERIGO — CONFIRMADO por foto da carta física: "Enquanto esta carta
-    // permanecer na Fileira da Masmorra, os ataques do dragão compram +1 cubo."
-    // USE: 2 Moedas -OU- Jogue uma carta fora da sua mão/descarte (trash). Escolha não modelada.
+    acquireActions: [
+      {
+        do: "choose",
+        options: [
+          { icon: "gold", amount: 2, label: "Moedas +2", actions: [{ do: "gain", effects: { gold: 2 } }] },
+          { icon: "trash", label: "Jogar fora uma carta", actions: [{ do: "trash" }] },
+        ],
+      },
+    ],
   },
   {
     id: "the-vault",
@@ -911,14 +918,13 @@ export const DUNGEON_DECK: CardDefinition[] = [
     id: "watcher",
     name: "Watcher",
     nomePt: "Observador",
-    descriptionPt: "Ao ser revelada, todos os jogadores ganham +1 Clank!. DERROTA: ganhe 3 Moedas; todos os outros jogadores ganham +1 Clank!.",
+    descriptionPt: "Ao ser revelado, todos os jogadores ganham +1 Clank!. DERROTA: ganhe 3 Moedas; os outros jogadores ganham +1 Clank!.",
     kind: "monster",
     swordCost: 3,
     acquireEffects: { gold: 3 },
     arriveEffects: { clank: 1 },
     verified: true,
-    // Nota: Ao revelar, todos os jogadores ganham +1 Clank. DERROTA: +3 Moedas, todos os
-    // OUTROS jogadores ganham +1 Clank (esse segundo efeito "só outros" não modelado).
+    acquireActions: [{ do: "affectOthers", effects: { clank: 1 } }],
   },
   {
     id: "overlord",

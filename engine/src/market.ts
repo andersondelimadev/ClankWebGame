@@ -40,6 +40,7 @@ const crown: MarketItem = {
   deliver: (player, market) => {
     const value = market.crownsAvailable.shift()!;
     player.points += value;
+    player.crowns += 1;
     return `comprou uma coroa (${value} pontos).`;
   },
 };

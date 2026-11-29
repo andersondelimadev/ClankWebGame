@@ -69,6 +69,8 @@ export class ClankRoomState extends Schema {
   @type("string") pendingJson = "";
   /** Código amigável de 4 dígitos (ver `roomCodes.ts`) — o que o jogador digita/vê, não o id interno do Colyseus. */
   @type("string") roomCode = "";
+  /** Skill a menos no preço das Gemas neste turno. */
+  @type("number") gemDiscount = 0;
   /** Velocidade dos bots (`BotSpeed`) e se quem está na sala pode mudá-la. */
   @type("string") botSpeed: BotSpeed = "normal";
   @type("boolean") paceAdjustable = false;

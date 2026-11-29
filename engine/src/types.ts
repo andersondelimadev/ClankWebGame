@@ -1,4 +1,4 @@
-import type { CardAction, ChoiceOption } from "./cardActions.js";
+import type { CardAction, ChoiceOption, PickTarget } from "./cardActions.js";
 
 /**
  * Os três recursos reais do turno — Clank! não usa dados em nenhum momento. Zerados a
@@ -90,17 +90,33 @@ export interface PendingDiscardChoice {
   then: CardAction[];
 }
 
+/** O jogador precisa apontar um alvo: uma carta sua, uma da fileira ou uma sala. */
+export interface PendingPick {
+  type: "pick";
+  cardId: string;
+  cardName: string;
+  /** O pedido, como a tela o mostra. */
+  prompt: string;
+  targets: PickTarget[];
+}
+
 /**
  * Decisão que o jogador da vez precisa tomar antes de qualquer outra ação. Existe no
  * máximo UMA por vez. Para criar um tipo novo: interface com `type`, entrada nesta união
  * e regra em `pending.ts` (o compilador aponta o que faltar).
  */
-export type PendingAction = PendingChoice | PendingTeleport | PendingDiscardChoice;
+export type PendingAction = PendingChoice | PendingTeleport | PendingDiscardChoice | PendingPick;
 export type PendingType = PendingAction["type"];
 export type PendingOf<T extends PendingType> = Extract<PendingAction, { type: T }>;
 
 /** Condições "se você..." que uma carta pode exigir — implementadas em `conditions.ts`. */
-export type ConditionId = "hasArtifact" | "hasMastery";
+export type ConditionId =
+  | "hasArtifact"
+  | "hasMastery"
+  | "hasMonkeyIdol"
+  | "hasCrown"
+  | "hasOtherCompanion"
+  | "hasTwoRelics";
 
 /** Pontos de fim de jogo que a carta só vale quando a condição é cumprida. */
 export interface EndGameBonus {
@@ -108,7 +124,13 @@ export interface EndGameBonus {
   points: number;
 }
 
-/** Efeito extra ao JOGAR a carta, só quando a condição vale (ex: Kobold Merchant). */
+/** Pontos de fim de jogo por quantidade: `points` a cada `every` unidades. */
+export type EndGameScaling = { every: number; points: number } & ({ per: "gold" } | { per: "card"; cardId: string });
+
+/**
+ * Efeito extra de uma carta jogada, quando a condição vale — no momento em que é jogada ou
+ * depois, no mesmo turno (manual: "regardless of the order").
+ */
 export interface ConditionalBonus {
   when: ConditionId;
   actions: CardAction[];
@@ -147,6 +169,8 @@ export interface CardDefinition {
   points?: number;
   /** Pontos condicionais, somados a `points` na pontuação final (ex: Dragon's Eye). */
   endGameBonus?: EndGameBonus;
+  /** Pontos que dependem de quantidade (ex: The Duke, Wizard). */
+  endGameScaling?: EndGameScaling;
   /**
    * `true` = nome e valores conferidos contra uma fonte real sobre o jogo oficial.
    * `false`/ausente = valores estimados por mim, ainda não confirmados — ver aviso em cards.ts.
@@ -184,7 +208,7 @@ export interface CardDefinition {
   playActions?: CardAction[];
   /** O mesmo, ao ADQUIRIR ou VENCER a carta ("ACQUIRE", "DEFEAT" e o "USE" dos Devices). */
   acquireActions?: CardAction[];
-  /** Bônus condicionais ao jogar a carta. */
+  /** Bônus condicionais da carta jogada. */
   playBonuses?: ConditionalBonus[];
   /**
    * Devolve esse tanto de cubos PRETOS ao saco (até o teto de `BLACK_CUBE_COUNT`) ao
@@ -362,6 +386,10 @@ export interface PlayerState {
   pendingClankOffset: number;
   /** Nomes dos Ídolos de Macaco carregados (cada um vale MONKEY_IDOL_VALUE pontos, já somados em `points` ao pegar). */
   monkeyIdolsHeld: string[];
+  /** Coroas compradas no Mercado (os pontos já estão em `points`). */
+  crowns: number;
+  /** Segredos que ficam com o jogador até o fim (Cálice, Ovo de Dragão), pelo nome. */
+  secretsHeld: string[];
 }
 
 /** Valor em pontos de cada Ídolo de Macaco — CONFIRMADO (3 tokens, 5 pontos cada). */

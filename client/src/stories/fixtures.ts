@@ -61,6 +61,8 @@ export function room(overrides: Partial<RoomSnapshot> = {}): RoomSnapshot {
     pendingChoice: null,
     pendingTeleport: null,
     pendingDiscardChoice: null,
+    pendingPick: null,
+    gemDiscount: 0,
     roomCode: "4827",
     botSpeed: "normal",
     paceAdjustable: true,

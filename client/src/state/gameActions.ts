@@ -19,6 +19,7 @@ export const gameActions = {
   takeArtifact: () => play("take_artifact"),
   resolveChoice: (optionIndex: number) => play("resolve_choice", optionIndex),
   resolveDiscardChoice: (cardId: string) => play("resolve_discard_choice", cardId),
+  resolvePick: (targetIndex: number) => play("resolve_pick", targetIndex),
   leaveDungeon: () => play("leave_dungeon"),
   buyMarketItem: (item: MarketItemId) => play("buy_market_item", item),
   endTurn: () => play("end_turn"),

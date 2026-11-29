@@ -105,6 +105,8 @@ function playGame(seed: number) {
       if (game.state.phase !== "playing" || !pending) return;
       if (pending.type === "choice") {
         attempt("choice", () => game.resolveChoice(player.id, Math.floor(choose() * pending.options.length)));
+      } else if (pending.type === "pick") {
+        attempt("pick", () => game.resolvePick(player.id, Math.floor(choose() * pending.targets.length)));
       } else if (pending.type === "discard") {
         attempt("discard", () => game.resolveDiscardChoice(player.id, pick(player.hand)));
       } else {
@@ -197,7 +199,7 @@ describe("caracterização do motor (partidas com semente)", () => {
   it("emite todos os tipos de evento", () => {
     // `Record` obriga a listar cada tipo: evento novo não compila sem entrar aqui.
     const expected: Record<GameEvent["type"], true> = {
-      cardPlayed: true, cardAcquired: true, monsterDefeated: true, clankChanged: true, itemBought: true,
+      cardPlayed: true, cardTrashed: true, rowCardReplaced: true, cardAcquired: true, monsterDefeated: true, clankChanged: true, itemBought: true,
       playerMoved: true, roomEffect: true, treasureObtained: true, playerEscaped: true,
       dragonAttacked: true, playerDamaged: true, playerKnockedOut: true, countdownAdvanced: true,
       turnChanged: true, gameEnded: true,

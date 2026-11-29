@@ -2,6 +2,7 @@
 import type { QueuedAction } from "./cardActions.js";
 import type { DungeonRowState } from "./dungeonRow.js";
 import type { GameEvent } from "./events.js";
+import type { TurnState } from "./turnState.js";
 import type {
   CountdownState,
   MarketState,
@@ -31,4 +32,6 @@ export interface GameState extends CountdownState, TreasureState {
   pending: PendingAction | null;
   /** Ações de cartas que ainda vão acontecer; param enquanto houver uma decisão pendente. */
   queue: QueuedAction[];
+  /** O que vale só durante o turno atual. */
+  turn: TurnState;
 }

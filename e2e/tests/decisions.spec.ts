@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { Player } from "../support/player";
 
-test("teleporte, escolha e descarte abrem, são respondidos e fecham", async ({ page }) => {
+test("teleporte, escolha, descarte e alvo abrem, são respondidos e fecham", async ({ page }) => {
   // "Cobaia" é o nome que o servidor de teste reconhece (ver support/rig.mjs).
   const ana = new Player(page);
   await ana.createRoom("Cobaia");
@@ -15,6 +15,9 @@ test("teleporte, escolha e descarte abrem, são respondidos e fecham", async ({ 
   await expect(ana.teleportBanner).toBeHidden();
 
   await ana.handCards.last().click();
+  // O Boticário pede o descarte antes de oferecer a escolha.
+  await expect(page.getByRole("dialog", { name: "Boticário: descarte uma carta" })).toBeVisible();
+  await ana.decisionDialog.getByRole("button").first().click();
   await expect(page.getByRole("dialog", { name: "Boticário: escolha um efeito" })).toBeVisible();
   await ana.decisionDialog.getByRole("button", { name: /Moedas/ }).click();
   await expect(ana.decisionDialog).toBeHidden();
@@ -27,6 +30,16 @@ test("teleporte, escolha e descarte abrem, são respondidos e fecham", async ({ 
   await expect(ana.decisionDialog).toBeHidden();
   // Sai uma carta descartada e entram duas.
   await expect(ana.handCards).toHaveCount(cards + 1);
+
+  await ana.handCards.last().click();
+  const target = page.getByRole("dialog", { name: /^Caçador de Tesouros: / });
+  await expect(target).toBeVisible();
+  const replaced = await target.getByRole("button").first().getAttribute("aria-label");
+  await target.getByRole("button").first().click();
+  await expect(target).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Eventos" }).locator("xpath=following-sibling::ul")).toContainText(
+    `Cobaia trocou ${replaced!.replace(" (Masmorra)", "")} na Masmorra`,
+  );
 
   expect(ana.errors).toEqual([]);
 });

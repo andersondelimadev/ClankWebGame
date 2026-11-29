@@ -1,50 +1,44 @@
 /**
  * Controlador da partida (GRASP): recebe as ações dos jogadores, confere se podem ser
- * feitas e coordena os módulos que conhecem cada regra.
+ * feitas e coordena os módulos que conhecem cada regra. O texto das cartas é executado por
+ * `cardRunner.ts`.
  */
 import { acquisitionOf, payForCard } from "./acquisition.js";
-import { runAction } from "./actions.js";
 import { BOARD } from "./board.js";
-import type { CardAction } from "./cardActions.js";
+import { CardRunner } from "./cardRunner.js";
 import { getCard, RESERVE_INFINITE } from "./cards.js";
-import { CONDITIONS } from "./conditions.js";
 import { Dangers } from "./dangers.js";
 import type { Rng } from "./deck.js";
-import { returnBlackCubes } from "./dragon.js";
 import { cardInSlot, refillSlot } from "./dungeonRow.js";
-import { applyCardEffects } from "./effects.js";
 import type { CardSource } from "./events.js";
 import { finishIfOver } from "./gameEnd.js";
 import { createJournal, type Journal } from "./journal.js";
 import { buyFromMarket } from "./market.js";
 import { payTunnel, requireAdjacentRoom } from "./movement.js";
 import { PENDING_RULES } from "./pending.js";
+import { resolveTarget } from "./picks.js";
 import { ROOM_ENTRY_EFFECTS } from "./roomEntry.js";
 import { createGameState } from "./setup.js";
 import type { GameState } from "./state.js";
+import { removeMarked } from "./trash.js";
 import { claimArtifact } from "./treasures.js";
 import { clearTurnArea, drawNewHand, findNextPlayerIndex } from "./turn.js";
-import type {
-  CardDefinition,
-  CardEffects,
-  MarketItemId,
-  PendingAction,
-  PendingOf,
-  PendingType,
-  PlayerState,
-} from "./types.js";
+import { createTurnState } from "./turnState.js";
+import type { CardDefinition, CardEffects, MarketItemId, PendingOf, PendingType, PlayerState } from "./types.js";
 
 export class GameEngine {
   state: GameState;
   private rng: Rng;
   private journal: Journal;
   private dangers: Dangers;
+  private cards: CardRunner;
 
   constructor(playerInfos: { id: string; name: string }[], rng: Rng = Math.random) {
     this.rng = rng;
     this.state = createGameState(playerInfos, rng);
     this.journal = createJournal(this.state);
     this.dangers = new Dangers(this.state, rng, this.journal);
+    this.cards = new CardRunner(this.state, rng, this.journal, this.dangers);
   }
 
   get currentPlayer(): PlayerState {
@@ -88,58 +82,29 @@ export class GameEngine {
     return { player, pending: pending as PendingOf<T> };
   }
 
-  private setPending(pending: PendingAction) {
-    // Falha alto em vez de sobrescrever em silêncio uma decisão que o jogador ainda deve.
-    if (this.state.pending) throw new Error(`Já existe uma decisão pendente ("${this.state.pending.cardName}").`);
-    this.state.pending = pending;
+  /** Depois de qualquer ação: o que as cartas ainda fazem, nocaute e fim de partida. */
+  private afterAction(player: PlayerState) {
+    this.cards.settle(player);
+    this.passTurnIfKnockedOut(player);
+    finishIfOver(this.state, this.journal);
   }
 
-  /** Põe as ações de uma carta no fim da fila. */
-  private schedule(card: CardDefinition, actions: CardAction[] = []) {
-    this.state.queue.push(...actions.map((action) => ({ cardId: card.id, action })));
-  }
-
-  /** Continuação de uma decisão: acontece antes do que já estava esperando. */
-  private continueWith(cardId: string, actions: CardAction[]) {
-    this.state.queue.unshift(...actions.map((action) => ({ cardId, action })));
-  }
-
-  /** Executa a fila até acabar ou até uma ação pedir uma decisão ao jogador. */
-  private runQueue(player: PlayerState) {
-    while (!this.state.pending) {
-      const next = this.state.queue.shift();
-      if (!next) return;
-      const context = {
-        player,
-        card: getCard(next.cardId),
-        applyEffects: (effects: CardEffects) => this.applyEffects(player, effects),
-        setPending: (pending: PendingAction) => this.setPending(pending),
-        log: this.journal.log,
-      };
-      runAction(context, next.action);
-    }
-  }
-
-  /**
-   * Resolve uma escolha "X -OU- Y" pendente — só o jogador da vez pode chamar, e só quando
-   * houver uma escolha pendente pra ele. Não passa pelo guard normal de
-   * `requireCurrentPlayer` de propósito (esse guard bloqueia justamente enquanto há uma
-   * escolha pendente).
-   */
+  /** Resolve uma escolha "X -OU- Y" pendente. */
   resolveChoice(playerId: string, optionIndex: number) {
     const { player, pending } = this.requirePending(playerId, "choice");
     const option = Number.isInteger(optionIndex) ? pending.options[optionIndex] : undefined;
     if (!option) throw new Error(`Opção ${optionIndex} inválida (a carta tem ${pending.options.length} opções).`);
+    if (option.unavailable) throw new Error(option.unavailable);
 
     this.state.pending = null;
     this.journal.log(`${player.name} escolheu "${option.label}" em ${pending.cardName}.`);
-    this.continueWith(pending.cardId, option.actions);
-    this.runQueue(player);
+    this.cards.resume(pending.cardId, option.actions);
+    this.afterAction(player);
   }
 
   /**
-   * Resolve um descarte pendente (ex: Sleight of Hand) — mesmo padrão de `resolveChoice`.
-   * `discardCardId` precisa estar na mão atual (a carta que criou o pendente já saiu dela).
+   * Resolve um descarte pendente (ex: Sleight of Hand). `discardCardId` precisa estar na mão
+   * atual (a carta que criou o pendente já saiu dela).
    */
   resolveDiscardChoice(playerId: string, discardCardId: string) {
     const { player, pending } = this.requirePending(playerId, "discard");
@@ -151,17 +116,27 @@ export class GameEngine {
     player.discardPile.push(discardCardId);
     this.state.pending = null;
     const drawn = pending.then.reduce((sum, a) => sum + (a.do === "gain" ? (a.effects.drawCards ?? 0) : 0), 0);
-    this.continueWith(pending.cardId, pending.then);
-    this.runQueue(player);
+    this.cards.resume(pending.cardId, pending.then);
+    this.afterAction(player);
     const reward = drawn > 0 ? ` e comprou ${drawn} carta(s)` : "";
     this.journal.log(`${player.name} descartou ${discardedCard.nomePt} (${pending.cardName})${reward}.`);
   }
 
+  /** Aponta um dos alvos que uma carta pediu (ver `PickTarget`). */
+  resolvePick(playerId: string, targetIndex: number) {
+    const { player, pending } = this.requirePending(playerId, "pick");
+    const target = Number.isInteger(targetIndex) ? pending.targets[targetIndex] : undefined;
+    if (!target) throw new Error(`Alvo ${targetIndex} inválido (há ${pending.targets.length}).`);
+
+    this.state.pending = null;
+    resolveTarget(this.cards.context(player, pending.cardId), target);
+    this.afterAction(player);
+  }
+
   /**
-   * Resolve um Teleporte pendente — move o jogador pra uma sala ADJACENTE (mesmo grafo de
-   * túneis de `movePlayer`), mas ignorando custo de Boots/monstro/cadeado (CONFIRMADO no
-   * manual: "You do not need to use Boots or fight any monsters in the tunnel"). Aplica os
-   * mesmos efeitos de ENTRAR na sala de destino que `movePlayer`.
+   * Resolve um Teleporte pendente — move o jogador para uma sala ligada à atual, sem custo
+   * de Boots, monstro, cadeado nem mão única (CONFIRMADO no manual). Os efeitos de ENTRAR na
+   * sala valem como em `movePlayer`.
    */
   teleportTo(playerId: string, toRoomId: string) {
     const { player, pending } = this.requirePending(playerId, "teleport");
@@ -171,15 +146,7 @@ export class GameEngine {
     this.enterRoom(player, toRoomId);
     this.journal.log(`${player.name} teleportou para ${BOARD.rooms[toRoomId]?.name ?? toRoomId} usando ${pending.cardName}.`);
     this.state.pending = null;
-    this.runQueue(player);
-    finishIfOver(this.state, this.journal);
-  }
-
-  /** Aplica efeitos de carta ou token (ver `effects.ts`) e anuncia a mudança de Clank!. */
-  private applyEffects(player: PlayerState, effects: CardEffects | undefined) {
-    if (!effects) return;
-    const { clankChange } = applyCardEffects(player, effects, this.rng);
-    if (clankChange !== 0) this.journal.emit({ type: "clankChanged", playerId: player.id, delta: clankChange });
+    this.afterAction(player);
   }
 
   /**
@@ -188,7 +155,7 @@ export class GameEngine {
    */
   movePlayer(playerId: string, toRoomId: string) {
     const player = this.requireCurrentPlayer(playerId);
-    const damage = payTunnel(player, toRoomId);
+    const damage = payTunnel(player, toRoomId, this.state.turn.perks.ignoreTunnelMonsters);
 
     this.journal.emit({ type: "playerMoved", playerId, from: player.roomId, to: toRoomId, by: "tunnel" });
     if (damage > 0) {
@@ -196,7 +163,7 @@ export class GameEngine {
       this.journal.log(`${player.name} levou ${damage} de dano passando por um túnel com monstro.`);
     }
     this.enterRoom(player, toRoomId);
-    finishIfOver(this.state, this.journal);
+    this.afterAction(player);
   }
 
   /** Coloca o peão na sala e aplica os efeitos de chegada (ver `roomEntry.ts`). */
@@ -206,10 +173,11 @@ export class GameEngine {
     if (!room) return;
     const entry = {
       state: this.state,
+      turn: this.state.turn,
       player,
       room,
       rng: this.rng,
-      applyEffects: (effects: CardEffects) => this.applyEffects(player, effects),
+      applyEffects: (effects: CardEffects) => this.cards.gain(player, effects),
     };
     for (const effect of ROOM_ENTRY_EFFECTS) {
       const outcome = effect(entry);
@@ -241,6 +209,7 @@ export class GameEngine {
     }
 
     player.hasLeftDungeon = true;
+    removeMarked(player, this.state.turn.trashAtEnd);
     this.journal.log(`${player.name} escapou da masmorra!`);
     this.journal.emit({ type: "playerEscaped", playerId });
     this.dangers.startCountdownIfNeeded(player);
@@ -261,6 +230,7 @@ export class GameEngine {
     const bought = buyFromMarket(item, player, this.state.market);
     this.journal.log(bought.log);
     this.journal.emit({ type: "itemBought", playerId, item: bought.item });
+    this.afterAction(player);
   }
 
   /** Pega o Artefato da sala atual (regras em `treasures.ts`). */
@@ -270,6 +240,7 @@ export class GameEngine {
     const value = claimArtifact(this.state, player, room);
     this.journal.log(`${player.name} pegou um artefato (${value} pontos) em ${room.name}! O dragão está mais irritado.`);
     this.journal.emit({ type: "treasureObtained", playerId, roomId: room.id, treasure: { kind: "artifact", value } });
+    this.afterAction(player);
   }
 
   /** Joga uma carta da mão (por id) — aplica os efeitos e move pro monte "jogadas nesta rodada". */
@@ -285,10 +256,10 @@ export class GameEngine {
     // jogadores estão fazendo (carta jogada, recursos ganhos), não só o resultado final.
     this.journal.log(`${player.name} jogou ${card.nomePt}.`);
     this.journal.emit({ type: "cardPlayed", playerId, cardId });
-    this.applyEffects(player, card.playEffects);
-    this.schedule(card, card.playActions);
-    this.runQueue(player);
-    this.applyPlayBonuses(player, card);
+    this.cards.gain(player, card.playEffects);
+    this.cards.schedule(cardId, card.playActions);
+    this.cards.watchBonuses(card);
+    this.afterAction(player);
   }
 
   /**
@@ -298,26 +269,12 @@ export class GameEngine {
    * N round-trips desnecessários pro servidor (a causa raiz do bug de "cartas fantasma"
    * era outra — ver comentário no client em `GameScreen.tsx` sobre o AnimatePresence —
    * mas continuar atômico aqui ainda é a escolha certa por simplicidade e performance).
-   * Para automaticamente (sem erro) se alguma carta gerar uma escolha pendente ou um
-   * Teleporte pendente — não dá pra continuar jogando até isso ser resolvido.
+   * Para automaticamente (sem erro) se alguma carta pedir uma decisão ou encerrar a vez.
    */
   playAllCards(playerId: string) {
     const player = this.requireCurrentPlayer(playerId);
-    while (player.hand.length > 0 && !this.state.pending) {
+    while (player.hand.length > 0 && !this.state.pending && this.currentPlayer === player && this.state.phase === "playing") {
       this.playCard(playerId, player.hand[0]);
-    }
-  }
-
-  /** Aplica os bônus condicionais da carta jogada (ver `CardDefinition.playBonuses`). */
-  private applyPlayBonuses(player: PlayerState, card: CardDefinition) {
-    for (const bonus of card.playBonuses ?? []) {
-      const condition = CONDITIONS[bonus.when];
-      if (!condition.isMet(player)) continue;
-      this.schedule(card, bonus.actions);
-      this.runQueue(player);
-      if (bonus.description) {
-        this.journal.log(`${player.name} ${condition.reason} — ${card.nomePt} rendeu ${bonus.description}.`);
-      }
     }
   }
 
@@ -339,12 +296,14 @@ export class GameEngine {
 
   /** Paga, guarda a carta no lugar certo, aplica o que ela dá e repõe a posição. */
   private takeFromRow(player: PlayerState, card: CardDefinition, slotIndex: number) {
-    payForCard(player, card);
+    payForCard(player, card, this.state.turn.perks.gemDiscount);
     const pile = acquisitionOf(card).joinsDeck ? player.discardPile : this.state.dungeonRow.discardPile;
     pile.push(card.id);
+    // A posição fica vazia antes do texto agir: a carta já saiu da fileira.
+    this.state.dungeonRow.slots[slotIndex] = null;
     this.gainCard(player, card, "dungeonRow");
     this.refillDungeonSlot(slotIndex);
-    this.passTurnIfKnockedOut(player);
+    this.afterAction(player);
   }
 
   /**
@@ -360,8 +319,9 @@ export class GameEngine {
 
     payForCard(player, card);
     if (acquisitionOf(card).joinsDeck) player.discardPile.push(cardId);
-    this.gainCard(player, card, "reserve");
     if (!RESERVE_INFINITE.has(cardId)) this.state.reserve.remaining[cardId] = remaining - 1;
+    this.gainCard(player, card, "reserve");
+    this.afterAction(player);
   }
 
   /** O que acontece quando uma carta é comprada ou um monstro é vencido. */
@@ -370,39 +330,15 @@ export class GameEngine {
     const origin = from === "reserve" ? "Reserva" : "Dungeon Row";
     this.journal.log(`${player.name} ${how.verb} ${card.nomePt} ${how.preposition} ${origin}.`);
     this.journal.emit({ type: how.eventType, playerId: player.id, cardId: card.id, from });
-    this.applyEffects(player, card.acquireEffects);
-    this.schedule(card, card.acquireActions);
-    this.runQueue(player);
-  }
-
-  /**
-   * ARRIVE — CONFIRMADO no manual oficial: efeito aplicado a TODOS os jogadores quando a
-   * carta é revelada pra repor a Dungeon Row, executado ANTES de qualquer Dragon Attack
-   * disparado pela mesma reposição (ver `refillDungeonSlot`). Ex: Watcher/Overlord/
-   * Archoverlord dão "+1 Clank!" a todos ao serem revelados.
-   */
-  private applyArriveEffects(card: CardDefinition) {
-    if (card.arriveEffects) {
-      // CONFIRMADO no manual oficial: "Cards that affect all players don't affect"
-      // quem já saiu da masmorra ou foi nocauteado.
-      for (const player of this.state.players) {
-        if (player.hasLeftDungeon || player.knockedOut) continue;
-        this.applyEffects(player, card.arriveEffects);
-      }
-      this.journal.log(`${card.nomePt} foi revelada na Dungeon Row — efeito de chegada aplicado a todos os jogadores.`);
-    }
-    if (card.returnsDragonCubes) {
-      const returned = returnBlackCubes(this.state.dragon, card.returnsDragonCubes);
-      if (returned > 0) {
-        this.journal.log(`${card.nomePt} foi revelada — ${returned} cubo(s) preto(s) volta(m) pro saco.`);
-      }
-    }
+    this.cards.gain(player, card.acquireEffects);
+    this.cards.schedule(card.id, card.acquireActions);
+    this.cards.settle(player);
   }
 
   private refillDungeonSlot(slotIndex: number) {
     const card = refillSlot(this.state.dungeonRow, slotIndex, this.rng);
     if (!card) return;
-    this.applyArriveEffects(card);
+    this.cards.reveal(card);
     if (card.triggersDragonAttack) this.dangers.dragonAttack();
   }
 
@@ -422,6 +358,7 @@ export class GameEngine {
       throw new Error(`${player.name} precisa jogar todas as cartas da mão antes de terminar o turno.`);
     }
 
+    removeMarked(player, this.state.turn.trashAtEnd);
     clearTurnArea(player);
     drawNewHand(player, this.rng);
 
@@ -436,13 +373,16 @@ export class GameEngine {
   private passTurnIfKnockedOut(player: PlayerState) {
     if (this.state.phase === "ended" || !player.knockedOut || this.currentPlayer !== player) return;
     this.state.pending = null;
-    this.state.queue = [];
+    removeMarked(player, this.state.turn.trashAtEnd);
     clearTurnArea(player);
     this.journal.log(`${player.name} foi nocauteado no próprio turno — a vez passou.`);
     this.advanceTurn();
   }
 
   private advanceTurn() {
+    // O que valia só neste turno (regras, bônus e ações à espera) termina aqui.
+    this.state.turn = createTurnState();
+    this.state.queue = [];
     const next = findNextPlayerIndex(this.state, (player) => this.dangers.countdownTurn(player));
     if (next === null) return;
     this.state.currentPlayerIndex = next;

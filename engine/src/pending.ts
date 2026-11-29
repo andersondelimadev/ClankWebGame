@@ -19,6 +19,10 @@ export const PENDING_RULES: Record<PendingType, PendingRule> = {
     blocked: (player, card) =>
       `${player} tem um teleporte pendente ("${card}") — resolva com teleportTo antes de continuar.`,
   },
+  pick: {
+    missing: "Não há alvo a escolher.",
+    blocked: (player, card) => `${player} precisa escolher um alvo ("${card}") — resolva com resolvePick antes de continuar.`,
+  },
   discard: {
     missing: "Não há descarte pendente.",
     blocked: (player, card) =>

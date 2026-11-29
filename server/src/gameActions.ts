@@ -21,4 +21,5 @@ export const GAME_ACTIONS: Record<string, GameAction> = {
   end_turn: (engine, id) => engine.endTurn(id),
   resolve_choice: (engine, id, option) => engine.resolveChoice(id, option as number),
   resolve_discard_choice: (engine, id, cardId) => engine.resolveDiscardChoice(id, cardId as string),
+  resolve_pick: (engine, id, target) => engine.resolvePick(id, target as number),
 };

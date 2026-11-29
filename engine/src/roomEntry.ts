@@ -6,10 +6,12 @@
 import type { Rng } from "./deck.js";
 import type { GameEvent } from "./events.js";
 import { claimMonkeyIdol, claimSecret } from "./treasures.js";
+import type { TurnState } from "./turnState.js";
 import { MONKEY_IDOL_VALUE, type CardEffects, type PlayerState, type RoomDefinition, type TreasureState } from "./types.js";
 
 export interface RoomEntry {
   state: TreasureState;
+  turn: TurnState;
   player: PlayerState;
   room: RoomDefinition;
   rng: Rng;
@@ -28,9 +30,11 @@ const healingFountain = ({ player, room }: RoomEntry): EntryOutcome => {
   };
 };
 
-const crystalCave = ({ player, room }: RoomEntry): EntryOutcome => {
-  if (!room.isCrystalCave || player.bootsExhausted) return undefined;
+const crystalCave = ({ turn, player, room }: RoomEntry): EntryOutcome => {
+  if (!room.isCrystalCave || player.bootsExhausted || turn.perks.ignoreCrystalCaves) return undefined;
   player.bootsExhausted = true;
+  // Guardados: uma carta jogada depois pode liberar a passagem e devolvê-los.
+  turn.bootsLost += player.resources.boots;
   player.resources.boots = 0;
   return {
     log: `${player.name} entrou numa Caverna de Cristal e ficou exausto — sem mais Boots este turno.`,
@@ -47,7 +51,7 @@ const monkeyIdol = ({ state, player, room }: RoomEntry): EntryOutcome => {
   };
 };
 
-const secretToken = ({ state, player, room, rng, applyEffects }: RoomEntry): EntryOutcome => {
+export const secretToken = ({ state, player, room, rng, applyEffects }: RoomEntry): EntryOutcome => {
   const found = claimSecret(state, player, room, rng, applyEffects);
   if (!found) return undefined;
   const { secret, major } = found;

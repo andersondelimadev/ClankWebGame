@@ -8,7 +8,7 @@
  */
 import { GameEngine } from "../../engine/src/game.ts";
 
-const DECISION_CARDS = ["teleporter", "apothecary", "sleight-of-hand"];
+const DECISION_CARDS = ["invoker-of-the-ancients", "apothecary", "sleight-of-hand", "treasure-hunter"];
 
 /** Gerador pseudoaleatório com semente (mulberry32). */
 let seed = 2026;

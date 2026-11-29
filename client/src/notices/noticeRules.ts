@@ -79,6 +79,8 @@ const damageNotice: Record<DamageSource, (who: string, amount: number) => Notice
 /** Um tipo novo de evento só compila depois de ganhar a sua regra aqui. */
 const RULES: Rules = {
   cardPlayed: silent,
+  cardTrashed: silent,
+  rowCardReplaced: silent,
   cardAcquired: silent,
   monsterDefeated: silent,
   clankChanged: silent,

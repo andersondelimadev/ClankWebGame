@@ -1,5 +1,7 @@
 export * from "./types.js";
 export * from "./cardActions.js";
+export * from "./turnState.js";
+export * from "./trash.js";
 export * from "./cards.js";
 export * from "./conditions.js";
 export * from "./pending.js";

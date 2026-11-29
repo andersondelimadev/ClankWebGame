@@ -29,6 +29,8 @@ export function createPlayer(id: string, name: string, rng: Rng = Math.random): 
     bootsExhausted: false,
     pendingClankOffset: 0,
     monkeyIdolsHeld: [],
+    crowns: 0,
+    secretsHeld: [],
   };
 }
 

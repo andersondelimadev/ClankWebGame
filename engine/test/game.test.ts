@@ -481,12 +481,13 @@ describe("escolha X -OU- Y (PendingChoice / resolveChoice)", () => {
     expect(player.gold).toBe(0);
   });
 
-  it("Apothecary tem 3 opções de escolha ao ser jogada", () => {
+  it("Apothecary tem 3 opções de escolha depois de descartar uma carta", () => {
     const game = twoPlayerGame();
     const player = game.currentPlayer;
-    player.hand = ["apothecary"];
+    player.hand = ["apothecary", "burgle"];
 
     game.playCard(player.id, "apothecary");
+    game.resolveDiscardChoice(player.id, "burgle");
 
     expect(pendingOf(game, "choice")?.options).toHaveLength(3);
     game.resolveChoice(player.id, 0); // Swords +3
@@ -1379,10 +1380,9 @@ describe("Teleporte", () => {
     game.playCard(p1.id, "wand-of-recall");
     expect(pendingOf(game, "teleport")).toBeNull(); // sem artefato -- sem teleporte
 
+    // O manual vale em qualquer ordem: a Varinha já jogada age quando o artefato chega.
     p1.roomId = "room-41"; // sala com artefato, pra poder pegar um
     game.takeArtifact(p1.id);
-    p1.hand = ["wand-of-recall"];
-    game.playCard(p1.id, "wand-of-recall");
     expect(pendingOf(game, "teleport")?.cardId).toBe("wand-of-recall");
   });
 });

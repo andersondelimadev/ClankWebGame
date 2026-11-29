@@ -5,6 +5,7 @@ import { shuffle, type Rng } from "./deck.js";
 import { createDragon } from "./dragon.js";
 import { createDungeonRow } from "./dungeonRow.js";
 import { createPlayer, drawHand } from "./player.js";
+import { createTurnState } from "./turnState.js";
 import type { GameState } from "./state.js";
 import { CROWN_VALUES } from "./types.js";
 
@@ -63,5 +64,6 @@ export function createGameState(playerInfos: { id: string; name: string }[], rng
     countdownPlayerId: null,
     pending: null,
     queue: [],
+    turn: createTurnState(),
   };
 }

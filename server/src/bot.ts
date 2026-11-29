@@ -7,7 +7,18 @@
  * Os passos são geradores: param (`yield`) depois de cada jogada aceita. Assim o bot diz
  * O QUE fazer, e quem consome decide QUANDO pedir a próxima jogada.
  */
-import { BOARD, getCard, type CardDefinition, type GameEngine, type PendingType, type PlayerState } from "@clank/engine";
+import {
+  BOARD,
+  getCard,
+  meetsRoomRequirement,
+  priceOf,
+  type CardDefinition,
+  type GameEngine,
+  type PendingOf,
+  type PendingType,
+  type PickTarget,
+  type PlayerState,
+} from "@clank/engine";
 import { nextStepToGoal } from "./botRoute.js";
 
 /** O que cada passo enxerga. */
@@ -35,10 +46,33 @@ function* attempt(action: () => void): Trial {
   return true;
 }
 
+/** Cartas iniciais fracas, na ordem em que o bot prefere jogar fora. */
+const WEAK_CARDS = ["stumble", "sidestep", "burgle"];
+
+/** Quanto menor, mais o bot quer o alvo. */
+const TARGET_RANK: { [Kind in PickTarget["kind"]]: (target: Extract<PickTarget, { kind: Kind }>) => number } = {
+  ownCard: ({ cardId }) => (WEAK_CARDS.includes(cardId) ? WEAK_CARDS.indexOf(cardId) : WEAK_CARDS.length),
+  // Trocar um monstro costuma trazer algo que dá para comprar.
+  rowSlot: ({ cardId }) => (getCard(cardId).kind === "monster" ? 0 : 1),
+  room: () => 0,
+};
+
+function favouriteTarget(targets: PickTarget[]): number {
+  const ranks = targets.map((target) => (TARGET_RANK[target.kind] as (t: PickTarget) => number)(target));
+  return ranks.indexOf(Math.min(...ranks));
+}
+
 /** Como o bot responde cada tipo de decisão. Devolve se conseguiu responder. */
 const PENDING_ANSWERS: Record<PendingType, (turn: BotTurn) => Trial> = {
   choice: function* ({ engine, botId }) {
-    return yield* attempt(() => engine.resolveChoice(botId, 0));
+    // A última opção disponível: nas cartas, é a que costuma render mais que Moedas.
+    const { options } = engine.state.pending as PendingOf<"choice">;
+    const last = Math.max(...options.map((option, i) => (option.unavailable ? -1 : i)));
+    return yield* attempt(() => engine.resolveChoice(botId, last));
+  },
+  pick: function* ({ engine, botId }) {
+    const { targets } = engine.state.pending as PendingOf<"pick">;
+    return yield* attempt(() => engine.resolvePick(botId, favouriteTarget(targets)));
   },
   discard: function* ({ engine, botId, me }) {
     const cardId = me().hand[0];
@@ -71,27 +105,31 @@ const playHand: Step = function* (turn) {
 interface Spending {
   resource: "skill" | "swords";
   wants: (card: CardDefinition) => boolean;
-  costOf: (card: CardDefinition) => number;
   takeFromRow: (turn: BotTurn, slotIndex: number) => void;
 }
 
 const BUYING: Spending = {
   resource: "skill",
   wants: (card) => card.kind !== "monster",
-  costOf: (card) => card.skillCost ?? 0,
   takeFromRow: ({ engine, botId }, slotIndex) => engine.acquireCard(botId, slotIndex),
 };
 
 const FIGHTING: Spending = {
   resource: "swords",
   wants: (card) => card.kind === "monster",
-  costOf: (card) => card.swordCost ?? 0,
   takeFromRow: ({ engine, botId }, slotIndex) => engine.fightMonster(botId, slotIndex),
 };
 
+/** O preço de agora, com os descontos do turno. */
+const costNow = (turn: BotTurn, cardId: string) => priceOf(getCard(cardId), turn.engine.state.turn.perks.gemDiscount);
+
 function affordable(turn: BotTurn, spending: Spending, cardId: string): boolean {
   const card = getCard(cardId);
-  return spending.wants(card) && spending.costOf(card) <= turn.me().resources[spending.resource];
+  return (
+    spending.wants(card) &&
+    meetsRoomRequirement(turn.me(), card) &&
+    costNow(turn, cardId) <= turn.me().resources[spending.resource]
+  );
 }
 
 /** Posição da carta mais barata da fileira que dá para pagar, ou -1. */
@@ -100,7 +138,7 @@ function cheapestSlot(turn: BotTurn, spending: Spending): number {
   let bestCost = Infinity;
   turn.engine.state.dungeonRow.slots.forEach((cardId, index) => {
     if (!cardId || !affordable(turn, spending, cardId)) return;
-    const cost = spending.costOf(getCard(cardId));
+    const cost = costNow(turn, cardId);
     if (cost < bestCost) {
       best = index;
       bestCost = cost;
@@ -158,7 +196,9 @@ const leaveWithArtifact: Step = function* ({ engine, botId, me }) {
  * Se alguma carta ficou para trás, tenta de novo — sem isso o bot travaria no próprio turno.
  */
 const playLeftovers: Step = function* (turn) {
-  for (let guard = 0; guard < 10 && turn.me().hand.length > 0; guard++) {
+  // Responde antes de olhar a mão: a última carta jogada pode ter deixado uma decisão, e a
+  // resposta a ela pode comprar cartas novas.
+  for (let guard = 0; guard < 40; guard++) {
     yield* answerPending(turn);
     const cardId = turn.me().hand[0];
     if (!cardId || !(yield* attempt(() => turn.engine.playCard(turn.botId, cardId)))) return;
@@ -181,7 +221,11 @@ const TURN_PLAN: Step[] = [
 export function* botTurn(engine: GameEngine, botId: string): BotMoves {
   const turn: BotTurn = { engine, botId, me: () => engine.state.players.find((p) => p.id === botId)! };
   try {
-    for (const step of TURN_PLAN) yield* step(turn);
+    for (const step of TURN_PLAN) {
+      yield* step(turn);
+      // Qualquer ação pode deixar uma decisão (ex: o bônus de uma carta ao pegar um artefato).
+      yield* answerPending(turn);
+    }
   } catch (err) {
     console.error(`Bot ${botId} teve um erro inesperado no turno:`, err);
   }

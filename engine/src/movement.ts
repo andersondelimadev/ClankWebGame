@@ -6,11 +6,22 @@ export function bootCostOf(tunnel: Tunnel): number {
   return tunnel.icon?.footprint ? 2 : 1;
 }
 
-/** Teleporte: basta a sala ser vizinha; ignora Boots, cadeado e monstro. */
+/**
+ * Salas ligadas a esta por um túnel, em qualquer sentido — CONFIRMADO no manual: o
+ * teleporte "can even use locked or one-way passages".
+ */
+export function adjacentRoomIds(roomId: string): string[] {
+  const leaving = BOARD.rooms[roomId]?.tunnels.map((t) => t.to) ?? [];
+  const arriving = Object.values(BOARD.rooms)
+    .filter((room) => room.tunnels.some((t) => t.to === roomId))
+    .map((room) => room.id);
+  return [...new Set([...leaving, ...arriving])];
+}
+
+/** Teleporte: basta a sala ser vizinha; ignora Boots, cadeado, monstro e mão única. */
 export function requireAdjacentRoom(fromRoomId: string, toRoomId: string) {
-  const room = BOARD.rooms[fromRoomId];
-  if (!room?.tunnels.some((t) => t.to === toRoomId)) {
-    throw new Error(`${toRoomId} não é adjacente a ${room?.name ?? fromRoomId}.`);
+  if (!adjacentRoomIds(fromRoomId).includes(toRoomId)) {
+    throw new Error(`${toRoomId} não é adjacente a ${BOARD.rooms[fromRoomId]?.name ?? fromRoomId}.`);
   }
 }
 
@@ -19,7 +30,7 @@ export function requireAdjacentRoom(fromRoomId: string, toRoomId: string) {
  * (0 se o túnel não tem monstro ou as Swords cobriram tudo). Se não puder passar, lança
  * erro sem cobrar nada.
  */
-export function payTunnel(player: PlayerState, toRoomId: string): number {
+export function payTunnel(player: PlayerState, toRoomId: string, ignoreMonsters = false): number {
   const room = BOARD.rooms[player.roomId];
   if (!room) throw new Error(`Sala atual desconhecida: ${player.roomId}`);
   const tunnel = room.tunnels.find((t) => t.to === toRoomId);
@@ -41,7 +52,7 @@ export function payTunnel(player: PlayerState, toRoomId: string): number {
   // Swords)." O dano é `monsterCost - swordsUsados`, não um flat 1 — usa o mínimo de
   // Swords necessário pra minimizar o dano (o jogo físico deixa o jogador escolher
   // quantas Swords gastar; aqui assume-se a escolha ótima por padrão).
-  const monsterCost = tunnel.icon?.monsterSwordCost ?? 0;
+  const monsterCost = ignoreMonsters ? 0 : (tunnel.icon?.monsterSwordCost ?? 0);
   const swordsUsed = Math.min(player.resources.swords, monsterCost);
   const damage = monsterCost - swordsUsed;
   // CONFIRMADO no manual oficial: "You can't choose to take damage this way if it would

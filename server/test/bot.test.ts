@@ -53,6 +53,19 @@ describe("bot", () => {
     },
   );
 
+  it("responde à decisão criada pela última carta, comprada no meio do turno", () => {
+    const { engine } = setup({ hand: ["elven-boots"], drawPile: ["invoker-of-the-ancients"] });
+    runBotTurn(engine, BOT);
+    expectTurnPassed(engine);
+  });
+
+  it("responde à decisão criada ao pegar o artefato", () => {
+    const { engine, bot } = setup({ roomId: "room-41", hand: ["wand-of-recall"] });
+    runBotTurn(engine, BOT);
+    expect(bot.artifactsCarried).toBe(1);
+    expectTurnPassed(engine);
+  });
+
   it("não joga no lugar de uma pessoa", () => {
     const { engine } = setup();
     const ran = runBotTurns(engine, (id) => id !== BOT && id !== "humano");

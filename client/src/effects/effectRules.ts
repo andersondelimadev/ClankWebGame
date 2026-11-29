@@ -46,6 +46,7 @@ interface Tally {
   items: MarketItemId[];
   monsters: string[];
   acquired: string[];
+  trashed: string[];
   clank: number;
   played: number;
 }
@@ -61,6 +62,7 @@ const emptyTally = (): Tally => ({
   items: [],
   monsters: [],
   acquired: [],
+  trashed: [],
   clank: 0,
   played: 0,
 });
@@ -103,6 +105,9 @@ const COLLECT: Collect = {
     current.attacks++;
     current.cubes.push(...cubes);
   },
+  cardTrashed: ({ playerId, cardId }, of) => void of(playerId).trashed.push(cardId),
+  // A fileira anima a carta que sai.
+  rowCardReplaced: elsewhere,
   playerMoved: elsewhere,
   turnChanged: elsewhere,
   gameEnded: elsewhere,
@@ -146,6 +151,7 @@ const BADGES: ((tally: Tally) => Draft[])[] = [
   (t) => t.items.map((item) => badge("🪙", `comprou ${ITEM_NAMES[item]}`, "good")),
   (t) => (t.monsters.length ? [badge("⚔️", summary(t.monsters, (n) => `venceu ${n} monstros`, (name) => `venceu ${name}`), "good")] : []),
   (t) => (t.acquired.length ? [badge("🛒", summary(t.acquired, (n) => `+${n} cartas`, (name) => name), "neutral")] : []),
+  (t) => (t.trashed.length ? [badge("🗑️", summary(t.trashed, (n) => `jogou fora ${n} cartas`, (name) => `jogou fora ${name}`), "neutral")] : []),
   (t) => (t.played > 0 ? [badge("🃏", t.played === 1 ? "jogou 1 carta" : `jogou ${t.played} cartas`, "neutral")] : []),
 ];
 

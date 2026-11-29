@@ -26,6 +26,10 @@ export type GameEvent =
   | { type: "roomEffect"; playerId: string; roomId: string; effect: "healingFountain" | "crystalCave" }
   | { type: "treasureObtained"; playerId: string; roomId: string; treasure: Treasure }
   | { type: "playerEscaped"; playerId: string }
+  /** Uma carta saiu do baralho do jogador ("trash"). */
+  | { type: "cardTrashed"; playerId: string; cardId: string }
+  /** Uma carta da fileira foi trocada por outra; `null` se o monte acabou. */
+  | { type: "rowCardReplaced"; playerId: string; oldCardId: string; newCardId: string | null }
   | {
       type: "dragonAttacked";
       /** Dono de cada cubo, na ordem do sorteio; `null` = cubo preto. */

@@ -1,8 +1,9 @@
-import type { ConditionId, PlayerState } from "./types.js";
+import { getCard } from "./cards.js";
+import type { CardDefinition, ConditionId, PlayerState } from "./types.js";
 
 export interface Condition {
-  /** Vale para este jogador agora? */
-  isMet: (player: PlayerState) => boolean;
+  /** Vale para este jogador agora? `source` é a carta que pergunta. */
+  isMet: (player: PlayerState, source?: CardDefinition) => boolean;
   /** Trecho do log que explica por que o bônus valeu ("<jogador> <reason> — ..."). */
   reason: string;
 }
@@ -22,5 +23,29 @@ export const CONDITIONS: Record<ConditionId, Condition> = {
   hasMastery: {
     isMet: (player) => player.hasLeftDungeon && player.artifactsCarried > 0,
     reason: "tem a Maestria",
+  },
+  hasMonkeyIdol: {
+    isMet: (player) => player.monkeyIdolsHeld.length > 0,
+    reason: "tem um Ídolo de Macaco",
+  },
+  hasCrown: {
+    isMet: (player) => player.crowns > 0,
+    reason: "tem uma coroa",
+  },
+  // "Another companion in your play area": a própria carta não conta para si.
+  hasOtherCompanion: {
+    isMet: (player, source) =>
+      player.playedThisTurn.filter((id) => getCard(id).isCompanion).length > (source?.isCompanion ? 1 : 0),
+    reason: "tem outro Companheiro em jogo",
+  },
+  // "Two of the following: chalice, dragon egg, and monkey idol": dois tipos diferentes.
+  hasTwoRelics: {
+    isMet: (player) =>
+      [
+        player.secretsHeld.includes("Chalice"),
+        player.secretsHeld.includes("Dragon Egg"),
+        player.monkeyIdolsHeld.length > 0,
+      ].filter(Boolean).length >= 2,
+    reason: "tem duas relíquias",
   },
 };

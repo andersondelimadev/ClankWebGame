@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { getCard } from "@clank/engine";
+import { getCard, priceOf } from "@clank/engine";
 import { cardImageUrl } from "../game/cardImages";
 import type { CardPreview } from "../hooks/useCardPreview";
 import { useDungeonFlashes } from "../hooks/useDungeonFlashes";
@@ -9,8 +9,10 @@ import { LeavingCard } from "./LeavingCard";
 /**
  * Dungeon Row
  */
-export function DungeonRow({ slots, isMyTurn, onAcquire, onFight, preview }: {
+export function DungeonRow({ slots, gemDiscount = 0, isMyTurn, onAcquire, onFight, preview }: {
   slots: string[];
+  /** Skill a menos no preço das Gemas neste turno. */
+  gemDiscount?: number;
   isMyTurn: boolean;
   onAcquire: (slotIndex: number) => void;
   onFight: (slotIndex: number) => void;
@@ -70,7 +72,7 @@ export function DungeonRow({ slots, isMyTurn, onAcquire, onFight, preview }: {
                   </div>
                 )}
                 <div className={`shrink-0 h-6 flex items-center justify-center font-bold text-xs ${isMonster ? 'bg-red-900/90 text-red-200' : 'bg-indigo-900/90 text-indigo-200'} backdrop-blur w-full border-t border-slate-900/50`}>
-                  {isMonster ? `${card.swordCost ?? 0} ⚔` : `${card.skillCost ?? 0} ✦`}
+                  {`${priceOf(card, gemDiscount)} ${isMonster ? "⚔" : "✦"}`}
                 </div>
                 <div className="absolute inset-0 bg-slate-950/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity backdrop-blur-[2px]">
                   <span className="bg-amber-500 text-amber-950 px-2 py-1 rounded text-xs font-bold">

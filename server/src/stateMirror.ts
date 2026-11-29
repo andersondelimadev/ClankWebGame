@@ -40,6 +40,7 @@ function copyState(engine: GameEngine, target: ClankRoomState) {
   for (const value of state.market.crownsAvailable) target.marketCrownsAvailable.push(value);
   if (state.phase === "ended") target.phase = "ended";
   target.pendingJson = state.pending ? JSON.stringify(state.pending) : "";
+  target.gemDiscount = state.turn.perks.gemDiscount;
 
   target.dungeonRowSlots.clear();
   for (const id of state.dungeonRow.slots) target.dungeonRowSlots.push(id ?? "");
