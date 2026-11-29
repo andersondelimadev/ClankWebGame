@@ -9,6 +9,7 @@ export * from "./market.js";
 export * from "./dragon.js";
 export * from "./countdown.js";
 export * from "./events.js";
+export * from "./dragonReport.js";
 export * from "./effects.js";
 export * from "./acquisition.js";
 export * from "./dungeonRow.js";

@@ -36,6 +36,8 @@ export class Player extends Schema {
   @type("boolean") hasBackpack = false;
   @type("boolean") hasLeftDungeon = false;
   @type("number") finalScore = -1;
+  /** Como a partida acabou para este jogador (`Outcome` do motor); "" antes do fim. */
+  @type("string") outcome = "";
 }
 
 export class ClankRoomState extends Schema {

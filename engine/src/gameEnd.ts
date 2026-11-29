@@ -14,7 +14,9 @@ export function finishIfOver(state: GameState, journal: Journal) {
 
   const winner = pickWinner(state.players, scores);
   journal.log(
-    winner ? `A partida terminou! ${winner.name} venceu com ${scores[winner.id]} pontos.` : "A partida terminou.",
+    winner
+      ? `A partida terminou! ${winner.name} venceu com ${scores[winner.id]} pontos.`
+      : "A partida terminou: ninguém escapou do dragão.",
   );
   journal.emit({ type: "gameEnded", winnerId: winner?.id ?? null, scores: { ...scores } });
 }

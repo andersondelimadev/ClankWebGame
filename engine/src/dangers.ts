@@ -5,6 +5,7 @@
  */
 import { advanceCountdown, startCountdown } from "./countdown.js";
 import type { Rng } from "./deck.js";
+import { describeDragonAttack, summarizeAttack } from "./dragonReport.js";
 import { cubesPerAttack, drawCubes } from "./dragon.js";
 import { countDangerCards } from "./dungeonRow.js";
 import type { DamageSource } from "./events.js";
@@ -56,20 +57,17 @@ export class Dangers {
     const cubes = drawCubes(this.state.dragon, this.state.players, drawCount, this.rng);
     this.journal.emit({ type: "dragonAttacked", cubes });
 
-    const damagedNames: string[] = [];
+    const attackAt = this.state.events.length - 1;
     for (const ownerId of cubes) {
       const player = this.state.players.find((p) => p.id === ownerId);
       // CONFIRMADO no manual oficial: jogador que já saiu da masmorra ou foi nocauteado
       // é tratado como cubo preto se seu cubo for sorteado — sem dano.
       if (!player || player.hasLeftDungeon || player.knockedOut) continue;
       this.damage(player, 1, "dragon");
-      damagedNames.push(player.name);
     }
 
-    const blackDrawn = cubes.filter((owner) => owner === null).length;
-    this.journal.log(
-      `O dragão atacou! ${drawCount} cubo(s) sorteado(s): ${damagedNames.length > 0 ? damagedNames.join(", ") + " levou(aram) dano" : "nenhum jogador atingido"}${blackDrawn > 0 ? ` (${blackDrawn} preto(s))` : ""}.`,
-    );
+    const report = summarizeAttack(this.state.events.slice(attackAt))!;
+    this.journal.log(describeDragonAttack(report, (id) => this.state.players.find((p) => p.id === id)?.name ?? "?"));
 
     finishIfOver(this.state, this.journal);
   }

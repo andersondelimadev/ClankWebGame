@@ -1,5 +1,5 @@
 /** O que o navegador conhece da sala, e a tradução do estado sincronizado para isso. */
-import type { PendingAction, PendingOf } from "@clank/engine";
+import type { Outcome, PendingAction, PendingOf } from "@clank/engine";
 
 export interface PlayerSnapshot {
   id: string;
@@ -28,6 +28,8 @@ export interface PlayerSnapshot {
   hasLeftDungeon: boolean;
   /** -1 enquanto a partida não terminou. */
   finalScore: number;
+  /** Como a partida acabou para o jogador; "" antes do fim. */
+  outcome: Outcome | "";
 }
 
 export type { ChoiceIcon } from "@clank/engine";
@@ -144,6 +146,7 @@ export function toSnapshot(rawState: unknown): RoomSnapshot | null {
       hasBackpack: p.hasBackpack,
       hasLeftDungeon: p.hasLeftDungeon,
       finalScore: p.finalScore,
+      outcome: p.outcome ?? "",
     });
   });
   const pending = parsePending(state.pendingJson);

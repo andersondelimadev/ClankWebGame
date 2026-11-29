@@ -1166,6 +1166,8 @@ describe("leaveDungeon e fim de jogo", () => {
 
     p2.roomId = "room-47"; // 15 pontos
     game.takeArtifact(p2.id); // p2 carrega um artefato, mas não escapa — é nocauteado
+    // Já fora das Profundezas quando cai: por isso é resgatado.
+    p2.roomId = Object.values(BOARD.rooms).find((r) => !r.isDepths && !r.isEntrance)!.id;
     p2.damage = 10;
     p2.knockedOut = true;
     finishIfOver(game.state, createJournal(game.state));

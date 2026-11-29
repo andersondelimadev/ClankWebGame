@@ -30,6 +30,7 @@ export function player(overrides: Partial<PlayerSnapshot> = {}): PlayerSnapshot 
     hasBackpack: false,
     hasLeftDungeon: false,
     finalScore: -1,
+    outcome: "",
     ...overrides,
   };
 }

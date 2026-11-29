@@ -1,6 +1,8 @@
 import { BOARD, getCard, type GameEvent } from "@clank/engine";
 import { describe, expect, it } from "vitest";
-import { narrate } from "./narration";
+import { narrate as tell } from "./narration";
+
+const narrate = (events: GameEvent[]) => tell(events, (id) => ({ a: "Ana", b: "Bia" })[id] ?? "?");
 
 const burgle = getCard("burgle").nomePt;
 const next = BOARD.rooms[BOARD.entranceRoomId].tunnels[0].to;
@@ -38,7 +40,9 @@ describe("a frase de cada jogada", () => {
       { type: "dragonAttacked", cubes: ["b"] },
       { type: "playerDamaged", playerId: "b", amount: 1, source: "dragon" },
     ];
-    expect(narrate(events)!.text).toBe(`comprou ${getCard("mercenary").nomePt} na Reserva · o dragão atacou!`);
+    expect(narrate(events)!.text).toBe(
+      `comprou ${getCard("mercenary").nomePt} na Reserva · O dragão atacou! 1 cubo sorteado. Sofreram dano: Bia 1.`,
+    );
   });
 
   it("na troca de vez, fala de quem começa", () => {

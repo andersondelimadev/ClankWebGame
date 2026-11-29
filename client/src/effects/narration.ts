@@ -3,7 +3,14 @@
  * eventos de um envio e devolve quem agiu, o que fez e a carta envolvida. Não lê o texto do
  * registro e não conhece React.
  */
-import { BOARD, getCard, type GameEvent, type Treasure } from "@clank/engine";
+import {
+  BOARD,
+  describeDragonAttack,
+  getCard,
+  summarizeAttack,
+  type GameEvent,
+  type Treasure,
+} from "@clank/engine";
 import { ITEM_NAMES } from "./effectRules";
 
 export interface Narration {
@@ -20,8 +27,14 @@ interface Clause {
   cardId?: string;
 }
 
+interface Context {
+  nameOf: (playerId: string) => string;
+  /** O que veio logo depois, no mesmo envio. */
+  following: GameEvent[];
+}
+
 type Tell = {
-  [Type in GameEvent["type"]]: (event: Extract<GameEvent, { type: Type }>) => Clause | null;
+  [Type in GameEvent["type"]]: (event: Extract<GameEvent, { type: Type }>, context: Context) => Clause | null;
 };
 
 const cardName = (cardId: string) => getCard(cardId).nomePt;
@@ -58,7 +71,9 @@ const TELL: Tell = {
     playerId,
     text: effect === "healingFountain" ? "recuperou vida" : "ficou exausto",
   }),
-  playerDamaged: ({ playerId, amount }) => ({ playerId, text: `levou ${amount} de dano` }),
+  // O dano do dragão é contado no resumo do próprio ataque, que cita todos os feridos.
+  playerDamaged: ({ playerId, amount, source }) =>
+    source === "dragon" ? null : { playerId, text: `levou ${amount} de dano` },
   playerEscaped: ({ playerId }) => ({ playerId, text: "escapou da masmorra!" }),
   playerKnockedOut: ({ playerId }) => ({ playerId, text: "foi nocauteado" }),
   cardTrashed: ({ playerId, cardId }) => ({ playerId, cardId, text: `jogou fora ${cardName(cardId)}` }),
@@ -68,16 +83,18 @@ const TELL: Tell = {
     text: `trocou ${cardName(oldCardId)} na Masmorra`,
   }),
   turnChanged: ({ playerId }) => ({ playerId, text: "começou o turno" }),
-  dragonAttacked: () => ({ text: "o dragão atacou!" }),
+  dragonAttacked: (event, { nameOf, following }) => ({
+    text: describeDragonAttack(summarizeAttack([event, ...following])!, nameOf),
+  }),
   clankChanged: silent,
   countdownAdvanced: silent,
   gameEnded: silent,
 };
 
-export function narrate(events: GameEvent[]): Narration | null {
-  const clauses = events.flatMap((event) => {
-    const tell = TELL[event.type] as (e: GameEvent) => Clause | null;
-    return tell(event) ?? [];
+export function narrate(events: GameEvent[], nameOf: Context["nameOf"]): Narration | null {
+  const clauses = events.flatMap((event, index) => {
+    const tell = TELL[event.type] as (e: GameEvent, context: Context) => Clause | null;
+    return tell(event, { nameOf, following: events.slice(index + 1) }) ?? [];
   });
   // Quem agiu é o primeiro jogador citado; o que aconteceu só com outros fica de fora.
   const actor = clauses.find((clause) => clause.playerId !== undefined)?.playerId;

@@ -27,7 +27,7 @@ describe("avisos a partir dos eventos", () => {
       { type: "playerDamaged", playerId: "b", amount: 1, source: "dragon" },
     ];
     expect(texts(attack)).toEqual([
-      "O dragão atacou! 4 cubo(s) sorteado(s): Ana (2), Bia levou(aram) dano (1 preto(s)).",
+      "O dragão atacou! 4 cubos sorteados (1 do dragão). Sofreram dano: Ana 2, Bia 1.",
     ]);
   });
 
@@ -39,8 +39,8 @@ describe("avisos a partir dos eventos", () => {
         { type: "playerDamaged", playerId: "b", amount: 1, source: "dragon" },
       ]),
     ).toEqual([
-      "O dragão atacou! 1 cubo(s) sorteado(s): nenhum jogador atingido (1 preto(s)).",
-      "O dragão atacou! 1 cubo(s) sorteado(s): Bia levou(aram) dano.",
+      "O dragão atacou! 1 cubo sorteado (1 do dragão). Ninguém sofreu dano.",
+      "O dragão atacou! 1 cubo sorteado. Sofreram dano: Bia 1.",
     ]);
   });
 

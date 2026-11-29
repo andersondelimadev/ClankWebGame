@@ -8,21 +8,36 @@ interface EndScreenProps {
   onLeave: () => void;
 }
 
+/** O que contar ao lado do nome; quem escapou não precisa de nota. */
+const OUTCOME_NOTES: Partial<Record<PlayerSnapshot["outcome"], { text: string; tone: string }>> = {
+  rescued: { text: "resgatado", tone: "text-slate-400" },
+  eliminated: { text: "eliminado", tone: "text-red-400" },
+};
+
+function OutcomeNote({ outcome, highlighted }: { outcome: PlayerSnapshot["outcome"]; highlighted: boolean }) {
+  const note = OUTCOME_NOTES[outcome];
+  if (!note) return null;
+  return <span className={`text-xs font-normal ${highlighted ? "text-slate-800" : note.tone}`}>({note.text})</span>;
+}
+
 export function EndScreen({ snapshot, onLeave }: EndScreenProps) {
-  const standing = (p: PlayerSnapshot) => ({ score: p.finalScore, artifactPoints: p.artifactPoints });
+  const eliminated = (p: PlayerSnapshot) => p.outcome === "eliminated";
+  const standing = (p: PlayerSnapshot) => ({
+    score: p.finalScore,
+    artifactPoints: p.artifactPoints,
+    eliminated: eliminated(p),
+  });
   const ranked = [...snapshot.players].sort((a, b) => compareStandings(standing(a), standing(b)));
-  const winner = ranked[0];
+  const winner = ranked.find((p) => !eliminated(p));
 
   return (
     <main className="min-h-dvh flex items-center justify-center bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 px-4 py-[max(1rem,env(safe-area-inset-top))] text-slate-100">
       <div className="w-full max-w-sm space-y-6">
         <header className="text-center space-y-1">
           <h1 className="text-3xl font-bold tracking-tight text-amber-400">Partida encerrada!</h1>
-          {winner && (
-            <p className="text-sm text-slate-400">
-              {winner.name} venceu com {winner.finalScore} pontos.
-            </p>
-          )}
+          <p className="text-sm text-slate-400">
+            {winner ? `${winner.name} venceu com ${winner.finalScore} pontos.` : "Ninguém escapou do dragão."}
+          </p>
         </header>
 
         <section className="rounded-2xl bg-slate-900/70 p-4 shadow-xl ring-1 ring-white/10">
@@ -35,16 +50,14 @@ export function EndScreen({ snapshot, onLeave }: EndScreenProps) {
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.18 * (ranked.length - 1 - i) }}
                 className={`flex items-center justify-between rounded-xl px-4 py-3 ${
-                  i === 0 ? "bg-amber-500 text-slate-950" : "bg-slate-800"
+                  p === winner ? "bg-amber-500 text-slate-950" : "bg-slate-800"
                 }`}
               >
                 <span className="flex items-center gap-2 font-semibold">
-                  {i === 0 ? "🏆" : `${i + 1}º`}
+                  {p === winner ? "🏆" : `${i + 1}º`}
                   <Avatar name={p.name} color={p.color} />
                   {p.name}
-                  {p.knockedOut && p.points === 0 && (
-                    <span className={i === 0 ? "text-slate-800" : "text-red-400"}>(eliminado)</span>
-                  )}
+                  <OutcomeNote outcome={p.outcome} highlighted={p === winner} />
                 </span>
                 <span className="font-mono">{p.finalScore} pts</span>
               </motion.li>

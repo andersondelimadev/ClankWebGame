@@ -1,3 +1,4 @@
+import { BOARD } from "./board.js";
 import { getCard } from "./cards.js";
 import { CONDITIONS } from "./conditions.js";
 import type { CardDefinition, EndGameScaling, PlayerState } from "./types.js";
@@ -33,11 +34,22 @@ function cardValue(card: CardDefinition, owner: PlayerState, deck: string[]): nu
 }
 
 /**
+ * Como a partida acabou para um jogador. CONFIRMADO no manual ("knocked out"): quem pegou um
+ * Artefato e escapou das Profundezas é resgatado e conta os pontos; sem Artefato, ou ainda
+ * nas Profundezas, perde a disputa.
+ */
+export type Outcome = "escaped" | "rescued" | "eliminated" | "inDungeon";
+
+export function outcomeOf(player: PlayerState): Outcome {
+  if (player.hasLeftDungeon) return "escaped";
+  if (!player.knockedOut) return "inDungeon";
+  const inDepths = BOARD.rooms[player.roomId]?.isDepths === true;
+  return player.artifactsCarried > 0 && !inDepths ? "rescued" : "eliminated";
+}
+
+/**
  * Pontuação final = pontos de artefatos/coroas + Gold + valor das cartas no baralho
- * + bônus de Mastery. Regra oficial: nocauteado sem nenhum artefato (nem coroa) =
- * eliminado, pontua 0; nocauteado COM artefato = "resgatado", pontua normalmente. Uso
- * `points === 0` como proxy de "sem artefato/coroa" (é a única fonte desses pontos
- * hoje no motor).
+ * + bônus de Mastery. Eliminado pontua 0.
  *
  * Mastery: bônus para quem escapou carregando um artefato (condição `hasMastery`, que as
  * cartas também usam).
@@ -45,8 +57,7 @@ function cardValue(card: CardDefinition, owner: PlayerState, deck: string[]): nu
 export function computeFinalScores(players: PlayerState[]): Record<string, number> {
   const scores: Record<string, number> = {};
   for (const player of players) {
-    const eliminated = player.knockedOut && player.points === 0;
-    if (eliminated) {
+    if (outcomeOf(player) === "eliminated") {
       scores[player.id] = 0;
       continue;
     }
@@ -62,6 +73,8 @@ export function computeFinalScores(players: PlayerState[]): Record<string, numbe
 export interface Standing {
   score: number;
   artifactPoints: number;
+  /** Quem foi eliminado fica atrás de todos, mesmo com a mesma pontuação. */
+  eliminated?: boolean;
 }
 
 /**
@@ -69,10 +82,14 @@ export interface Standing {
  * the case of a tie, the tied player with the most valuable Artifact is the winner."
  */
 export function compareStandings(a: Standing, b: Standing): number {
-  return b.score - a.score || b.artifactPoints - a.artifactPoints;
+  const eliminatedLast = Number(a.eliminated ?? false) - Number(b.eliminated ?? false);
+  return eliminatedLast || b.score - a.score || b.artifactPoints - a.artifactPoints;
 }
 
+/** O primeiro da classificação entre os que ainda disputam; ninguém, se todos caíram. */
 export function pickWinner(players: PlayerState[], scores: Record<string, number>): PlayerState | undefined {
   const standing = (p: PlayerState) => ({ score: scores[p.id] ?? 0, artifactPoints: p.artifactPoints });
-  return [...players].sort((a, b) => compareStandings(standing(a), standing(b)))[0];
+  return players
+    .filter((p) => outcomeOf(p) !== "eliminated")
+    .sort((a, b) => compareStandings(standing(a), standing(b)))[0];
 }

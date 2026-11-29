@@ -55,14 +55,11 @@ export const connection = createConnection({
     const { snapshot, sessionId } = useSession.getState();
     const myId = sessionId ?? "";
     const reduced = prefersReducedEffects();
-    // Com a cena do dragão, o aviso do ataque seria repetido.
-    const notices = noticesFor(
-      events,
-      (id) => snapshot?.players.find((p) => p.id === id)?.name ?? "?",
-      (event) => isCentral(event, myId) && (reduced || event.type !== "dragonAttacked"),
-    );
+    const nameOf = (id: string) => snapshot?.players.find((p) => p.id === id)?.name ?? "?";
+    // Os avisos entram depois da cena do dragão: o resumo do ataque fica para ler com calma.
+    const notices = noticesFor(events, nameOf, (event) => isCentral(event, myId));
     playEffects(planEffects(events), myId, reduced, () => showNotices(notices));
-    const told = narrate(events);
+    const told = narrate(events, nameOf);
     if (told && snapshot?.players.some((p) => p.isBot && p.id === told.playerId)) showNarration(told);
   },
   rejected: (actionError) => {
