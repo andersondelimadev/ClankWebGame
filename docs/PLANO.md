@@ -202,6 +202,7 @@ Em aberto: horas por semana; região e capacidade A1 da conta Oracle.
   - [ ] Efeitos sonoros
 - [x] Assistir aos bots: uma jogada por vez, modo espectador e controle de ritmo (aula 19)
 - [x] Abandono assumido por bot, as 71 cartas completas e reposição da Masmorra no fim do turno (aula 20)
+- [x] Vencedor pelo manual, aviso do dragão, bots com dois jeitos e de 2 a 4 para assistir, textos em português (aula 21)
 - [ ] Servidor na Oracle
 
 Requisito transversal: **SOLID e GRASP** em todo código (`CLAUDE.md` e `docs/adr/0001`).

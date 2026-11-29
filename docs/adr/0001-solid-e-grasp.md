@@ -44,6 +44,9 @@ por testes, junto com a fase que mexer nele. Não haverá reescrita geral.
 | 25 | Poções deveriam ser guardadas para usar depois (agem na hora) e o Segredo Fonte Mágica não existe | Regra do jogo | correção própria | aberto |
 | 26 | Quem entra com a partida em andamento ganha um assento que não joga | Uso | correção própria | aberto |
 | 27 | A dica de uma carta fica presa na tela depois que a carta é jogada; "Terminar Turno" aparece cortado no computador | Uso | correção própria | aberto |
+| 28 | Nocauteado nas Profundezas, ou só com coroa, podia ser anunciado vencedor | Regra do jogo | correção própria | **resolvido** (aula 21) |
+| 29 | O aviso do dragão repetia nomes, não dizia quanto cada um sofreu e a legenda omitia feridos | Fidelidade | correção própria | **resolvido** (aula 21) |
+| 30 | Textos misturavam inglês, nomes de funções e códigos de sala | Uso | correção própria | **resolvido** (aula 21) |
 
 Observação: `GameScreen.tsx` contém um caractere nulo no texto, e algumas ferramentas o tratam
 como binário. Corrigir junto com o item 7.

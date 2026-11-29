@@ -1,5 +1,17 @@
 # Registro de uso de IA
 
+## 2026-11-28: vencedor, aviso do dragão, bots e textos (Aula 21)
+
+- **Pedido (repassado por outra sessão):** analisar os textos, avisar todos os feridos pelo
+  dragão, melhorar os bots com dois níveis, corrigir a conferência do vencedor nocauteado e
+  permitir assistir a 3 ou 4 bots. A tela inicial ficou com a outra sessão.
+- **Gerado pela IA:** `outcomeOf`; `dragonReport`; bots refeitos em quatro módulos, a partir
+  de um protótipo da outra sessão; nível na sala e em `watch_bots`; glossário; testes; aula 21.
+- **Verificação:** testes antes das correções; mil partidas por mesa comparando os bots;
+  tipos, lint, testes e navegador; retratos regravados.
+- **Limite:** os retratos mudaram de propósito e não foram conferidos partida por partida.
+- **Revisão humana:** pendente.
+
 ## 2026-11-28: abandono, cartas completas e reposição da Masmorra (Aula 20)
 
 - **Pedido:** commitar, corrigir o abandono que travava a partida e completar os efeitos das
