@@ -14,6 +14,10 @@ function pendingOf<T extends PendingType>(game: GameEngine, type: T) {
   return pending?.type === type ? (pending as PendingOf<T>) : null;
 }
 
+/** A reposição de fim de turno (privada no controlador). */
+const refillOf = (game: GameEngine) =>
+  (game as unknown as { refillDungeonRow: () => void }).refillDungeonRow.bind(game);
+
 /** Os perigos da partida (privados no controlador), para provocar um ataque no teste. */
 const dangersOf = (game: GameEngine) => (game as unknown as { dangers: Dangers }).dangers;
 
@@ -146,8 +150,6 @@ describe("acquireCard", () => {
     const game = twoPlayerGame();
     const player = game.currentPlayer;
 
-    // garante carta de sobra no monte de compra pra testar o reabastecimento do slot
-    game.state.dungeonRow.drawPile.unshift("sneak");
     game.state.dungeonRow.slots[0] = "pickaxe";
     player.resources.skill = getCard("pickaxe").skillCost ?? 0;
 
@@ -155,7 +157,8 @@ describe("acquireCard", () => {
 
     expect(player.discardPile).toContain("pickaxe");
     expect(player.resources.skill).toBe(0);
-    expect(game.state.dungeonRow.slots[0]).not.toBeNull();
+    // A posição só é reposta no fim do turno (ver dungeonRefill.test.ts).
+    expect(game.state.dungeonRow.slots[0]).toBeNull();
   });
 
   it("Device vai pro descarte da masmorra, não pro baralho do jogador (regra oficial)", () => {
@@ -601,8 +604,10 @@ describe("ARRIVE — efeito ao revelar carta pra repor a Dungeon Row", () => {
     game.state.dungeonRow.drawPile.unshift("watcher");
     game.state.dungeonRow.slots[0] = "animated-door";
     p1.resources.swords = 1;
+    p1.hand = [];
 
     game.fightMonster(p1.id, 0);
+    game.endTurn(p1.id);
 
     // p1 venceu o Animated Door, e a reposição revelou o Watcher (ARRIVE: +1 Clank pra todos)
     expect(p1.clank).toBe(1);
@@ -933,7 +938,9 @@ describe("ataque do dragão (disparado ao repor a Dungeon Row)", () => {
     game.state.dungeonRow.slots[0] = "animated-door"; // monstro sem recompensa de gold/clank
     game.state.dungeonRow.drawPile.unshift("diamond"); // tem o símbolo de ataque do dragão
 
+    player.hand = [];
     game.fightMonster(player.id, 0);
+    game.endTurn(player.id); // a reposição acontece no fim do turno
 
     expect(player.damage).toBe(1);
     expect(player.clank).toBe(0);
@@ -965,8 +972,8 @@ describe("saco de cubos pretos (persistente — CONFIRMADO pelo usuário via pla
     game.state.dragon.blackCubesInBag = 5; // simula alguns cubos já sorteados em ataques anteriores
     game.state.dungeonRow.drawPile.unshift("shrine");
 
-    const refill = (game as unknown as { refillDungeonSlot: (i: number) => void }).refillDungeonSlot.bind(game);
-    refill(0);
+    game.state.dungeonRow.slots[0] = null;
+    refillOf(game)();
 
     expect(game.state.dragon.blackCubesInBag).toBe(8);
   });
@@ -976,8 +983,8 @@ describe("saco de cubos pretos (persistente — CONFIRMADO pelo usuário via pla
     game.state.dragon.blackCubesInBag = BLACK_CUBE_COUNT - 1;
     game.state.dungeonRow.drawPile.unshift("shrine");
 
-    const refill = (game as unknown as { refillDungeonSlot: (i: number) => void }).refillDungeonSlot.bind(game);
-    refill(0);
+    game.state.dungeonRow.slots[0] = null;
+    refillOf(game)();
 
     expect(game.state.dragon.blackCubesInBag).toBe(BLACK_CUBE_COUNT);
   });
@@ -1203,12 +1210,9 @@ describe("leaveDungeon e fim de jogo", () => {
 
     // um ataque de dragão normal (disparado por reposição da Row) NÃO deve mexer na trilha.
     game.state.dungeonRow.drawPile.unshift("diamond");
-    game.state.dungeonRow.slots[0] = "diamond";
+    game.state.dungeonRow.slots[0] = null;
     game.state.dragon.rageTrackPosition = 2;
-    const triggerRefill = (game as unknown as { refillDungeonSlot: (i: number) => void }).refillDungeonSlot.bind(
-      game,
-    );
-    triggerRefill(0);
+    refillOf(game)();
     expect(game.state.countdownTrack).toBe(1);
 
     // p2 termina o turno -> como só sobra p1 (o marcador) no rodízio, ele processa a

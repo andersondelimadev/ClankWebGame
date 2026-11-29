@@ -9,7 +9,7 @@ import { CardRunner } from "./cardRunner.js";
 import { getCard, RESERVE_INFINITE } from "./cards.js";
 import { Dangers } from "./dangers.js";
 import type { Rng } from "./deck.js";
-import { cardInSlot, refillSlot } from "./dungeonRow.js";
+import { cardInSlot, refillEmptySlots } from "./dungeonRow.js";
 import type { CardSource } from "./events.js";
 import { finishIfOver } from "./gameEnd.js";
 import { createJournal, type Journal } from "./journal.js";
@@ -299,10 +299,9 @@ export class GameEngine {
     payForCard(player, card, this.state.turn.perks.gemDiscount);
     const pile = acquisitionOf(card).joinsDeck ? player.discardPile : this.state.dungeonRow.discardPile;
     pile.push(card.id);
-    // A posição fica vazia antes do texto agir: a carta já saiu da fileira.
+    // A posição fica vazia até o fim do turno (ver `refillDungeonRow`).
     this.state.dungeonRow.slots[slotIndex] = null;
     this.gainCard(player, card, "dungeonRow");
-    this.refillDungeonSlot(slotIndex);
     this.afterAction(player);
   }
 
@@ -335,11 +334,14 @@ export class GameEngine {
     this.cards.settle(player);
   }
 
-  private refillDungeonSlot(slotIndex: number) {
-    const card = refillSlot(this.state.dungeonRow, slotIndex, this.rng);
-    if (!card) return;
-    this.cards.reveal(card);
-    if (card.triggersDragonAttack) this.dangers.dragonAttack();
+  /**
+   * Fim de turno — CONFIRMADO no manual: as posições vazias são preenchidas, os efeitos de
+   * chegada acontecem e, se alguma carta revelada tiver o símbolo, o dragão ataca UMA vez.
+   */
+  private refillDungeonRow() {
+    const revealed = refillEmptySlots(this.state.dungeonRow, this.rng);
+    for (const card of revealed) this.cards.reveal(card);
+    if (revealed.some((card) => card.triggersDragonAttack)) this.dangers.dragonAttack();
   }
 
   /**
@@ -380,9 +382,13 @@ export class GameEngine {
   }
 
   private advanceTurn() {
-    // O que valia só neste turno (regras, bônus e ações à espera) termina aqui.
+    // O que valia só neste turno (regras, bônus e ações à espera) termina aqui, antes da
+    // reposição: o que chega agora não conta para o turno que acabou.
     this.state.turn = createTurnState();
     this.state.queue = [];
+    this.refillDungeonRow();
+    // O ataque da reposição pode ter nocauteado quem faltava.
+    if (this.state.phase === "ended") return;
     const next = findNextPlayerIndex(this.state, (player) => this.dangers.countdownTurn(player));
     if (next === null) return;
     this.state.currentPlayerIndex = next;

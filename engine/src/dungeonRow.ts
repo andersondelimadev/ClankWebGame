@@ -57,6 +57,14 @@ export function refillSlot(row: DungeonRowState, slotIndex: number, rng: Rng): C
 }
 
 /**
+ * Preenche as posições vazias e devolve as cartas reveladas, na ordem. CONFIRMADO no
+ * manual: acontece no fim do turno.
+ */
+export function refillEmptySlots(row: DungeonRowState, rng: Rng): CardDefinition[] {
+  return row.slots.flatMap((cardId, slot) => (cardId ? [] : (refillSlot(row, slot, rng) ?? [])));
+}
+
+/**
  * PERIGO (Danger) — CONFIRMADO no manual oficial: cada carta com esse marcador
  * presente na Dungeon Row soma +1 cubo extra em TODO ataque do dragão, enquanto
  * ficar lá sem ser adquirida/vencida. Reserva não conta (regra é só "in the Dungeon Row").

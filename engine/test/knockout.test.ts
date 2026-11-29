@@ -24,19 +24,18 @@ function almostDead() {
   return { game, a };
 }
 
-/** A vence um monstro, a reposição dispara o ataque do dragão e A é nocauteado. */
+/** A chama o dragão com o Senhor Bigodes, no próprio turno, e é nocauteado. */
 function dieByDragon() {
   const { game, a } = almostDead();
   a.clank = 1;
-  a.resources.swords = 5;
-  game.state.dungeonRow.slots[0] = "kobold";
-  game.state.dungeonRow.drawPile.unshift("diamond"); // a reposição dispara o ataque
-  game.fightMonster("p1", 0);
+  a.hand = ["mister-whiskers", ...a.hand.slice(1)];
+  game.playCard("p1", "mister-whiskers");
+  game.resolveChoice("p1", 0); // "O dragão ataca"
   return { game, a };
 }
 
 describe("nocaute no próprio turno", () => {
-  it("por ataque do dragão ao vencer um monstro: a vez passa ao próximo jogador", () => {
+  it("por um ataque do dragão: a vez passa ao próximo jogador", () => {
     const { game, a } = dieByDragon();
     expect(a.knockedOut).toBe(true);
     expect(game.currentPlayer.id).toBe("p2");
@@ -58,16 +57,15 @@ describe("nocaute no próprio turno", () => {
     expect(a.resources).toEqual({ skill: 0, swords: 0, boots: 0 });
   });
 
-  it("por ataque do dragão ao comprar uma carta: a vez passa e a decisão pendente é descartada", () => {
+  it("o ataque da reposição, no fim do turno, pode nocautear quem acabou de jogar", () => {
     const { game, a } = almostDead();
     a.clank = 1;
-    a.resources.skill = 4;
-    game.state.dungeonRow.slots[0] = "teleporter"; // deixaria um teleporte pendente
-    game.state.dungeonRow.drawPile.unshift("diamond"); // a reposição dispara o ataque
-    game.acquireCard("p1", 0);
+    a.hand = [];
+    game.state.dungeonRow.slots = ["diamond", "sneak", "sneak", "sneak", "sneak", null];
+    game.state.dungeonRow.drawPile.unshift("ruby"); // a reposição dispara o ataque
+    game.endTurn("p1");
 
     expect(a.knockedOut).toBe(true);
-    expect(game.state.pending).toBeNull();
     expect(game.currentPlayer.id).toBe("p2");
     game.playAllCards("p2"); // não está bloqueado
   });

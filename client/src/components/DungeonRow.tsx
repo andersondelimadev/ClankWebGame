@@ -30,8 +30,9 @@ export function DungeonRow({ slots, gemDiscount = 0, isMyTurn, onAcquire, onFigh
         {slots.map((cardId, slotIndex) => {
             if (!cardId) {
               return (
-                <div key={slotIndex} className="aspect-[2/3] rounded-lg border-2 border-dashed border-slate-700 bg-slate-800/30 flex items-center justify-center">
-                  <span className="text-xs font-bold text-slate-600">Vazio</span>
+                <div key={slotIndex} className="relative aspect-[2/3] rounded-lg border-2 border-dashed border-slate-700 bg-slate-800/30 flex items-center justify-center p-1 text-center">
+                  <span className="text-xs font-bold text-slate-500">Nova carta no fim do turno</span>
+                  {dungeonFlashes[slotIndex] && <LeavingCard flash={dungeonFlashes[slotIndex]} />}
                 </div>
               );
             }
