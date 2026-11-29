@@ -34,7 +34,7 @@ export function DiscardChoiceModal({
       >
         <p className="mb-1 text-xs uppercase tracking-wide text-slate-400">{pending.cardName}</p>
         <p className="mb-4 text-lg font-bold text-slate-100">
-          Descarte uma carta pra comprar {pending.drawCount}
+          {pending.prompt}
         </p>
         <div className="flex flex-wrap justify-center gap-2">
           {hand.map((cardId, i) => {

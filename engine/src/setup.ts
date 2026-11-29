@@ -62,5 +62,6 @@ export function createGameState(playerInfos: { id: string; name: string }[], rng
     countdownTrack: 0,
     countdownPlayerId: null,
     pending: null,
+    queue: [],
   };
 }

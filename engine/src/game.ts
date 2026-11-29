@@ -3,7 +3,9 @@
  * feitas e coordena os módulos que conhecem cada regra.
  */
 import { acquisitionOf, payForCard } from "./acquisition.js";
+import { runAction } from "./actions.js";
 import { BOARD } from "./board.js";
+import type { CardAction } from "./cardActions.js";
 import { getCard, RESERVE_INFINITE } from "./cards.js";
 import { CONDITIONS } from "./conditions.js";
 import { Dangers } from "./dangers.js";
@@ -25,7 +27,6 @@ import { clearTurnArea, drawNewHand, findNextPlayerIndex } from "./turn.js";
 import type {
   CardDefinition,
   CardEffects,
-  EffectChoiceOption,
   MarketItemId,
   PendingAction,
   PendingOf,
@@ -93,50 +94,52 @@ export class GameEngine {
     this.state.pending = pending;
   }
 
-  /** Converte uma opção de escolha (ícone+quantidade) no `CardEffects` equivalente, pra reusar `applyEffects`. */
-  private effectsFromChoice(option: EffectChoiceOption): CardEffects {
-    return { [option.icon]: option.amount };
+  /** Põe as ações de uma carta no fim da fila. */
+  private schedule(card: CardDefinition, actions: CardAction[] = []) {
+    this.state.queue.push(...actions.map((action) => ({ cardId: card.id, action })));
   }
 
-  /**
-   * Aplica os efeitos normais de uma carta, OU — se ela tiver `choices` (escolha
-   * "X -OU- Y") — cria um `PendingChoice` em vez de aplicar qualquer coisa direto. O
-   * jogador precisa chamar `resolveChoice` antes de fazer qualquer outra ação.
-   */
-  private applyEffectsOrSetChoice(
-    player: PlayerState,
-    card: CardDefinition,
-    effects: CardEffects | undefined,
-    choices: EffectChoiceOption[] | undefined,
-  ) {
-    if (choices && choices.length > 0) {
-      this.setPending({ type: "choice", cardId: card.id, cardName: card.nomePt, options: choices });
-      return;
+  /** Continuação de uma decisão: acontece antes do que já estava esperando. */
+  private continueWith(cardId: string, actions: CardAction[]) {
+    this.state.queue.unshift(...actions.map((action) => ({ cardId, action })));
+  }
+
+  /** Executa a fila até acabar ou até uma ação pedir uma decisão ao jogador. */
+  private runQueue(player: PlayerState) {
+    while (!this.state.pending) {
+      const next = this.state.queue.shift();
+      if (!next) return;
+      const context = {
+        player,
+        card: getCard(next.cardId),
+        applyEffects: (effects: CardEffects) => this.applyEffects(player, effects),
+        setPending: (pending: PendingAction) => this.setPending(pending),
+        log: this.journal.log,
+      };
+      runAction(context, next.action);
     }
-    this.applyEffects(player, effects);
   }
 
   /**
-   * Resolve uma escolha "X -OU- Y" pendente (ver `PendingChoice`) — só o jogador da vez
-   * pode chamar, e só quando houver uma escolha pendente pra ele. Não passa pelo guard
-   * normal de `requireCurrentPlayer` de propósito (esse guard bloqueia justamente
-   * enquanto há uma escolha pendente).
+   * Resolve uma escolha "X -OU- Y" pendente — só o jogador da vez pode chamar, e só quando
+   * houver uma escolha pendente pra ele. Não passa pelo guard normal de
+   * `requireCurrentPlayer` de propósito (esse guard bloqueia justamente enquanto há uma
+   * escolha pendente).
    */
   resolveChoice(playerId: string, optionIndex: number) {
     const { player, pending } = this.requirePending(playerId, "choice");
     const option = Number.isInteger(optionIndex) ? pending.options[optionIndex] : undefined;
     if (!option) throw new Error(`Opção ${optionIndex} inválida (a carta tem ${pending.options.length} opções).`);
 
-    this.applyEffects(player, this.effectsFromChoice(option));
-    this.journal.log(`${player.name} escolheu "${option.label}" em ${pending.cardName}.`);
     this.state.pending = null;
+    this.journal.log(`${player.name} escolheu "${option.label}" em ${pending.cardName}.`);
+    this.continueWith(pending.cardId, option.actions);
+    this.runQueue(player);
   }
 
   /**
-   * Resolve um "descarte uma carta pra comprar N" pendente (ver `PendingDiscardChoice`,
-   * ex: Sleight of Hand) — mesmo padrão de `resolveChoice`, não passa pelo guard normal
-   * de `requireCurrentPlayer` de propósito. `discardCardId` precisa estar na mão atual
-   * (a carta que criou o pendente já saiu da mão antes disso, ver `playCard`).
+   * Resolve um descarte pendente (ex: Sleight of Hand) — mesmo padrão de `resolveChoice`.
+   * `discardCardId` precisa estar na mão atual (a carta que criou o pendente já saiu dela).
    */
   resolveDiscardChoice(playerId: string, discardCardId: string) {
     const { player, pending } = this.requirePending(playerId, "discard");
@@ -146,33 +149,19 @@ export class GameEngine {
     const discardedCard = getCard(discardCardId);
     player.hand.splice(handIndex, 1);
     player.discardPile.push(discardCardId);
-    this.applyEffects(player, { drawCards: pending.drawCount });
-    this.journal.log(`${player.name} descartou ${discardedCard.nomePt} (${pending.cardName}) e comprou ${pending.drawCount} carta(s).`);
     this.state.pending = null;
+    const drawn = pending.then.reduce((sum, a) => sum + (a.do === "gain" ? (a.effects.drawCards ?? 0) : 0), 0);
+    this.continueWith(pending.cardId, pending.then);
+    this.runQueue(player);
+    const reward = drawn > 0 ? ` e comprou ${drawn} carta(s)` : "";
+    this.journal.log(`${player.name} descartou ${discardedCard.nomePt} (${pending.cardName})${reward}.`);
   }
 
   /**
-   * Chamado logo depois de aplicar os efeitos normais de uma carta (jogar/adquirir/
-   * vencer) — se ela conceder Teleporte (ver `CardDefinition.grantsTeleport`), cria um
-   * `PendingTeleport` em vez de mover na hora (o jogador escolhe a sala com
-   * `teleportTo`). Também cobre o teleporte condicional (`CardDefinition.teleportWhen`).
-   */
-  private maybeGrantTeleport(player: PlayerState, card: CardDefinition) {
-    if (this.state.pending) return;
-    const grants =
-      card.grantsTeleport || (card.teleportWhen !== undefined && CONDITIONS[card.teleportWhen].isMet(player));
-    if (!grants) return;
-    this.setPending({ type: "teleport", cardId: card.id, cardName: card.nomePt });
-  }
-
-  /**
-   * Resolve um Teleporte pendente (ver `PendingTeleport`) — move o jogador pra uma sala
-   * ADJACENTE (mesmo grafo de túneis de `movePlayer`), mas ignorando custo de Boots/
-   * monstro/cadeado (CONFIRMADO no texto oficial de todas as cartas de Teleporte:
-   * "teleport to an adjacent room", sem nenhuma menção a pagar custo de túnel). Aplica
-   * os mesmos efeitos de ENTRAR na sala de destino que `movePlayer` (ver
-   * `applyRoomEntryEffects`). Não passa pelo guard normal de `requireCurrentPlayer` de
-   * propósito, igual a `resolveChoice`.
+   * Resolve um Teleporte pendente — move o jogador pra uma sala ADJACENTE (mesmo grafo de
+   * túneis de `movePlayer`), mas ignorando custo de Boots/monstro/cadeado (CONFIRMADO no
+   * manual: "You do not need to use Boots or fight any monsters in the tunnel"). Aplica os
+   * mesmos efeitos de ENTRAR na sala de destino que `movePlayer`.
    */
   teleportTo(playerId: string, toRoomId: string) {
     const { player, pending } = this.requirePending(playerId, "teleport");
@@ -182,6 +171,7 @@ export class GameEngine {
     this.enterRoom(player, toRoomId);
     this.journal.log(`${player.name} teleportou para ${BOARD.rooms[toRoomId]?.name ?? toRoomId} usando ${pending.cardName}.`);
     this.state.pending = null;
+    this.runQueue(player);
     finishIfOver(this.state, this.journal);
   }
 
@@ -295,25 +285,10 @@ export class GameEngine {
     // jogadores estão fazendo (carta jogada, recursos ganhos), não só o resultado final.
     this.journal.log(`${player.name} jogou ${card.nomePt}.`);
     this.journal.emit({ type: "cardPlayed", playerId, cardId });
-    this.applyEffectsOrSetChoice(player, card, card.playEffects, card.playChoices);
-    this.maybeGrantTeleport(player, card);
+    this.applyEffects(player, card.playEffects);
+    this.schedule(card, card.playActions);
+    this.runQueue(player);
     this.applyPlayBonuses(player, card);
-    this.requireDiscardIfNeeded(player, card);
-  }
-
-  /**
-   * CONFIRMADO no manual oficial: "Discard a card to draw two cards." A carta jogada já
-   * saiu da mão — se sobrar pelo menos 1, o jogador escolhe qual descartar (ver
-   * `resolveDiscardChoice`); com a mão vazia o efeito não acontece ("If you don't have a
-   * card in your hand to discard, you don't get to draw two cards").
-   */
-  private requireDiscardIfNeeded(player: PlayerState, card: CardDefinition) {
-    if (!card.discardToDrawCount) return;
-    if (player.hand.length === 0) {
-      this.journal.log(`${player.name} não tinha carta pra descartar — efeito de ${card.nomePt} não aconteceu.`);
-      return;
-    }
-    this.setPending({ type: "discard", cardId: card.id, cardName: card.nomePt, drawCount: card.discardToDrawCount });
   }
 
   /**
@@ -338,8 +313,11 @@ export class GameEngine {
     for (const bonus of card.playBonuses ?? []) {
       const condition = CONDITIONS[bonus.when];
       if (!condition.isMet(player)) continue;
-      this.applyEffects(player, bonus.effects);
-      this.journal.log(`${player.name} ${condition.reason} — ${card.nomePt} rendeu ${bonus.description}.`);
+      this.schedule(card, bonus.actions);
+      this.runQueue(player);
+      if (bonus.description) {
+        this.journal.log(`${player.name} ${condition.reason} — ${card.nomePt} rendeu ${bonus.description}.`);
+      }
     }
   }
 
@@ -392,8 +370,9 @@ export class GameEngine {
     const origin = from === "reserve" ? "Reserva" : "Dungeon Row";
     this.journal.log(`${player.name} ${how.verb} ${card.nomePt} ${how.preposition} ${origin}.`);
     this.journal.emit({ type: how.eventType, playerId: player.id, cardId: card.id, from });
-    this.applyEffectsOrSetChoice(player, card, card.acquireEffects, card.acquireChoices);
-    if (how.mayTeleport) this.maybeGrantTeleport(player, card);
+    this.applyEffects(player, card.acquireEffects);
+    this.schedule(card, card.acquireActions);
+    this.runQueue(player);
   }
 
   /**
@@ -457,6 +436,7 @@ export class GameEngine {
   private passTurnIfKnockedOut(player: PlayerState) {
     if (this.state.phase === "ended" || !player.knockedOut || this.currentPlayer !== player) return;
     this.state.pending = null;
+    this.state.queue = [];
     clearTurnArea(player);
     this.journal.log(`${player.name} foi nocauteado no próprio turno — a vez passou.`);
     this.advanceTurn();

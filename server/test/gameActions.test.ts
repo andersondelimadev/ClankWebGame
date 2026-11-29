@@ -12,7 +12,7 @@ const CHOICE: PendingAction = {
   type: "choice",
   cardId: "apothecary",
   cardName: "Boticário",
-  options: [{ icon: "gold", amount: 2, label: "Moedas +2" }],
+  options: [{ icon: "gold", amount: 2, label: "Moedas +2", actions: [{ do: "gain", effects: { gold: 2 } }] }],
 };
 
 /** Mensagens com argumento e a decisão pendente que cada uma precisa para ser avaliada. */
@@ -25,7 +25,7 @@ const WITH_ARGUMENT: Record<string, PendingAction | null> = {
   buy_market_item: null,
   teleport_to: { type: "teleport", cardId: "teleporter", cardName: "Teleportador" },
   resolve_choice: CHOICE,
-  resolve_discard_choice: { type: "discard", cardId: "sleight-of-hand", cardName: "Prestidigitação", drawCount: 2 },
+  resolve_discard_choice: { type: "discard", cardId: "sleight-of-hand", cardName: "Prestidigitação", prompt: "Descarte", then: [] },
 };
 
 /** Alguém com dinheiro e recursos de sobra, num Mercado: nada é recusado por falta deles. */

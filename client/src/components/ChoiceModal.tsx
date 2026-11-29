@@ -48,9 +48,9 @@ export function ChoiceModal({
               className="flex items-center justify-between rounded-xl bg-slate-800 px-4 py-3 text-left active:scale-[0.98] active:bg-slate-700"
             >
               <span className="flex items-center gap-2 text-sm font-semibold text-slate-100">
-                {choiceTokenImageUrl(option.icon, option.amount) ? (
+                {choiceTokenImageUrl(option.icon, option.amount ?? 0) ? (
                   <img
-                    src={choiceTokenImageUrl(option.icon, option.amount)}
+                    src={choiceTokenImageUrl(option.icon, option.amount ?? 0)}
                     alt=""
                     className="h-8 w-8 shrink-0 object-contain"
                   />
@@ -59,7 +59,7 @@ export function ChoiceModal({
                 )}
                 {option.label}
               </span>
-              <span className="text-lg font-bold text-amber-400">+{option.amount}</span>
+              {option.amount !== undefined && <span className="text-lg font-bold text-amber-400">+{option.amount}</span>}
             </button>
           ))}
         </div>

@@ -1,4 +1,5 @@
 /** O estado completo de uma partida. Só dados; as regras estão nos outros módulos. */
+import type { QueuedAction } from "./cardActions.js";
 import type { DungeonRowState } from "./dungeonRow.js";
 import type { GameEvent } from "./events.js";
 import type {
@@ -28,4 +29,6 @@ export interface GameState extends CountdownState, TreasureState {
    * `null`, nenhuma outra ação é permitida.
    */
   pending: PendingAction | null;
+  /** Ações de cartas que ainda vão acontecer; param enquanto houver uma decisão pendente. */
+  queue: QueuedAction[];
 }

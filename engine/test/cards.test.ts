@@ -29,10 +29,14 @@ describe("dungeon deck (Clank! jogo base)", () => {
 });
 
 describe("decisões pendentes", () => {
-  it("nenhuma carta pede descarte junto com escolha ou teleporte (só cabe uma pendência por vez)", () => {
-    const conflicting = Object.values(ALL_CARDS).filter(
-      (c) => c.discardToDrawCount && (c.playChoices || c.grantsTeleport || c.teleportWhen),
-    );
-    expect(conflicting.map((c) => c.id)).toEqual([]);
+  it("toda escolha oferece pelo menos duas opções, cada uma com o que fazer", () => {
+    const choices = Object.values(ALL_CARDS)
+      .flatMap((c) => [...(c.playActions ?? []), ...(c.acquireActions ?? [])])
+      .flatMap((action) => (action.do === "choose" ? [action.options] : []));
+    expect(choices.length).toBeGreaterThan(0);
+    for (const options of choices) {
+      expect(options.length).toBeGreaterThanOrEqual(2);
+      expect(options.every((option) => option.actions.length > 0)).toBe(true);
+    }
   });
 });

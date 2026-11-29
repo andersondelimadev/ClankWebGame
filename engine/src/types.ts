@@ -1,3 +1,5 @@
+import type { CardAction, ChoiceOption } from "./cardActions.js";
+
 /**
  * Os três recursos reais do turno — Clank! não usa dados em nenhum momento. Zerados a
  * cada início de turno ("recursos não gastos são perdidos"). Gold NÃO é um recurso de
@@ -56,24 +58,12 @@ export interface SecretDefinition {
 /** Flag de sala que algumas cartas exigem pra serem adquiridas/enfrentadas (ver `CardDefinition.requiresRoomFlag`). */
 export type RoomFlag = "isDepths" | "isCrystalCave";
 
-/**
- * Uma opção de um efeito "escolha X -OU- Y" (ex: Shrine "USE: $1 -OU- cura 1"). O
- * cliente mostra `icon` (+ `amount`) pra cada opção; o jogador clica na que quiser.
- */
-export interface EffectChoiceOption {
-  /** Ícone/recurso que a opção representa, pra renderizar no client (ex: "gold", "heal"). */
-  icon: "skill" | "swords" | "boots" | "gold" | "clank" | "heal" | "drawCards";
-  amount: number;
-  /** Texto curto pra acessibilidade/tooltip (ex: "Cura 1"). */
-  label: string;
-}
-
 /** Uma escolha pendente que o jogador precisa resolver antes de fazer qualquer outra ação. */
 export interface PendingChoice {
   type: "choice";
   cardId: string;
   cardName: string;
-  options: EffectChoiceOption[];
+  options: ChoiceOption[];
 }
 
 /**
@@ -88,15 +78,16 @@ export interface PendingTeleport {
 }
 
 /**
- * "Descarte uma carta pra comprar N" pendente (ex: Sleight of Hand) — CONFIRMADO no
- * manual oficial: o jogador escolhe QUAL carta da mão descartar (não é automático),
- * igual ao padrão de `PendingChoice`/`PendingTeleport`. Ver `GameEngine.resolveDiscardChoice`.
+ * Descarte pendente (ex: Sleight of Hand) — CONFIRMADO no manual oficial: o jogador escolhe
+ * QUAL carta da mão descartar. `then` é o que acontece depois.
  */
 export interface PendingDiscardChoice {
   type: "discard";
   cardId: string;
   cardName: string;
-  drawCount: number;
+  /** O pedido, como a tela o mostra. */
+  prompt: string;
+  then: CardAction[];
 }
 
 /**
@@ -120,9 +111,9 @@ export interface EndGameBonus {
 /** Efeito extra ao JOGAR a carta, só quando a condição vale (ex: Kobold Merchant). */
 export interface ConditionalBonus {
   when: ConditionId;
-  effects: CardEffects;
-  /** Como o bônus aparece no log, ex: "+2 Moedas extra". */
-  description: string;
+  actions: CardAction[];
+  /** Como o bônus aparece no log, ex: "+2 Moedas extra". Sem texto, não é anunciado. */
+  description?: string;
 }
 
 export interface CardDefinition {
@@ -185,35 +176,12 @@ export interface CardDefinition {
    * jogador não estiver numa sala com essa flag.
    */
   requiresRoomFlag?: RoomFlag;
-  /**
-   * Escolha "X -OU- Y" ao JOGAR a carta da mão — em vez de aplicar `playEffects`, o
-   * motor cria um `PendingChoice` e espera o jogador chamar `resolveChoice` com o
-   * índice escolhido. Só uma das duas propriedades (`playEffects` ou `playChoices`)
-   * deve existir por carta.
-   */
-  playChoices?: EffectChoiceOption[];
-  /** Igual a `playChoices`, mas ao ADQUIRIR/VENCER a carta (em vez de `acquireEffects`). */
-  acquireChoices?: EffectChoiceOption[];
-  /**
-   * Teleporte incondicional (mover pra uma câmara adjacente ignorando custo/túnel) ao
-   * jogar/adquirir a carta — CONFIRMADO no texto oficial de Teleporter e Invoker of the
-   * Ancients. Cria um `PendingTeleport` (ver `GameEngine.teleportTo`), igual ao padrão
-   * de `PendingChoice`. Teleporte condicional usa `teleportWhen`.
-   */
-  grantsTeleport?: boolean;
-  /** Teleporte só quando a condição vale (ex: Wand of Recall, "se você tiver um artefato"). */
-  teleportWhen?: ConditionId;
+  /** O que o texto manda fazer ao JOGAR a carta, depois dos recursos de `playEffects`. */
+  playActions?: CardAction[];
+  /** O mesmo, ao ADQUIRIR ou VENCER a carta ("ACQUIRE", "DEFEAT" e o "USE" dos Devices). */
+  acquireActions?: CardAction[];
   /** Bônus condicionais ao jogar a carta. */
   playBonuses?: ConditionalBonus[];
-  /**
-   * "Descarte uma carta pra comprar N" ao JOGAR a carta — CONFIRMADO no manual oficial
-   * (ex: Sleight of Hand, "Discard a card to draw two cards"). Cria um
-   * `PendingDiscardChoice` (ver `GameEngine.resolveDiscardChoice`) em vez de comprar na
-   * hora, já que o jogador escolhe qual carta descarta. Se a mão estiver vazia depois
-   * de tirar a própria carta jogada, o efeito simplesmente não acontece — CONFIRMADO:
-   * "If you don't have a card in your hand to discard, you don't get to draw two cards."
-   */
-  discardToDrawCount?: number;
   /**
    * Devolve esse tanto de cubos PRETOS ao saco (até o teto de `BLACK_CUBE_COUNT`) ao
    * ser revelada pra repor a Dungeon Row — CONFIRMADO pelo usuário (2026-07-28): é a

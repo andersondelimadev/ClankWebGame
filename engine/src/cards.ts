@@ -279,10 +279,10 @@ export const DUNGEON_DECK: CardDefinition[] = [
     descriptionPt: "Descarte uma carta para comprar duas cartas.",
     kind: "item",
     skillCost: 2,
-    discardToDrawCount: 2,
+    playActions: [
+      { do: "discard", prompt: "Descarte uma carta pra comprar 2", then: [{ do: "gain", effects: { drawCards: 2 } }] },
+    ],
     verified: true,
-    // Nota: Descarte uma carta para comprar duas cartas — MODELADO via `discardToDrawCount`
-    // (cria um `PendingDiscardChoice`, jogador escolhe qual carta descartar).
   },
   {
     id: "diamond",
@@ -440,11 +440,9 @@ export const DUNGEON_DECK: CardDefinition[] = [
     kind: "item",
     skillCost: 5,
     playEffects: { skill: 2 },
-    teleportWhen: "hasArtifact",
+    playBonuses: [{ when: "hasArtifact", actions: [{ do: "teleport" }] }],
     points: 1,
     verified: true,
-    // Nota: Se você possui um artefato, teleporte para uma câmara adjacente — MODELADO
-    // via `teleportWhen`.
   },
   {
     id: "wand-of-wind",
@@ -505,10 +503,9 @@ export const DUNGEON_DECK: CardDefinition[] = [
     kind: "item",
     skillCost: 4,
     playEffects: { clank: 1 },
-    grantsTeleport: true,
+    playActions: [{ do: "teleport" }],
     points: 1,
     verified: true,
-    // Nota: Teleporte para uma câmara adjacente — MODELADO via `grantsTeleport`.
   },
   {
     id: "kobold-merchant",
@@ -518,7 +515,9 @@ export const DUNGEON_DECK: CardDefinition[] = [
     kind: "item",
     skillCost: 3,
     playEffects: { gold: 2 },
-    playBonuses: [{ when: "hasArtifact", effects: { gold: 2 }, description: "+2 Moedas extra" }],
+    playBonuses: [
+      { when: "hasArtifact", actions: [{ do: "gain", effects: { gold: 2 } }], description: "+2 Moedas extra" },
+    ],
     points: 1,
     verified: true,
     // Nota: +2 Moedas extra se tiver um Artefato — CONFIRMADO no manual oficial (usa
@@ -571,10 +570,15 @@ export const DUNGEON_DECK: CardDefinition[] = [
     kind: "item",
     skillCost: 3,
     points: 2,
-    playChoices: [
-      { icon: "swords", amount: 3, label: "Swords +3" },
-      { icon: "gold", amount: 2, label: "Moedas +2" },
-      { icon: "heal", amount: 1, label: "Cura 1" },
+    playActions: [
+      {
+        do: "choose",
+        options: [
+          { icon: "swords", amount: 3, label: "Swords +3", actions: [{ do: "gain", effects: { swords: 3 } }] },
+          { icon: "gold", amount: 2, label: "Moedas +2", actions: [{ do: "gain", effects: { gold: 2 } }] },
+          { icon: "heal", amount: 1, label: "Cura 1", actions: [{ do: "gain", effects: { heal: 1 } }] },
+        ],
+      },
     ],
     verified: true,
     // Nota: Descarte uma carta para escolher um dos seguintes: +3 Swords -OU- +2 Moedas
@@ -746,13 +750,16 @@ export const DUNGEON_DECK: CardDefinition[] = [
     kind: "device",
     skillCost: 2,
     returnsDragonCubes: 3,
-    acquireChoices: [
-      { icon: "gold", amount: 1, label: "Moeda +1" },
-      { icon: "heal", amount: 1, label: "Cura 1" },
+    acquireActions: [
+      {
+        do: "choose",
+        options: [
+          { icon: "gold", amount: 1, label: "Moeda +1", actions: [{ do: "gain", effects: { gold: 1 } }] },
+          { icon: "heal", amount: 1, label: "Cura 1", actions: [{ do: "gain", effects: { heal: 1 } }] },
+        ],
+      },
     ],
     verified: true,
-    // Nota: Ao revelar, devolva 3 cubos de dragão à bolsa — MODELADO via `returnsDragonCubes`.
-    // USE: 1 Moeda -OU- 1 Coração — modelado como `acquireChoices`.
   },
   {
     id: "dragon-shrine",
@@ -789,11 +796,9 @@ export const DUNGEON_DECK: CardDefinition[] = [
     descriptionPt: "USE: teleporte para uma câmara adjacente.",
     kind: "device",
     skillCost: 4,
-    grantsTeleport: true,
+    // Device: o "USE" acontece uma vez, no momento da compra.
+    acquireActions: [{ do: "teleport" }],
     verified: true,
-    // Nota: USE: Teleporte para uma câmara adjacente — MODELADO via `grantsTeleport`,
-    // disparado ao ADQUIRIR (mesmo padrão já usado pelos outros devices do jogo, que
-    // aplicam o efeito de "USE:" uma vez, no momento da compra, em vez de repetível).
   },
   // --- Monstros ---
   {

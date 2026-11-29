@@ -30,14 +30,7 @@ export interface PlayerSnapshot {
   finalScore: number;
 }
 
-/** Ícones possíveis numa opção de escolha "X -OU- Y" (ver `PendingChoiceSnapshot`). */
-export type ChoiceIcon = "skill" | "swords" | "boots" | "gold" | "clank" | "heal" | "drawCards";
-
-export interface PendingChoiceOption {
-  icon: ChoiceIcon;
-  amount: number;
-  label: string;
-}
+export type { ChoiceIcon } from "@clank/engine";
 
 /** Escolha "X -OU- Y" pendente do jogador da vez (ex: Shrine "USE: $1 -OU- cura 1"). */
 export type PendingChoiceSnapshot = PendingOf<"choice">;

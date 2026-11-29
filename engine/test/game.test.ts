@@ -1263,7 +1263,8 @@ describe("Sleight of Hand / Prestidigitação (\"Discard a card to draw two card
       type: "discard",
       cardId: "sleight-of-hand",
       cardName: "Prestidigitação",
-      drawCount: 2,
+      prompt: "Descarte uma carta pra comprar 2",
+      then: [{ do: "gain", effects: { drawCards: 2 } }],
     });
     expect(() => game.playCard(player.id, "burgle")).toThrow(/precisa escolher uma carta pra descartar/i);
   });
