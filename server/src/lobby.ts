@@ -114,7 +114,8 @@ export class Lobby {
       player.name = `${player.name} (bot)`;
       player.isBot = true;
       player.connected = true;
-      this.restyleBots();
+      // Só o recém-chegado ganha um jeito: trocar o dos outros mudaria a partida no meio.
+      player.botStyle = styleFor(this.state.botLevel, this.bots().length - 1);
     }
   }
 

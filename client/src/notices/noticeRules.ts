@@ -122,14 +122,29 @@ const RULES: Rules = {
   }),
 };
 
+/**
+ * Quem caiu em um ataque que vai virar aviso. O resumo dele já diz "(nocaute)", e um aviso
+ * à parte para cada um empurraria o resumo para fora da tela.
+ */
+function toldByAttacks(events: GameEvent[], wants: (event: GameEvent) => boolean): Set<string> {
+  return new Set(
+    events.flatMap((event, index) => {
+      if (event.type !== "dragonAttacked" || !wants(event)) return [];
+      const { victims } = summarizeAttack(events.slice(index))!;
+      return victims.filter((victim) => victim.knockedOut).map((victim) => victim.playerId);
+    }),
+  );
+}
+
 /** `wants` escolhe o que vira aviso sem esconder os eventos seguintes, que completam o texto. */
 export function noticesFor(
   events: GameEvent[],
   name: PlayerName,
   wants: (event: GameEvent) => boolean = () => true,
 ): NoticeContent[] {
+  const told = toldByAttacks(events, wants);
   return events.flatMap((event, index) => {
-    if (!wants(event)) return [];
+    if (!wants(event) || (event.type === "playerKnockedOut" && told.has(event.playerId))) return [];
     const rule = RULES[event.type] as (event: GameEvent, context: Context) => NoticeContent | null;
     return rule(event, { name, following: events.slice(index + 1) }) ?? [];
   });

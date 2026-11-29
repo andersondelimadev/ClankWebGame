@@ -58,6 +58,18 @@ describe("avisos a partir dos eventos", () => {
     expect(texts([{ type: "countdownAdvanced", playerId: "a", space: 5 }])[0]).toMatch(/acordou de vez/);
   });
 
+  it("não repete o nocaute que o resumo do ataque já conta", () => {
+    expect(
+      texts([
+        { type: "dragonAttacked", cubes: ["a", "b"] },
+        { type: "playerDamaged", playerId: "a", amount: 1, source: "dragon" },
+        { type: "playerKnockedOut", playerId: "a" },
+        { type: "playerDamaged", playerId: "b", amount: 1, source: "dragon" },
+        { type: "playerKnockedOut", playerId: "b" },
+      ]),
+    ).toEqual(["O dragão atacou! 2 cubos sorteados. Sofreram dano: Ana 1 (nocaute), Bia 1 (nocaute)."]);
+  });
+
   it("descreve tesouros, com o efeito do segredo", () => {
     const [secret, idol, artifact] = texts([
       { type: "treasureObtained", playerId: "a", roomId: "room-25", treasure: { kind: "secret", name: "Cálice", major: true } },

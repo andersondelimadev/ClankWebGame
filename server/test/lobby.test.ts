@@ -57,6 +57,20 @@ describe("sala de espera", () => {
     expect([...state.players.keys()]).toEqual(["b", "bot-1"]);
   });
 
+  it("quando um bot assume um lugar, os outros bots não mudam de jeito", () => {
+    const { state, lobby } = setup();
+    lobby.join("a");
+    lobby.addBot();
+    lobby.addBot();
+    const styles = () => ["bot-1", "bot-2"].map((id) => state.players.get(id)!.botStyle);
+    const before = styles();
+    state.phase = "playing";
+    lobby.vacate("a");
+    expect(styles()).toEqual(before);
+    // No nível misto, quem chega continua a alternância: o terceiro bot repete o primeiro.
+    expect(state.players.get("a")!.botStyle).toBe(before[0]);
+  });
+
   it("em partida, o lugar de quem abandona passa a um bot, com o mesmo assento e cor", () => {
     const { state, lobby } = setup();
     lobby.join("a");
