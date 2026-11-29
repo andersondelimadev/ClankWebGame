@@ -28,7 +28,7 @@ import {
  * MAIS enquanto já estiver no teto.
  */
 export function claimArtifact(state: TreasureState, player: PlayerState, room: RoomDefinition | undefined): number {
-  if (!room?.artifactValue) throw new Error(`${room?.name ?? player.roomId} não tem artefato.`);
+  if (!room?.artifactValue) throw new Error(`${room?.name ?? "Esta sala"} não tem artefato.`);
   if (state.claimedArtifacts[room.id]) throw new Error(`O artefato de ${room.name} já foi pego.`);
 
   const limit = player.hasBackpack ? 2 : 1;

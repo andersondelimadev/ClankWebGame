@@ -42,7 +42,7 @@ test("@celular os nomes dos recursos não se sobrepõem", async ({ page }) => {
 
   // Mede o próprio texto: a caixa que o contém pode ser menor do que ele.
   const edges = await page.evaluate(() =>
-    ["Skill", "Swords", "Boots", "Gold"].map((label) => {
+    ["Habilidade", "Espadas", "Botas", "Ouro"].map((label) => {
       const span = [...document.querySelectorAll("span")].find((s) => s.textContent === label)!;
       const range = document.createRange();
       range.selectNodeContents(span);

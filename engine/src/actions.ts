@@ -112,7 +112,7 @@ const RULES: Rules = {
 
   buyFromReserve: {
     refusal: ({ game, player }, { cardId, gold }) => {
-      if (player.gold < gold) return `Precisa de ${gold} Moedas (você tem ${player.gold}).`;
+      if (player.gold < gold) return `Precisa de ${gold} de Ouro (você tem ${player.gold}).`;
       return (game.state.reserve.remaining[cardId] ?? 0) > 0 ? null : `${getCard(cardId).nomePt} esgotou na Reserva.`;
     },
     run: ({ game, player }, { cardId, count, gold }) => {

@@ -30,6 +30,22 @@ test("duas pessoas se encontram pelo código e cada uma vê a própria mão", as
   await other.close();
 });
 
+test("o nível escolhido vale para os bots da sala, e até quatro jogadores cabem", async ({ page }) => {
+  const ana = new Player(page);
+  await ana.createRoom("Ana");
+  for (let i = 0; i < 3; i++) await ana.addBot();
+  await expect(page.getByText("Jogadores (4/4)")).toBeVisible();
+  // Misto é o padrão: os dois jeitos se alternam.
+  await expect(page.getByText(/🤖 cauteloso/)).toHaveCount(2);
+  await expect(page.getByText(/🤖 ousado/)).toHaveCount(1);
+
+  await page.getByRole("button", { name: "Ousado", exact: true }).click();
+
+  await expect(page.getByText(/🤖 ousado/)).toHaveCount(3);
+  await expect(page.getByRole("button", { name: "Ousado", exact: true })).toHaveAttribute("aria-pressed", "true");
+  expect(ana.errors).toEqual([]);
+});
+
 test("avisa quando o código da sala não existe", async ({ page }) => {
   const ana = new Player(page);
   await ana.joinRoom("Ana", "0000");

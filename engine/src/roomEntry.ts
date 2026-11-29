@@ -37,7 +37,7 @@ const crystalCave = ({ turn, player, room }: RoomEntry): EntryOutcome => {
   turn.bootsLost += player.resources.boots;
   player.resources.boots = 0;
   return {
-    log: `${player.name} entrou numa Caverna de Cristal e ficou exausto — sem mais Boots este turno.`,
+    log: `${player.name} entrou numa Caverna de Cristal e ficou exausto — sem mais Botas este turno.`,
     event: { type: "roomEffect", playerId: player.id, roomId: room.id, effect: "crystalCave" },
   };
 };

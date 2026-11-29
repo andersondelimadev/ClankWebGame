@@ -25,7 +25,7 @@ const RESOLVERS: Resolvers = {
     row.discardPile.push(cardId);
     const revealed = refillSlot(row, slot, game.rng);
     game.journal.log(
-      `${player.name} trocou ${getCard(cardId).nomePt} na Masmorra${revealed ? ` por ${revealed.nomePt}` : ""}.`,
+      `${player.name} trocou ${getCard(cardId).nomePt} na Fileira da Masmorra${revealed ? ` por ${revealed.nomePt}` : ""}.`,
     );
     game.journal.emit({ type: "rowCardReplaced", playerId: player.id, oldCardId: cardId, newCardId: revealed?.id ?? null });
     if (revealed) game.reveal(revealed);

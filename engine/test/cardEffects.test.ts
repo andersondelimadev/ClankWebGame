@@ -247,7 +247,7 @@ describe("Troll das Cavernas: Profundo", () => {
     const { game, me } = table([], { roomId: NOT_DEPTHS });
     me.resources.swords = 4;
     showInRow(game, "cave-troll");
-    expect(() => game.fightMonster("a", 0)).toThrow(/isDepths/);
+    expect(() => game.fightMonster("a", 0)).toThrow(/Profundezas/);
     me.roomId = DEPTHS;
     game.fightMonster("a", 0);
     expect(me.gold).toBe(3);

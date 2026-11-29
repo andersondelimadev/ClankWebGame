@@ -21,7 +21,7 @@ export function adjacentRoomIds(roomId: string): string[] {
 /** Teleporte: basta a sala ser vizinha; ignora Boots, cadeado, monstro e mão única. */
 export function requireAdjacentRoom(fromRoomId: string, toRoomId: string) {
   if (!adjacentRoomIds(fromRoomId).includes(toRoomId)) {
-    throw new Error(`${toRoomId} não é adjacente a ${BOARD.rooms[fromRoomId]?.name ?? fromRoomId}.`);
+    throw new Error(`${BOARD.rooms[toRoomId]?.name ?? "Essa sala"} não é adjacente a ${BOARD.rooms[fromRoomId]?.name ?? "?"}.`);
   }
 }
 
@@ -34,17 +34,17 @@ export function payTunnel(player: PlayerState, toRoomId: string, ignoreMonsters 
   const room = BOARD.rooms[player.roomId];
   if (!room) throw new Error(`Sala atual desconhecida: ${player.roomId}`);
   const tunnel = room.tunnels.find((t) => t.to === toRoomId);
-  if (!tunnel) throw new Error(`Não há túnel de ${room.name} para ${toRoomId}.`);
+  if (!tunnel) throw new Error(`Não há túnel de ${room.name} para ${BOARD.rooms[toRoomId]?.name ?? "essa sala"}.`);
 
   if (tunnel.icon?.locked && !player.hasMasterKey) {
     throw new Error(`Esse túnel tem um cadeado — precisa da Chave-mestra do Mercado.`);
   }
   if (player.bootsExhausted) {
-    throw new Error(`${player.name} está exausto de uma Caverna de Cristal — sem Boots até o próximo turno.`);
+    throw new Error(`${player.name} está exausto de uma Caverna de Cristal — sem Botas até o próximo turno.`);
   }
   const bootCost = bootCostOf(tunnel);
   if (player.resources.boots < bootCost) {
-    throw new Error(`Boots insuficientes pra mover (precisa ${bootCost}, tem ${player.resources.boots}).`);
+    throw new Error(`Botas insuficientes pra mover (precisa ${bootCost}, tem ${player.resources.boots}).`);
   }
 
   // CONFIRMADO no manual oficial: "A tunnel with Monster icons deals that much damage
@@ -59,7 +59,7 @@ export function payTunnel(player: PlayerState, toRoomId: string, ignoreMonsters 
   // completely fill your Health Meter" — ninguém se nocauteia atravessando um túnel.
   if (damage > 0 && player.damage + damage >= HEALTH_TRACK_SIZE) {
     throw new Error(
-      `Esse túnel causaria um dano que completaria a trilha de vida de ${player.name} — use mais Swords ou outro caminho.`,
+      `Esse túnel causaria um dano que completaria a trilha de vida de ${player.name} — use mais Espadas ou outro caminho.`,
     );
   }
 

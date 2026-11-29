@@ -72,7 +72,7 @@ export function buyFromMarket(
   market: MarketState,
 ): { item: MarketItemId; log: string } {
   if (player.gold < MARKET_ITEM_COST) {
-    throw new Error(`Gold insuficiente pra comprar no Mercado (precisa ${MARKET_ITEM_COST}, tem ${player.gold}).`);
+    throw new Error(`Ouro insuficiente pra comprar no Mercado (precisa ${MARKET_ITEM_COST}, tem ${player.gold}).`);
   }
   // O servidor repassa o que o navegador mandar: o tipo não garante nada em execução.
   if (!Object.hasOwn(MARKET_ITEMS, itemId)) throw new Error("Esse item não existe no Mercado.");

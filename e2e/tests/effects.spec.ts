@@ -123,15 +123,15 @@ test("o peão desliza até a sala e a carta que sai da Masmorra é a que foi lev
 
   for (let turn = 0; turn < 10 && !(moved && tookCard); turn++) {
     await ana.playWholeHand();
-    if (!moved && (await ana.resource("Boots")) >= 1) {
+    if (!moved && (await ana.resource("Botas")) >= 1) {
       const start = (await pawn.boundingBox())!;
       await page.getByRole("button", { name: "Ir para Corredor de Pedra" }).click();
       await expect.poll(async () => (await pawn.boundingBox())!.y).toBeGreaterThan(start.y + 5);
       moved = true;
     }
     if (!tookCard) {
-      const skill = await ana.resource("Skill");
-      const swords = await ana.resource("Swords");
+      const skill = await ana.resource("Habilidade");
+      const swords = await ana.resource("Espadas");
       const cards = page.getByRole("button", { name: /^(Comprar|Atacar) / });
       for (const card of await cards.all()) {
         const label = (await card.getAttribute("aria-label")) ?? "";

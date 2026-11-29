@@ -37,10 +37,10 @@ export function WelcomeModal({ onClose }: { onClose: () => void }) {
         <div className="rounded-xl bg-slate-800/60 p-3">
           <p className="mb-1.5 text-xs font-bold uppercase tracking-widest text-slate-400">No seu turno</p>
           <ul className="space-y-1 text-sm text-slate-300">
-            <li>🃏 Jogue cartas da mão pra ganhar Skill/Swords/Boots/Gold.</li>
-            <li>🛒 Use Skill pra comprar cartas da Masmorra ou Reserva.</li>
-            <li>⚔️ Use Swords pra derrotar monstros.</li>
-            <li>👣 Use Boots pra se mover pelos túneis do mapa.</li>
+            <li>🃏 Jogue cartas da mão pra ganhar Habilidade, Espadas, Botas e Ouro.</li>
+            <li>🛒 Use Habilidade pra comprar cartas da Fileira da Masmorra ou da Reserva.</li>
+            <li>⚔️ Use Espadas pra derrotar monstros.</li>
+            <li>👣 Use Botas pra se mover pelos túneis do mapa.</li>
           </ul>
         </div>
         <div className="rounded-xl bg-red-950/40 p-3 ring-1 ring-red-500/20">

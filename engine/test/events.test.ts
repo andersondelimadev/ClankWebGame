@@ -143,7 +143,7 @@ describe("eventos de cartas e Clank!", () => {
   it("compra recusada não cobra nada nem gera evento", () => {
     const g = game();
     g.currentPlayer.resources.skill = 1;
-    expect(() => g.acquireFromReserve("p1", "explore")).toThrow(/skill insuficiente/i);
+    expect(() => g.acquireFromReserve("p1", "explore")).toThrow(/habilidade insuficiente/i);
     expect(g.currentPlayer.resources.skill).toBe(1);
     expect(g.state.events).toEqual([]);
   });

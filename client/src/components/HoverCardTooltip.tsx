@@ -25,7 +25,7 @@ export function HoverCardTooltip({ hover }: { hover: HoverInfo | null }) {
     >
       <p className="text-sm font-bold text-slate-100">{card.nomePt}</p>
       <p className="text-xs font-semibold text-amber-400">
-        {isMonster ? `${card.swordCost ?? 0} Swords pra vencer` : `${card.skillCost ?? 0} Skill pra adquirir`}
+        {isMonster ? `${card.swordCost ?? 0} Espadas pra vencer` : `${card.skillCost ?? 0} de Habilidade pra adquirir`}
         {card.points ? ` · ${card.points} pts` : ""}
       </p>
       <p className="mt-1 text-xs leading-relaxed text-slate-300">{card.descriptionPt}</p>

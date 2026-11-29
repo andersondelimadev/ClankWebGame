@@ -52,7 +52,7 @@ export class GameEngine {
     }
     const player = this.currentPlayer;
     if (player.id !== playerId) {
-      throw new Error(`Não é a vez de ${playerId} — é a vez de ${player.name}.`);
+      throw new Error(`Não é a vez de quem fez a jogada — é a vez de ${player.name}.`);
     }
     return player;
   }
@@ -109,7 +109,7 @@ export class GameEngine {
   resolveDiscardChoice(playerId: string, discardCardId: string) {
     const { player, pending } = this.requirePending(playerId, "discard");
     const handIndex = player.hand.indexOf(discardCardId);
-    if (handIndex === -1) throw new Error(`${discardCardId} não está na mão de ${player.name}.`);
+    if (handIndex === -1) throw new Error(`Essa carta não está na mão de ${player.name}.`);
 
     const discardedCard = getCard(discardCardId);
     player.hand.splice(handIndex, 1);
@@ -225,7 +225,7 @@ export class GameEngine {
     const player = this.requireCurrentPlayer(playerId);
     const room = BOARD.rooms[player.roomId];
     if (!room?.isMarket) {
-      throw new Error(`Precisa estar numa sala de Mercado pra comprar (está em ${room?.name ?? player.roomId}).`);
+      throw new Error(`Precisa estar numa sala de Mercado pra comprar (está em ${room?.name ?? "?"}).`);
     }
     const bought = buyFromMarket(item, player, this.state.market);
     this.journal.log(bought.log);
@@ -247,7 +247,7 @@ export class GameEngine {
   playCard(playerId: string, cardId: string) {
     const player = this.requireCurrentPlayer(playerId);
     const handIndex = player.hand.indexOf(cardId);
-    if (handIndex === -1) throw new Error(`${cardId} não está na mão de ${player.name}.`);
+    if (handIndex === -1) throw new Error(`Essa carta não está na mão de ${player.name}.`);
 
     const card = getCard(cardId);
     player.hand.splice(handIndex, 1);
@@ -326,7 +326,7 @@ export class GameEngine {
   /** O que acontece quando uma carta é comprada ou um monstro é vencido. */
   private gainCard(player: PlayerState, card: CardDefinition, from: CardSource) {
     const how = acquisitionOf(card);
-    const origin = from === "reserve" ? "Reserva" : "Dungeon Row";
+    const origin = from === "reserve" ? "Reserva" : "Fileira da Masmorra";
     this.journal.log(`${player.name} ${how.verb} ${card.nomePt} ${how.preposition} ${origin}.`);
     this.journal.emit({ type: how.eventType, playerId: player.id, cardId: card.id, from });
     this.cards.gain(player, card.acquireEffects);

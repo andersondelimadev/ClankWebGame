@@ -2,10 +2,10 @@ import { motion } from "framer-motion";
 import type { PlayerSnapshot } from "../net/snapshot";
 
 const RESOURCE_LABELS: Record<"skill" | "swords" | "boots" | "gold", string> = {
-  skill: "Skill",
-  swords: "Swords",
-  boots: "Boots",
-  gold: "Gold",
+  skill: "Habilidade",
+  swords: "Espadas",
+  boots: "Botas",
+  gold: "Ouro",
 };
 
 /**

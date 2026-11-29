@@ -38,7 +38,7 @@ export function CardDetailModal({ cardId, onClose }: { cardId: string; onClose: 
         )}
         <p className="text-sm leading-relaxed text-slate-300">{card.descriptionPt}</p>
         <p className="text-xs font-semibold text-amber-400">
-          {isMonster ? `Custo pra vencer: ${card.swordCost ?? 0} Swords` : `Custo pra adquirir: ${card.skillCost ?? 0} Skill`}
+          {isMonster ? `Custo pra vencer: ${card.swordCost ?? 0} Espadas` : `Custo pra adquirir: ${card.skillCost ?? 0} de Habilidade`}
           {card.points ? ` · ${card.points} pontos no fim de jogo` : ""}
         </p>
       </motion.div>

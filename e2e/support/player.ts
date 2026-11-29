@@ -94,8 +94,8 @@ export class Player {
     return this.handCards.evaluateAll((cards) => cards.map((card) => card.getAttribute("aria-label") ?? ""));
   }
 
-  /** Valor de um dos contadores do turno (Skill, Swords, Boots ou Gold). */
-  async resource(label: "Skill" | "Swords" | "Boots" | "Gold"): Promise<number> {
+  /** Valor de um dos contadores do turno (Habilidade, Espadas, Botas ou Ouro). */
+  async resource(label: "Habilidade" | "Espadas" | "Botas" | "Ouro"): Promise<number> {
     const value = this.page.getByText(label, { exact: true }).locator("xpath=preceding-sibling::span");
     return Number(await value.innerText());
   }

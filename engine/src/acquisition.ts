@@ -1,6 +1,12 @@
 /** Como se obtém uma carta: o que se paga, onde se pode e para onde ela vai. */
 import { BOARD } from "./board.js";
-import type { CardDefinition, CardKind, PlayerState } from "./types.js";
+import type { CardDefinition, CardKind, PlayerState, RoomFlag } from "./types.js";
+
+/** Como cada exigência de sala aparece para a pessoa. */
+const ROOM_REQUIREMENTS: Record<RoomFlag, string> = {
+  isDepths: "nas Profundezas",
+  isCrystalCave: "numa Caverna de Cristal",
+};
 
 export interface Acquisition {
   /** Recurso usado para pagar. */
@@ -19,7 +25,7 @@ export interface Acquisition {
 const purchase: Acquisition = {
   resource: "skill",
   cost: (card) => card.skillCost ?? 0,
-  shortfall: "Skill insuficiente pra comprar",
+  shortfall: "Habilidade insuficiente pra comprar",
   verb: "comprou",
   preposition: "da",
   eventType: "cardAcquired",
@@ -39,7 +45,7 @@ const ACQUISITIONS: Record<CardKind, Acquisition> = {
   monster: {
     resource: "swords",
     cost: (card) => card.swordCost ?? 0,
-    shortfall: "Swords insuficientes pra vencer",
+    shortfall: "Espadas insuficientes pra vencer",
     verb: "derrotou",
     preposition: "na",
     eventType: "monsterDefeated",
@@ -69,7 +75,7 @@ function checkRoomRequirement(player: PlayerState, card: CardDefinition) {
   if (!meetsRoomRequirement(player, card)) {
     const room = BOARD.rooms[player.roomId];
     throw new Error(
-      `${card.nomePt} só pode ser adquirida/enfrentada numa sala do tipo "${card.requiresRoomFlag}" (você está em ${room?.name ?? player.roomId}).`,
+      `${card.nomePt} só pode ser adquirida ou enfrentada ${ROOM_REQUIREMENTS[card.requiresRoomFlag!]} (você está em ${room?.name ?? "?"}).`,
     );
   }
 }

@@ -183,7 +183,7 @@ describe("acquireCard", () => {
     // garante que a posição 0 não é uma carta de custo 0
     game.state.dungeonRow.slots[0] = "explore";
 
-    expect(() => game.acquireCard(player.id, 0)).toThrow(/skill insuficiente/i);
+    expect(() => game.acquireCard(player.id, 0)).toThrow(/habilidade insuficiente/i);
   });
 
   it("lança erro ao tentar comprar um monstro com acquireCard", () => {
@@ -218,7 +218,7 @@ describe("fightMonster", () => {
     game.state.dungeonRow.slots[0] = "orc-grunt";
     player.resources.swords = 0;
 
-    expect(() => game.fightMonster(player.id, 0)).toThrow(/swords insuficientes/i);
+    expect(() => game.fightMonster(player.id, 0)).toThrow(/espadas insuficientes/i);
   });
 });
 
@@ -263,8 +263,8 @@ describe("acquireFromReserve", () => {
     player.resources.skill = 0;
     player.resources.swords = 0;
 
-    expect(() => game.acquireFromReserve(player.id, "mercenary")).toThrow(/skill insuficiente/i);
-    expect(() => game.acquireFromReserve(player.id, "goblin")).toThrow(/swords insuficientes/i);
+    expect(() => game.acquireFromReserve(player.id, "mercenary")).toThrow(/habilidade insuficiente/i);
+    expect(() => game.acquireFromReserve(player.id, "goblin")).toThrow(/espadas insuficientes/i);
   });
 });
 
@@ -326,7 +326,7 @@ describe("movePlayer", () => {
     const game = twoPlayerGame();
     const player = game.currentPlayer;
     player.resources.boots = 0;
-    expect(() => game.movePlayer(player.id, "room-25")).toThrow(/boots insuficientes/i);
+    expect(() => game.movePlayer(player.id, "room-25")).toThrow(/botas insuficientes/i);
   });
 
   it("move pra sala vizinha gastando 1 boot", () => {
@@ -622,7 +622,7 @@ describe("restrição de sala (Deep / Crystal Cave)", () => {
     game.state.dungeonRow.slots[0] = "crystal-golem";
     player.resources.swords = 3;
 
-    expect(() => game.fightMonster(player.id, 0)).toThrow(/isCrystalCave/i);
+    expect(() => game.fightMonster(player.id, 0)).toThrow(/numa Caverna de Cristal/i);
 
     player.roomId = "room-31";
     game.fightMonster(player.id, 0);
@@ -635,7 +635,7 @@ describe("restrição de sala (Deep / Crystal Cave)", () => {
     game.state.dungeonRow.slots[0] = "the-vault";
     player.resources.skill = 3;
 
-    expect(() => game.acquireCard(player.id, 0)).toThrow(/isDepths/i);
+    expect(() => game.acquireCard(player.id, 0)).toThrow(/nas Profundezas/i);
 
     player.roomId = "room-41";
     game.acquireCard(player.id, 0);
@@ -1059,7 +1059,7 @@ describe("buyMarketItem", () => {
     const game = twoPlayerGame();
     const player = inMarket(game);
     player.gold = 0;
-    expect(() => game.buyMarketItem(player.id, "key")).toThrow(/gold insuficiente/i);
+    expect(() => game.buyMarketItem(player.id, "key")).toThrow(/ouro insuficiente/i);
   });
 
   it("compra a Chave-mestra, gasta 7 gold, e não pode comprar de novo (mas o outro jogador pode — há 2 no jogo)", () => {

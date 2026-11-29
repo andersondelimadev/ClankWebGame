@@ -11,8 +11,8 @@ const meta = {
       cardId: "apothecary",
       cardName: "Boticário",
       options: [
-        { icon: "swords", amount: 3, label: "Swords +3", actions: [] },
-        { icon: "gold", amount: 2, label: "Moedas +2", actions: [] },
+        { icon: "swords", amount: 3, label: "Espadas +3", actions: [] },
+        { icon: "gold", amount: 2, label: "Ouro +2", actions: [] },
         { icon: "heal", amount: 1, label: "Cura 1", actions: [] },
       ],
     },

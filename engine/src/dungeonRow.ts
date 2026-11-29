@@ -41,7 +41,7 @@ export function createDungeonRow(rng: Rng): DungeonRowState {
 export function cardInSlot(row: DungeonRowState, slotIndex: number): CardDefinition {
   // Só número inteiro: o texto "0" ou "length" também acharia algo em um array.
   const cardId = Number.isInteger(slotIndex) ? row.slots[slotIndex] : undefined;
-  if (!cardId) throw new Error(`Posição ${slotIndex} da Dungeon Row está vazia.`);
+  if (!cardId) throw new Error(`Essa posição da Fileira da Masmorra está vazia.`);
   return getCard(cardId);
 }
 

@@ -55,7 +55,7 @@ const TELL: Tell = {
   cardAcquired: ({ playerId, cardId, from }) => ({
     playerId,
     cardId,
-    text: `comprou ${cardName(cardId)} ${from === "reserve" ? "na Reserva" : "na Masmorra"}`,
+    text: `comprou ${cardName(cardId)} ${from === "reserve" ? "na Reserva" : "na Fileira da Masmorra"}`,
   }),
   monsterDefeated: ({ playerId, cardId }) => ({ playerId, cardId, text: `venceu ${cardName(cardId)}` }),
   playerMoved: ({ playerId, to, by }) => ({
@@ -80,7 +80,7 @@ const TELL: Tell = {
   rowCardReplaced: ({ playerId, oldCardId }) => ({
     playerId,
     cardId: oldCardId,
-    text: `trocou ${cardName(oldCardId)} na Masmorra`,
+    text: `trocou ${cardName(oldCardId)} na Fileira da Masmorra`,
   }),
   turnChanged: ({ playerId }) => ({ playerId, text: "começou o turno" }),
   dragonAttacked: (event, { nameOf, following }) => ({

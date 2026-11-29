@@ -55,7 +55,7 @@ export class CardRunner implements CardGame {
         if (player.hasLeftDungeon || player.knockedOut) continue;
         this.gain(player, card.arriveEffects);
       }
-      this.journal.log(`${card.nomePt} foi revelada na Dungeon Row — efeito de chegada aplicado a todos os jogadores.`);
+      this.journal.log(`${card.nomePt} foi revelada na Fileira da Masmorra — efeito de chegada aplicado a todos os jogadores.`);
     }
     if (card.returnsDragonCubes) {
       const returned = returnBlackCubes(this.state.dragon, card.returnsDragonCubes);

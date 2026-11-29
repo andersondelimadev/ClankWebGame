@@ -19,9 +19,9 @@ test("teleporte, escolha, descarte e alvo abrem, são respondidos e fecham", asy
   await expect(page.getByRole("dialog", { name: "Boticário: descarte uma carta" })).toBeVisible();
   await ana.decisionDialog.getByRole("button").first().click();
   await expect(page.getByRole("dialog", { name: "Boticário: escolha um efeito" })).toBeVisible();
-  await ana.decisionDialog.getByRole("button", { name: /Moedas/ }).click();
+  await ana.decisionDialog.getByRole("button", { name: /Ouro/ }).click();
   await expect(ana.decisionDialog).toBeHidden();
-  await expect.poll(() => ana.resource("Gold")).toBe(2);
+  await expect.poll(() => ana.resource("Ouro")).toBe(2);
 
   await ana.handCards.last().click();
   await expect(page.getByRole("dialog", { name: "Prestidigitação: descarte uma carta" })).toBeVisible();
@@ -38,7 +38,7 @@ test("teleporte, escolha, descarte e alvo abrem, são respondidos e fecham", asy
   await target.getByRole("button").first().click();
   await expect(target).toBeHidden();
   await expect(page.getByRole("heading", { name: "Eventos" }).locator("xpath=following-sibling::ul")).toContainText(
-    `Cobaia trocou ${replaced!.replace(" (Masmorra)", "")} na Masmorra`,
+    `Cobaia trocou ${replaced!.replace(" (Masmorra)", "")} na Fileira da Masmorra`,
   );
 
   expect(ana.errors).toEqual([]);

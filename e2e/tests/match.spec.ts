@@ -50,12 +50,12 @@ test("compra uma carta da Reserva e anda pelo mapa", async ({ page }) => {
   // Em poucos turnos o baralho inicial dá Skill e Boots suficientes.
   for (let turn = 0; turn < 8 && !(bought && moved); turn++) {
     await ana.playWholeHand();
-    if (!bought && (await ana.resource("Skill")) >= 2) {
+    if (!bought && (await ana.resource("Habilidade")) >= 2) {
       await mercenary.click();
       await expect(mercenary).not.toHaveText(inReserve);
       bought = true;
     }
-    if (!moved && (await ana.resource("Boots")) >= 1) {
+    if (!moved && (await ana.resource("Botas")) >= 1) {
       await page.getByRole("button", { name: "Ir para Corredor de Pedra" }).click();
       await expect(page.getByRole("button", { name: "Ir para Entrada da Masmorra" })).toBeVisible();
       moved = true;
