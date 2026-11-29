@@ -63,3 +63,20 @@ test("dois bots jogam até o fim e a tela final mostra o vencedor", async ({ pag
   await expect(page.getByText(/^-?\d+ pts$/)).toHaveCount(2);
   expect(watcher.errors).toEqual([]);
 });
+
+test("@celular dá para escolher quantos bots jogam e o estilo deles", async ({ page }) => {
+  const watcher = new Player(page);
+  await page.goto("/");
+  // O botão de rádio fica escondido atrás do rótulo, que é o que se toca.
+  await page.getByText("4 bots", { exact: true }).click();
+  await page.getByText("Ousado", { exact: true }).click();
+  await page.getByRole("button", { name: "Assistir 4 bots jogando" }).click();
+  await page.getByRole("button", { name: "Entendi, vamos lá!" }).click();
+
+  await expect(feed(page)).toContainText(/Bot [1-4] /);
+  for (const name of ["Bot 1", "Bot 2", "Bot 3", "Bot 4"]) {
+    await expect(page.getByText(name, { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  expect(watcher.errors).toEqual([]);
+});
