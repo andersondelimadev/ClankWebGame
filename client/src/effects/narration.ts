@@ -14,7 +14,8 @@ import {
 import { ITEM_NAMES } from "./effectRules";
 
 export interface Narration {
-  playerId: string;
+  /** Ausente quando a frase é sobre a mesa toda (o ataque do dragão). */
+  playerId?: string;
   text: string;
   /** A carta jogada, comprada ou vencida, quando há uma. */
   cardId?: string;
@@ -100,6 +101,9 @@ export function narrate(events: GameEvent[], nameOf: Context["nameOf"]): Narrati
   const actor = clauses.find((clause) => clause.playerId !== undefined)?.playerId;
   if (actor === undefined) return null;
   const own = clauses.filter((clause) => clause.playerId === undefined || clause.playerId === actor);
+  // Se o que vem primeiro é da mesa toda, pôr o nome de alguém na frente diria que foi ele.
+  const byTable = own[0].playerId === undefined;
+  if (byTable) return { text: own.filter((clause) => clause.playerId === undefined).map((c) => c.text).join(" · ") };
   return {
     playerId: actor,
     text: own.map((clause) => clause.text).join(" · "),

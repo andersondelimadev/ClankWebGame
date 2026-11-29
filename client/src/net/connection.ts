@@ -4,7 +4,7 @@
  */
 import { Client, type Room } from "colyseus.js";
 import type { GameEvent } from "@clank/engine";
-import { clearReconnectToken, readReconnectToken, saveReconnectToken } from "./reconnectToken";
+import { reconnectTokens } from "./reconnectToken";
 import { SERVER_HTTP_URL, SERVER_URL } from "./serverUrl";
 import { toSnapshot, type RoomSnapshot, type WatchOptions } from "./snapshot";
 
@@ -41,7 +41,7 @@ export function createConnection(listener: ConnectionListener) {
     room = next;
     listener.joined(next.sessionId);
     publish(next);
-    saveReconnectToken(next.reconnectionToken);
+    reconnectTokens.save(next.reconnectionToken);
     next.onStateChange(() => publish(next));
     next.onMessage("hand", (cards: string[]) => listener.hand(cards));
     next.onMessage("events", (events: GameEvent[]) => listener.events(events));
@@ -50,19 +50,19 @@ export function createConnection(listener: ConnectionListener) {
       room = null;
       listener.left();
       // Na saída voluntária o token já foi apagado e nada acontece; numa queda, volta sozinho.
-      void reconnect();
+      // Só o token desta aba: o de outra não é um assento para onde voltar.
+      void reconnect(reconnectTokens.own());
     });
   }
 
-  async function reconnect() {
-    const token = readReconnectToken();
+  async function reconnect(token = reconnectTokens.read()) {
     if (!token || room || reconnectLock) return;
     reconnectLock = true;
     listener.reconnecting(true);
     try {
       bind(await client.reconnect(token));
     } catch {
-      clearReconnectToken();
+      reconnectTokens.clear({ voluntary: false });
     } finally {
       reconnectLock = false;
       listener.reconnecting(false);
@@ -95,7 +95,7 @@ export function createConnection(listener: ConnectionListener) {
       room?.send(message, argument);
     },
     leave() {
-      clearReconnectToken();
+      reconnectTokens.clear({ voluntary: true });
       void room?.leave();
     },
   };

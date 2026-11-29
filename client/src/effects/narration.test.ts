@@ -45,6 +45,14 @@ describe("a frase de cada jogada", () => {
     );
   });
 
+  it("não põe o nome de um bot na frente do ataque que veio antes da vez dele", () => {
+    const events: GameEvent[] = [
+      { type: "dragonAttacked", cubes: [null] },
+      { type: "turnChanged", playerId: "b", turnNumber: 3 },
+    ];
+    expect(narrate(events)).toEqual({ text: "O dragão atacou! 1 cubo sorteado (1 do dragão). Ninguém sofreu dano." });
+  });
+
   it("na troca de vez, fala de quem começa", () => {
     expect(narrate([{ type: "turnChanged", playerId: "b", turnNumber: 3 }])).toEqual({
       playerId: "b",

@@ -55,6 +55,9 @@ for (const screen of [
     }
     await page.keyboard.press("Escape");
     await expect(panel(page)).toHaveCount(0);
+
+    // Sem Artefato não há como sair, então o botão nem aparece.
+    await expect(page.getByRole("button", { name: "Sair da Masmorra!" })).toHaveCount(0);
     expect(ana.errors).toEqual([]);
   });
 }
@@ -83,4 +86,16 @@ test("@celular o volume escolhido é lembrado, e a tela não ganha rolagem later
   await expect(page.getByRole("button", { name: "Som: desligado" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   expect(ana.errors).toEqual([]);
+});
+
+test("abrir o jogo em outra aba não tira o lugar da primeira", async ({ page, context }) => {
+  const ana = new Player(page);
+  const code = await ana.createRoom("Ana");
+
+  const other = await context.newPage();
+  await other.goto("/");
+  await expect(other.getByRole("button", { name: "Criar sala nova" })).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole("button", { name: new RegExp(`^${code} `) })).toBeVisible();
 });

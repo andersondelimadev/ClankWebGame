@@ -117,7 +117,8 @@ export function GameScreen({ snapshot, mySessionId }: { snapshot: RoomSnapshot; 
 
         <MapActions
           teleportCardName={isMyTurn ? snapshot.pendingTeleport?.cardName : undefined}
-          canLeaveDungeon={!!myRoom?.isEntrance}
+          // Sem Artefato ninguém sai: o botão só aparece quando a jogada é possível.
+          canLeaveDungeon={!!myRoom?.isEntrance && (me?.artifactsCarried ?? 0) > 0}
           isMyTurn={isMyTurn}
           onLeaveDungeon={gameActions.leaveDungeon}
         />

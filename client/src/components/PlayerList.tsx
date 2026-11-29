@@ -15,7 +15,7 @@ export function PlayerList({ players, currentPlayerId, badges = [] }: {
   badges?: (Badge & { id?: number })[];
 }) {
   return (
-    <div className="flex max-h-40 flex-1 overflow-y-auto p-3 md:max-h-none space-x-3 md:space-x-0 md:space-y-3 flex md:block">
+    <div className="flex shrink-0 space-x-3 overflow-x-auto p-3 md:block md:min-h-0 md:flex-1 md:shrink md:space-x-0 md:space-y-3 md:overflow-y-auto">
       {players.map((p) => (
         <div key={p.id} className={`relative flex shrink-0 w-56 md:w-auto flex-col gap-2 rounded-xl border p-3 shadow-sm ${p.id === currentPlayerId ? 'border-amber-500/50 bg-slate-800/80 ring-1 ring-amber-500/30' : 'border-slate-700/50 bg-slate-800/30'}`}>
           <PlayerBadges badges={badges.filter((b) => b.playerId === p.id)} />

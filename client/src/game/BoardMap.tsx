@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { BOARD } from "@clank/engine";
 import boardPhoto from "../assets/board/ClankBoardCastle.jpg";
@@ -230,10 +230,21 @@ export function BoardMap({ players, claimedArtifacts, currentRoomId, onRoomClick
     setPan({ x: 0, y: 0 });
   };
 
-  const onWheel = (e: React.WheelEvent) => {
-    e.preventDefault();
-    zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15);
-  };
+  // A roda do mouse dá zoom sem rolar a página. O React registra `wheel` como passivo (sem
+  // poder cancelar a rolagem), então o ouvinte é ligado direto no elemento.
+  const zoomRef = useRef(zoomBy);
+  useEffect(() => {
+    zoomRef.current = zoomBy;
+  });
+  useEffect(() => {
+    const container = containerRef.current;
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      zoomRef.current(event.deltaY < 0 ? 1.15 : 1 / 1.15);
+    };
+    container?.addEventListener("wheel", onWheel, { passive: false });
+    return () => container?.removeEventListener("wheel", onWheel);
+  }, []);
 
   /**
    * CONFIRMADO no playtest com 2 jogadores reais (2026-07-28): não dava pra andar mesmo
@@ -304,7 +315,6 @@ export function BoardMap({ players, claimedArtifacts, currentRoomId, onRoomClick
       ref={containerRef}
       className="relative h-full w-full overflow-hidden rounded-lg touch-none"
       style={{ cursor: scale > MIN_ZOOM ? "grab" : "default" }}
-      onWheel={onWheel}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}

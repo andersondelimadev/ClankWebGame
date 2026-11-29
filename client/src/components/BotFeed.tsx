@@ -39,11 +39,16 @@ export function BotFeed({ actor, narration, speed, onSpeedChange, preview }: Bot
           </button>
         )}
         <p aria-live="polite" className="min-w-0 text-xs text-slate-200 sm:text-sm">
-          {actor && narration ? (
+          {narration ? (
             // A chave muda a cada jogada, para a frase nova entrar com animação.
             <motion.span key={narration.id} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} className="line-clamp-2">
-              <span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: actor.color }} />
-              <strong>{actor.name}</strong> {narration.text}
+              {actor && (
+                <>
+                  <span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: actor.color }} />
+                  <strong>{actor.name}</strong>{" "}
+                </>
+              )}
+              {narration.text}
             </motion.span>
           ) : (
             <span className="text-slate-400">As jogadas dos bots aparecem aqui.</span>

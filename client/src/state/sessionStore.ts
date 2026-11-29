@@ -69,7 +69,9 @@ export const connection = createConnection({
       }),
     );
     const told = narrate(events, nameOf);
-    if (told && snapshot?.players.some((p) => p.isBot && p.id === told.playerId)) showNarration(told);
+    // A linha é dos bots: as jogadas deles e o que atinge a mesa em que eles estão.
+    const fromBots = (p: { isBot: boolean; id: string }) => p.isBot && (told?.playerId ?? p.id) === p.id;
+    if (told && snapshot?.players.some(fromBots)) showNarration(told);
   },
   rejected: (actionError) => {
     set({ actionError });

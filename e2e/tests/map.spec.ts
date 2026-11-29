@@ -15,7 +15,8 @@ test("@celular nenhum aviso ou botão encobre as salas do mapa", async ({ page }
   await ana.start();
   const firstRoom = page.getByRole("button", { name: "Ir para Corredor de Pedra" });
 
-  await page.getByRole("button", { name: "Sair da Masmorra!" }).click(CLICKABLE);
+  // Sem Artefato não há saída, então nem o botão aparece.
+  await expect(page.getByRole("button", { name: "Sair da Masmorra!" })).toHaveCount(0);
   await firstRoom.click(CLICKABLE);
 
   await ana.handCards.last().click();
