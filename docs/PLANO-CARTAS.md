@@ -1,6 +1,7 @@
 # Plano: cartas legíveis e efeitos de som
 
-Status: **planejado, não implementado** (28/11/2026).
+Status: **implementado e publicado no Docker local** (28/11/2026): etapas 1 a 5, sons S1 a S3 e
+os quatro defeitos da lista no fim. Falta ouvir os sons em um computador e um celular reais.
 
 ## O que incomoda
 
@@ -134,7 +135,7 @@ O som nasce dos **eventos da partida** (`engine/src/events.ts`), como as animaç
 - Nenhum erro no console antes do primeiro clique (bloqueio de reprodução automática).
 - Ouvido em computador e celular reais: nenhum som estoura ou se repete em rajada.
 
-## Outras pendências encontradas nos testes
+## Outras pendências encontradas nos testes (resolvidas)
 
 | Pendência | Onde |
 |---|---|
