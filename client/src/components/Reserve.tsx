@@ -40,7 +40,9 @@ export function Reserve({ remainingByCard, isMyTurn, onAcquire, preview }: {
               }}
               onMouseEnter={preview.showHover(cardId)}
               onMouseLeave={preview.hideHover}
-              className={`relative group aspect-[2/3] rounded-lg border border-slate-700 bg-slate-800 overflow-hidden hover:z-40 hover:scale-125 hover:border-amber-400 hover:shadow-[0_0_20px_rgba(251,191,36,0.4)] transition-transform active:scale-95 ${canAct ? "cursor-pointer" : "opacity-40 cursor-default"}`}
+              onFocus={preview.showHover(cardId)}
+              onBlur={preview.hideHover}
+              className={`relative group aspect-[2/3] rounded-lg border border-slate-700 bg-slate-800 overflow-hidden hover:border-amber-400 hover:shadow-[0_0_20px_rgba(251,191,36,0.4)] transition-[border-color,box-shadow,transform] active:scale-95 ${canAct ? "cursor-pointer" : "opacity-40 cursor-default"}`}
             >
               <InfoButton onClick={() => preview.openDetails(cardId)} />
               {url ? (

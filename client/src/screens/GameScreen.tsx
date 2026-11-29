@@ -8,7 +8,7 @@ import { DungeonRow } from "../components/DungeonRow";
 import { EventLog } from "../components/EventLog";
 import { EventPopups } from "../components/EventPopups";
 import { Hand } from "../components/Hand";
-import { HoverCardTooltip } from "../components/HoverCardTooltip";
+import { CardPreviewPanel } from "../components/CardPreviewPanel";
 import { MapActions } from "../components/MapActions";
 import { MarketPanel } from "../components/MarketPanel";
 import { OpponentTicker } from "../components/OpponentTicker";
@@ -58,7 +58,7 @@ export function GameScreen({ snapshot, mySessionId }: { snapshot: RoomSnapshot; 
           React 19, e um modal em tela cheia ficaria preso. Só a entrada é animada. */}
       {detailCardId && <CardDetailModal cardId={detailCardId} onClose={closeDetails} />}
       {showTutorial && <WelcomeModal onClose={closeTutorial} />}
-      <HoverCardTooltip hover={hover} />
+      <CardPreviewPanel hover={hover} />
       <EventPopups popups={notices} />
       <OpponentTicker badges={badges} opponents={snapshot.players.filter((p) => p.id !== mySessionId)} />
 
@@ -121,7 +121,7 @@ export function GameScreen({ snapshot, mySessionId }: { snapshot: RoomSnapshot; 
         <BotFeedBar snapshot={snapshot} preview={preview} />
 
         {/* Bottom Panel: Hand & Resources */}
-        <div className="relative flex shrink-0 h-44 flex-col border-t border-slate-800 bg-slate-900 shadow-[0_-8px_30px_rgba(0,0,0,0.5)] z-20 sm:h-48 sm:flex-row">
+        <div className="relative flex shrink-0 h-44 flex-col border-t border-slate-800 bg-slate-900 shadow-[0_-8px_30px_rgba(0,0,0,0.5)] z-20 sm:h-[clamp(12rem,30dvh,18rem)] sm:flex-row">
           <Hand hand={hand} isMyTurn={isMyTurn} onPlay={gameActions.playCard} preview={preview} />
           <TurnControls
             me={me ?? currentPlayer}

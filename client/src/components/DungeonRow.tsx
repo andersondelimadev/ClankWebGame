@@ -62,7 +62,8 @@ export function DungeonRow({ slots, gemDiscount = 0, isMyTurn, onAcquire, onFigh
                 }}
                 onMouseEnter={preview.showHover(cardId)}
                 onMouseLeave={preview.hideHover}
-                whileHover={{ scale: 1.18, zIndex: 40 }}
+                onFocus={preview.showHover(cardId)}
+                onBlur={preview.hideHover}
                 className={`relative group aspect-[2/3] rounded-lg border border-slate-700 bg-slate-800 overflow-hidden hover:border-amber-400 hover:shadow-[0_0_20px_rgba(251,191,36,0.4)] transition-[border-color,box-shadow] active:scale-95 flex flex-col ${isMyTurn ? "cursor-pointer" : "opacity-60 cursor-default"}`}
               >
                 <InfoButton onClick={() => preview.openDetails(cardId)} />
@@ -77,7 +78,7 @@ export function DungeonRow({ slots, gemDiscount = 0, isMyTurn, onAcquire, onFigh
                   <span>{priceOf(card, gemDiscount)}</span>
                   <Icon name={isMonster ? "swords" : "skill"} label={isMonster ? "Espadas" : "Habilidade"} className="ml-1 h-4 w-4" />
                 </div>
-                <div className="absolute inset-0 bg-slate-950/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity backdrop-blur-[2px]">
+                <div className="absolute inset-x-0 bottom-8 flex justify-center opacity-0 transition-opacity group-hover:opacity-100">
                   <span className="bg-amber-500 text-amber-950 px-2 py-1 rounded text-xs font-bold">
                     {isMonster ? 'Atacar' : 'Comprar'}
                   </span>

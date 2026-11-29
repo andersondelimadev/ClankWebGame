@@ -17,8 +17,14 @@ export function Hand({ hand, isMyTurn, onPlay, preview }: {
   const keyedHand = useKeyedHand(hand);
 
   return (
-    <div className="flex-1 overflow-x-auto overflow-y-hidden px-6 sm:px-8 flex items-end pb-2" style={{ scrollbarWidth: 'none' }}>
-      <div className="flex items-end h-full pt-4">
+    <div
+      data-hand
+      className="flex min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-hidden px-3 sm:px-4"
+      style={{ scrollbarWidth: "thin" }}
+    >
+      {/* A folga de cima é para a carta subir no hover sem ser cortada. Faltando largura, as
+          caixas encolhem e cada carta cobre parte da anterior; a última fica sempre inteira. */}
+      <div className="flex h-full min-w-0 flex-1 items-stretch gap-1 pb-2 pt-3">
          {/*
            Sem AnimatePresence aqui de propósito: descobri ao vivo (playtest 2026-07-28)
            que o exit tracking dela nunca completa nessa combinação de React 19 +
@@ -49,19 +55,22 @@ export function Hand({ hand, isMyTurn, onPlay, preview }: {
                  }}
                  onMouseEnter={preview.showHover(cardId)}
                  onMouseLeave={preview.hideHover}
-                 whileHover={{ y: -30, scale: 1.35, rotate: -2, zIndex: 30 }}
+                 onFocus={preview.showHover(cardId)}
+                 onBlur={preview.hideHover}
+                 // Sobe só o que cabe na barra: quem amplia é o painel de leitura. Não passa na
+                 // frente das vizinhas, senão cobriria a parte visível da próxima.
+                 whileHover={{ y: -8 }}
                  whileTap={isMyTurn ? { scale: 0.95 } : undefined}
-                 className={`group relative -ml-8 first:ml-0 sm:-ml-12 rounded-lg shadow-2xl transition-shadow ${isMyTurn ? "cursor-pointer" : "opacity-80 cursor-default"}`}
+                 className={`group relative min-w-10 shrink rounded-lg transition-shadow last:shrink-0 ${isMyTurn ? "cursor-pointer" : "opacity-80 cursor-default"}`}
                  style={{
-                   transformOrigin: 'bottom center',
                    zIndex: i,
                  }}
                >
                  <InfoButton onClick={() => preview.openDetails(cardId)} />
                  {url ? (
-                    <img src={url} alt={cardName(cardId)} className="w-24 h-auto rounded-lg ring-1 ring-black/40 group-hover:ring-amber-400 group-hover:ring-2 sm:w-32" />
+                    <img src={url} alt={cardName(cardId)} className="h-full w-auto max-w-none rounded-lg shadow-2xl ring-1 ring-black/40 group-hover:ring-2 group-hover:ring-amber-400" />
                  ) : (
-                    <div className="w-24 h-36 sm:w-32 sm:h-44 bg-slate-700 rounded-lg border-2 border-slate-600 flex flex-col items-center justify-center p-2 text-center group-hover:border-amber-400">
+                    <div className="aspect-[2/3] h-full bg-slate-700 rounded-lg border-2 border-slate-600 flex flex-col items-center justify-center p-2 text-center group-hover:border-amber-400">
                       <span className="font-bold text-sm text-slate-200">{cardName(cardId)}</span>
                     </div>
                  )}
