@@ -38,6 +38,12 @@ por testes, junto com a fase que mexer nele. Não haverá reescrita geral.
 | 19 | Em telas de 390 pixels os nomes dos recursos (Skill, Swords, Boots, Gold) se sobrepunham | Uso | correção própria | **resolvido** (aula 17) |
 | 20 | Bug: o selo "Comprada!" ou "Derrotado!" aparecia sobre a carta que entrava, não sobre a que saía | Fidelidade | correção própria | **resolvido** (aula 17) |
 | 21 | O manual diz que, sem cubos no suprimento pessoal, não se pode tomar dano atravessando túnel; o motor não modela o suprimento de cubos | Regra do jogo | correção própria | aberto |
+| 22 | Quem abandonava a partida a travava na própria vez | Uso | correção própria | **resolvido** (aula 20) |
+| 23 | 25 cartas com efeito incompleto e 6 com dados errados | Regra do jogo | correção própria | **resolvido** (aula 20) |
+| 24 | A Masmorra era reposta a cada compra, com um ataque por carta revelada | Regra do jogo | correção própria | **resolvido** (aula 20) |
+| 25 | Poções deveriam ser guardadas para usar depois (agem na hora) e o Segredo Fonte Mágica não existe | Regra do jogo | correção própria | aberto |
+| 26 | Quem entra com a partida em andamento ganha um assento que não joga | Uso | correção própria | aberto |
+| 27 | A dica de uma carta fica presa na tela depois que a carta é jogada; "Terminar Turno" aparece cortado no computador | Uso | correção própria | aberto |
 
 Observação: `GameScreen.tsx` contém um caractere nulo no texto, e algumas ferramentas o tratam
 como binário. Corrigir junto com o item 7.

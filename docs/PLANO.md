@@ -201,6 +201,7 @@ Em aberto: horas por semana; região e capacidade A1 da conta Oracle.
   - [ ] Arte própria do dragão (precisa de créditos do Figma, a autorizar)
   - [ ] Efeitos sonoros
 - [x] Assistir aos bots: uma jogada por vez, modo espectador e controle de ritmo (aula 19)
+- [x] Abandono assumido por bot, as 71 cartas completas e reposição da Masmorra no fim do turno (aula 20)
 - [ ] Servidor na Oracle
 
 Requisito transversal: **SOLID e GRASP** em todo código (`CLAUDE.md` e `docs/adr/0001`).

@@ -1,5 +1,22 @@
 # Registro de uso de IA
 
+## 2026-11-28: abandono, cartas completas e reposição da Masmorra (Aula 20)
+
+- **Pedido:** commitar, corrigir o abandono que travava a partida e completar os efeitos das
+  cartas, com SOLID e GRASP, perguntando em caso de dúvida.
+- **Decisões do dono do projeto:** um bot assume quem abandona; corrigir também a reposição
+  da Masmorra.
+- **Gerado pela IA:** leitura das 71 fotos e do manual; assento assumido por bot; efeitos das
+  cartas como ações em fila; seis dados corrigidos; efeitos que faltavam; janela para
+  apontar alvos; reposição no fim do turno; testes; aula 20.
+- **Verificação:** refatoração com retratos idênticos; testes escritos antes; retratos
+  regravados nas mudanças de regra (sem atribuição partida a partida desta vez); tipos, lint,
+  testes, navegador e 4.000 partidas de bots sem travamento nem valor impossível.
+- **Erro achado no próprio trabalho:** o bot não respondia a uma decisão criada pela última
+  carta (achado no estresse, corrigido).
+- **Teste antigo errado:** esperava Moedas do Mercador Kobold; a foto mostra Skill.
+- **Revisão humana:** pendente.
+
 ## 2026-11-28: assistir aos bots jogando (Aula 19)
 
 - **Pedido:** ver cada ação dos bots, em vez de jogadas instantâneas, e poder assistir a dois
