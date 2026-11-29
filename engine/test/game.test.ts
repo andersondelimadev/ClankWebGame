@@ -1241,14 +1241,15 @@ describe("Kobold Merchant / Mercador Kobold (bônus condicional de Artefato — 
     expect(player.gold).toBe(2);
   });
 
-  it("com um Artefato, ganha 2 + 2 Moedas extra (\"if you have an artifact, +$2\")", () => {
+  it("com um Artefato, ganha também 2 Skill (foto da carta)", () => {
     const game = twoPlayerGame();
     const player = game.currentPlayer;
     player.hand = ["kobold-merchant"];
     player.gold = 0;
     player.artifactsCarried = 1;
     game.playCard(player.id, "kobold-merchant");
-    expect(player.gold).toBe(4);
+    expect(player.gold).toBe(2);
+    expect(player.resources.skill).toBe(2);
   });
 });
 

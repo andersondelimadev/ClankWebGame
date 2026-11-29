@@ -131,6 +131,10 @@ export interface CardDefinition {
    */
   descriptionPt: string;
   kind: CardKind;
+  /** Ícone de pessoa no canto da carta; algumas cartas contam os Companheiros em jogo. */
+  isCompanion?: boolean;
+  /** Gema: o Colecionador de Gemas a deixa mais barata. */
+  isGem?: boolean;
   /** Custo em Skill para adquirir (cartas normais/itens/devices) — undefined se não compra com skill. */
   skillCost?: number;
   /** Custo em Swords para vencer (monstros) — undefined se não é monstro. */

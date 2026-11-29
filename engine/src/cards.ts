@@ -195,6 +195,7 @@ export const DUNGEON_DECK: CardDefinition[] = [
     kind: "item",
     skillCost: 4,
     playEffects: { swords: 2, gold: 2 },
+    points: 2,
     verified: true,
     // Nota: 2 Moedas, 2 Ataque.
   },
@@ -291,6 +292,7 @@ export const DUNGEON_DECK: CardDefinition[] = [
     descriptionPt:
       "Gema. Ao adquirir, ganhe 2 Clank!. Ao jogar, compre 1 carta. Ao ser revelada na Fileira da Masmorra, dispara um ataque do dragão.",
     kind: "item",
+    isGem: true,
     skillCost: 8,
     acquireEffects: { clank: 2 },
     playEffects: { drawCards: 1 },
@@ -306,6 +308,7 @@ export const DUNGEON_DECK: CardDefinition[] = [
     descriptionPt:
       "Gema. Ao adquirir, ganhe 2 Clank!. Ao jogar, compre 1 carta. Ao ser revelada na Fileira da Masmorra, dispara um ataque do dragão.",
     kind: "item",
+    isGem: true,
     skillCost: 5,
     acquireEffects: { clank: 2 },
     playEffects: { drawCards: 1 },
@@ -321,6 +324,7 @@ export const DUNGEON_DECK: CardDefinition[] = [
     descriptionPt:
       "Gema. Ao adquirir, ganhe 2 Clank!. Ao jogar, compre 1 carta. Ao ser revelada na Fileira da Masmorra, dispara um ataque do dragão.",
     kind: "item",
+    isGem: true,
     skillCost: 6,
     acquireEffects: { clank: 2 },
     playEffects: { drawCards: 1 },
@@ -336,6 +340,7 @@ export const DUNGEON_DECK: CardDefinition[] = [
     descriptionPt:
       "Gema. Ao adquirir, ganhe 2 Clank!. Ao jogar, compre 1 carta. Ao ser revelada na Fileira da Masmorra, dispara um ataque do dragão.",
     kind: "item",
+    isGem: true,
     skillCost: 4,
     acquireEffects: { clank: 2 },
     playEffects: { drawCards: 1 },
@@ -351,6 +356,7 @@ export const DUNGEON_DECK: CardDefinition[] = [
     descriptionPt:
       "Gema. Só pode ser adquirida nas Profundezas. Ao adquirir, ganhe 2 Clank!. Ao jogar, compre 1 carta. Vale 10 pontos se você tiver uma Moeda de Maestria. Ao ser revelada na Fileira da Masmorra, dispara um ataque do dragão.",
     kind: "item",
+    isGem: true,
     skillCost: 5,
     acquireEffects: { clank: 2 },
     playEffects: { drawCards: 1 },
@@ -459,17 +465,12 @@ export const DUNGEON_DECK: CardDefinition[] = [
     id: "tattle",
     name: "Tattle",
     nomePt: "Fofoca",
-    descriptionPt: "Cada outro jogador ganha +1 Clank!.",
+    descriptionPt: "Ganhe 2 Skill. Cada outro jogador ganha +1 Clank!.",
     kind: "item",
-    skillCost: 2,
-    points: 3,
+    skillCost: 3,
+    playEffects: { skill: 2 },
     verified: true,
-    // CONFIRMADO por foto da carta física (2026-07-24): Custo 2, VP 3, sem efeito
-    // incondicional de Skill (corrige a planilha, que tinha Custo 3 + Skill+2 — provável
-    // erro de digitação cruzando com outra carta).
-    // Texto: "Each other player gets +1 Clank!" — "There's no honor among thieves...
-    // but lots of dirty laundry." Efeito "todos os OUTROS" não modelado (diferente de
-    // arriveEffects, que afeta TODOS os jogadores igualmente).
+    // Foto da carta: Skill 2 no canto, custo 3, sem hexágono de pontos.
   },
   {
     id: "tunnel-guide",
@@ -477,6 +478,7 @@ export const DUNGEON_DECK: CardDefinition[] = [
     nomePt: "Guia de Túneis",
     descriptionPt: "Ganhe 1 Bota e 1 Sword.",
     kind: "item",
+    isCompanion: true,
     skillCost: 1,
     playEffects: { boots: 1, swords: 1 },
     points: 1,
@@ -489,6 +491,7 @@ export const DUNGEON_DECK: CardDefinition[] = [
     nomePt: "Colecionador de Gemas",
     descriptionPt: "Ganhe 2 Skill. Remova 2 Clank!. Gemas custam 2 Skill a menos neste turno.",
     kind: "item",
+    isCompanion: true,
     skillCost: 4,
     playEffects: { skill: 2, clank: -2 },
     points: 2,
@@ -501,6 +504,7 @@ export const DUNGEON_DECK: CardDefinition[] = [
     nomePt: "Invocador dos Antigos",
     descriptionPt: "Ganhe 1 Clank!. Teleporte para uma câmara adjacente.",
     kind: "item",
+    isCompanion: true,
     skillCost: 4,
     playEffects: { clank: 1 },
     playActions: [{ do: "teleport" }],
@@ -511,18 +515,17 @@ export const DUNGEON_DECK: CardDefinition[] = [
     id: "kobold-merchant",
     name: "Kobold Merchant",
     nomePt: "Mercador Kobold",
-    descriptionPt: "Ganhe 2 Moedas (+2 Moedas extra se você tiver um artefato).",
+    descriptionPt: "Ganhe 2 Moedas. Se você tiver um artefato, ganhe +2 Skill.",
     kind: "item",
+    isCompanion: true,
     skillCost: 3,
     playEffects: { gold: 2 },
     playBonuses: [
-      { when: "hasArtifact", actions: [{ do: "gain", effects: { gold: 2 } }], description: "+2 Moedas extra" },
+      { when: "hasArtifact", actions: [{ do: "gain", effects: { skill: 2 } }], description: "+2 Skill" },
     ],
     points: 1,
     verified: true,
-    // Nota: +2 Moedas extra se tiver um Artefato — CONFIRMADO no manual oficial (usa
-    // essa carta como exemplo do texto "if you have an artifact, +$2"). MODELADO via
-    // `playBonuses`.
+    // Foto da carta: 2 Moedas e, com um artefato, +2 Skill (losango azul).
   },
   {
     id: "rebel-miner",
@@ -530,6 +533,7 @@ export const DUNGEON_DECK: CardDefinition[] = [
     nomePt: "Minerador Rebelde",
     descriptionPt: "Ganhe 2 Moedas. Se você tiver um Companheiro em jogo, compre 1 carta.",
     kind: "item",
+    isCompanion: true,
     skillCost: 2,
     playEffects: { gold: 2 },
     points: 1,
@@ -542,6 +546,7 @@ export const DUNGEON_DECK: CardDefinition[] = [
     nomePt: "Macaco-Robô 3000",
     descriptionPt: "Ganhe 3 Clank!. Compre 3 cartas. Ao ser revelada na Fileira da Masmorra, dispara um ataque do dragão.",
     kind: "item",
+    isCompanion: true,
     skillCost: 5,
     playEffects: { clank: 3, drawCards: 3 },
     points: 1,
@@ -555,6 +560,7 @@ export const DUNGEON_DECK: CardDefinition[] = [
     nomePt: "Clérigo do Sol",
     descriptionPt: "Ganhe 2 Skill e 1 Sword. Ao adquirir, cure 1 de dano.",
     kind: "item",
+    isCompanion: true,
     skillCost: 3,
     playEffects: { skill: 2, swords: 1 },
     acquireEffects: { heal: 1 },
@@ -568,6 +574,7 @@ export const DUNGEON_DECK: CardDefinition[] = [
     nomePt: "Boticário",
     descriptionPt: "Descarte uma carta para escolher um dos seguintes: +3 Swords -OU- +2 Moedas -OU- cure 1 de dano.",
     kind: "item",
+    isCompanion: true,
     skillCost: 3,
     points: 2,
     playActions: [
@@ -592,11 +599,11 @@ export const DUNGEON_DECK: CardDefinition[] = [
     descriptionPt:
       "Ganhe 1 Bota e 2 Moedas. Vale 4 pontos se você tiver pelo menos 2 dos seguintes: Cálice, Ovo de Dragão e Ídolo de Macaco.",
     kind: "item",
+    isCompanion: true,
     skillCost: 4,
     playEffects: { boots: 1, gold: 2 },
-    points: 2,
     verified: true,
-    // Nota: Vale 4 pontos se você tem pelo menos 2 dos seguintes: Cálice, Ovo de Dragão e Ídolo de Macaco. Bônus condicional não modelado (pontos base = 2).
+    // Nota: Vale 4 pontos se você tem pelo menos 2 dos seguintes: Cálice, Ovo de Dragão e Ídolo de Macaco.
   },
   {
     id: "master-burglar",
@@ -604,6 +611,7 @@ export const DUNGEON_DECK: CardDefinition[] = [
     nomePt: "Mestre Ladrão",
     descriptionPt: "Ganhe 2 Skill. Jogue um Burgle da sua mão ou descarte para o lixo (trash).",
     kind: "item",
+    isCompanion: true,
     skillCost: 3,
     playEffects: { skill: 2 },
     points: 2,
@@ -616,6 +624,7 @@ export const DUNGEON_DECK: CardDefinition[] = [
     nomePt: "Senhor Bigodes",
     descriptionPt: "O Dragão ataca -OU- remova 2 Clank!. Ao ser revelada na Fileira da Masmorra, dispara um ataque do dragão.",
     kind: "item",
+    isCompanion: true,
     skillCost: 1,
     points: 1,
     triggersDragonAttack: true,
@@ -628,6 +637,7 @@ export const DUNGEON_DECK: CardDefinition[] = [
     nomePt: "Arqueólogo",
     descriptionPt: "Compre 1 carta. Se você possuir um Ídolo de Macaco, ganhe +2 Skill.",
     kind: "item",
+    isCompanion: true,
     skillCost: 2,
     playEffects: { drawCards: 1 },
     points: 1,
@@ -640,6 +650,7 @@ export const DUNGEON_DECK: CardDefinition[] = [
     nomePt: "A Rainha de Copas",
     descriptionPt: "Ganhe 3 Skill e 1 Sword. Se você tiver uma coroa, cure 1 de dano.",
     kind: "item",
+    isCompanion: true,
     skillCost: 6,
     playEffects: { skill: 3, swords: 1 },
     points: 3,
@@ -652,6 +663,7 @@ export const DUNGEON_DECK: CardDefinition[] = [
     nomePt: "Capitão Rebelde",
     descriptionPt: "Ganhe 2 Skill. Se você tiver um Companheiro em jogo, compre 1 carta.",
     kind: "item",
+    isCompanion: true,
     skillCost: 3,
     playEffects: { skill: 2 },
     points: 1,
@@ -664,6 +676,7 @@ export const DUNGEON_DECK: CardDefinition[] = [
     nomePt: "Batedor Rebelde",
     descriptionPt: "Ganhe 2 Botas. Se você tiver um Companheiro em jogo, compre 1 carta.",
     kind: "item",
+    isCompanion: true,
     skillCost: 3,
     playEffects: { boots: 2 },
     points: 1,
@@ -676,6 +689,7 @@ export const DUNGEON_DECK: CardDefinition[] = [
     nomePt: "Soldado Rebelde",
     descriptionPt: "Ganhe 2 Swords. Se você tiver um Companheiro em jogo, compre 1 carta.",
     kind: "item",
+    isCompanion: true,
     skillCost: 2,
     playEffects: { swords: 2 },
     points: 1,
@@ -689,6 +703,7 @@ export const DUNGEON_DECK: CardDefinition[] = [
     descriptionPt:
       "Ganhe 2 Skill e 2 Swords. Troque uma carta na Fileira da Masmorra por outra do monte; se a nova carta tiver o símbolo de ataque do dragão, ignore o ataque.",
     kind: "item",
+    isCompanion: true,
     skillCost: 3,
     playEffects: { skill: 2, swords: 2 },
     points: 1,
@@ -702,6 +717,7 @@ export const DUNGEON_DECK: CardDefinition[] = [
     nomePt: "O Rei da Montanha",
     descriptionPt: "Ganhe 2 Skill, 1 Bota e 1 Sword (2 Swords e 2 Botas se você tiver uma coroa).",
     kind: "item",
+    isCompanion: true,
     skillCost: 6,
     playEffects: { skill: 2, boots: 1, swords: 1 },
     points: 3,
@@ -714,6 +730,7 @@ export const DUNGEON_DECK: CardDefinition[] = [
     nomePt: "O Duque",
     descriptionPt: "Ganhe 2 Skill e 2 Swords. Vale +1 ponto para cada 5 Moedas que você tiver no fim de jogo.",
     kind: "item",
+    isCompanion: true,
     skillCost: 5,
     playEffects: { skill: 2, swords: 2 },
     verified: true,
@@ -725,6 +742,7 @@ export const DUNGEON_DECK: CardDefinition[] = [
     nomePt: "Mago",
     descriptionPt: "Ganhe 3 Skill. Vale +2 pontos para cada Tomo Secreto que você tiver no fim de jogo.",
     kind: "item",
+    isCompanion: true,
     skillCost: 6,
     playEffects: { skill: 3 },
     verified: true,
@@ -817,11 +835,13 @@ export const DUNGEON_DECK: CardDefinition[] = [
     id: "kobold",
     name: "Kobold",
     nomePt: "Kobold",
-    descriptionPt: "PERIGO — enquanto estiver na Fileira da Masmorra, ataques do dragão puxam +1 cubo extra. DERROTA: ganhe 1 Skill.",
+    descriptionPt:
+      "PERIGO — enquanto estiver na Fileira da Masmorra, ataques do dragão puxam +1 cubo extra. DERROTA: ganhe 1 Skill. Ao ser revelada, dispara um ataque do dragão.",
     kind: "monster",
     swordCost: 1,
     acquireEffects: { skill: 1 },
     isDanger: true,
+    triggersDragonAttack: true,
     verified: true,
     // Nota: DERROTA: +1 Skill. PERIGO — CONFIRMADO por foto: "Pull +1 cube for dragon attacks."
   },
@@ -829,9 +849,11 @@ export const DUNGEON_DECK: CardDefinition[] = [
     id: "cave-troll",
     name: "Cave Troll",
     nomePt: "Troll das Cavernas",
-    descriptionPt: "DERROTA: ganhe 3 Moedas e compre 2 cartas. Ao ser revelada, dispara um ataque do dragão.",
+    descriptionPt:
+      "Só pode ser enfrentado nas Profundezas. DERROTA: ganhe 3 Moedas e compre 2 cartas. Ao ser revelada, dispara um ataque do dragão.",
     kind: "monster",
     swordCost: 4,
+    requiresRoomFlag: "isDepths",
     acquireEffects: { gold: 3, drawCards: 2 },
     triggersDragonAttack: true,
     verified: true,
@@ -1001,6 +1023,7 @@ export const RESERVE_CARDS: CardDefinition[] = [
     nomePt: "Mercenário",
     descriptionPt: "Ganhe 1 Skill e 2 Swords.",
     kind: "dungeon",
+    isCompanion: true,
     skillCost: 2,
     playEffects: { skill: 1, swords: 2 },
     verified: true,
