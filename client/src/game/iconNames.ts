@@ -6,7 +6,7 @@ export const ICON_NAMES = [
   "artifact", "bag", "boots", "bot", "cards", "cart", "check", "clank", "close", "deck",
   "discard", "dragon", "effects", "entrance", "escape", "exhausted", "eye", "footprint",
   "gold", "hand", "heal", "heart", "hourglass", "hurt", "lock", "market", "monkey",
-  "monster", "pause", "pickaxe", "reset", "secret", "skill", "skull", "star", "swords",
+  "monster", "pause", "pickaxe", "reset", "secret", "skill", "skull", "soundLow", "soundOff", "soundOn", "star", "swords",
   "teleport", "tome", "trophy",
 ] as const;
 

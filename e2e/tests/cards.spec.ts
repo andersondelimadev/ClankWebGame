@@ -1,4 +1,4 @@
-/** Ler as cartas: o painel nunca sai da tela e a mão aparece inteira. */
+/** Ler as cartas: o painel nunca sai da tela, a mão aparece inteira e o som se desliga. */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { Player } from "../support/player";
 
@@ -72,4 +72,15 @@ test("jogar a carta apontada fecha o painel", async ({ page }) => {
   await expect(panel(page)).toBeVisible();
   await card.click();
   await expect(panel(page)).toHaveCount(0);
+});
+
+test("@celular o volume escolhido é lembrado, e a tela não ganha rolagem lateral", async ({ page }) => {
+  const ana = new Player(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Som: normal" }).click();
+  await page.getByRole("button", { name: "Som: baixo" }).click();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Som: desligado" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  expect(ana.errors).toEqual([]);
 });

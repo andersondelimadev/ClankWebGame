@@ -23,6 +23,7 @@ import { toggleReducedEffects, useEffectsPreference } from "../effects/preferenc
 import { BoardMap } from "../game/BoardMap";
 import { useCardPreview } from "../hooks/useCardPreview";
 import { useTutorial } from "../hooks/useTutorial";
+import { cycleSoundLevel, useSoundPreference } from "../sound/preferences";
 import type { RoomSnapshot } from "../net/snapshot";
 import { BotFeedBar } from "./BotFeedBar";
 import { Decisions } from "./Decisions";
@@ -37,6 +38,7 @@ export function GameScreen({ snapshot, mySessionId }: { snapshot: RoomSnapshot; 
   const notices = useSession((s) => s.notices);
   const badges = useEffects((s) => s.badges);
   const reducedEffects = useEffectsPreference((s) => s.reduced);
+  const soundLevel = useSoundPreference((s) => s.level);
 
   const isMyTurn = snapshot.currentPlayerId === mySessionId;
   const me = snapshot.players.find((p) => p.id === mySessionId);
@@ -50,6 +52,8 @@ export function GameScreen({ snapshot, mySessionId }: { snapshot: RoomSnapshot; 
     onHelp: openTutorial,
     reducedEffects,
     onToggleEffects: toggleReducedEffects,
+    soundLevel,
+    onToggleSound: cycleSoundLevel,
   };
 
   return (

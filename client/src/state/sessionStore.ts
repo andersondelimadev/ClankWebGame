@@ -12,6 +12,8 @@ import type { EventPopup } from "../notices/notice";
 import { createNoticeQueue } from "../notices/noticeQueue";
 import { noticesFor } from "../notices/noticeRules";
 import type { BotLevel, BotSpeed, RoomSnapshot, WatchOptions } from "../net/snapshot";
+import { playCues } from "../sound/player";
+import { soundsFor } from "../sound/soundRules";
 
 const ACTION_ERROR_TTL_MS = 4000;
 
@@ -59,6 +61,13 @@ export const connection = createConnection({
     // Os avisos entram depois da cena do dragão: o resumo do ataque fica para ler com calma.
     const notices = noticesFor(events, nameOf, (event) => isCentral(event, myId));
     playEffects(planEffects(events), myId, reduced, () => showNotices(notices));
+    playCues(
+      soundsFor(events, {
+        myId,
+        playing: snapshot?.players.some((p) => p.id === myId) ?? false,
+        fastBots: snapshot?.botSpeed === "fast" && snapshot.players.some((p) => p.isBot),
+      }),
+    );
     const told = narrate(events, nameOf);
     if (told && snapshot?.players.some((p) => p.isBot && p.id === told.playerId)) showNarration(told);
   },

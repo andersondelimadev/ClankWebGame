@@ -7,6 +7,7 @@ import { GameScreen } from "./screens/GameScreen";
 import { HomeScreen } from "./screens/HomeScreen";
 import { LobbyScreen } from "./screens/LobbyScreen";
 import { ReconnectingScreen } from "./screens/ReconnectingScreen";
+import { SoundCorner } from "./screens/SoundCorner";
 import { lobbyActions, useSession } from "./state/sessionStore";
 
 /** Aplica a preferência de movimento e os efeitos de tela inteira a qualquer tela. */
@@ -16,6 +17,7 @@ export default function App() {
     <MotionConfig reducedMotion={reduced ? "always" : "user"}>
       <CurrentScreen />
       <EffectsLayer />
+      <SoundCorner />
     </MotionConfig>
   );
 }

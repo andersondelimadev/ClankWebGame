@@ -5,7 +5,7 @@ import { SessionButtons } from "./SessionButtons";
 const meta = {
   title: "Partida/Botões da sessão",
   component: SessionButtons,
-  args: { placement: "bottom", onLeave: fn(), onHelp: fn(), reducedEffects: false, onToggleEffects: fn() },
+  args: { placement: "bottom", onLeave: fn(), onHelp: fn(), reducedEffects: false, onToggleEffects: fn(), soundLevel: "normal", onToggleSound: fn() },
 } satisfies Meta<typeof SessionButtons>;
 
 export default meta;

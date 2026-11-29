@@ -1,8 +1,10 @@
 /**
- * Abandonar a partida, reduzir animações e abrir a ajuda. Em tela larga ficam no pé da barra esquerda; no
+ * Abandonar a partida, som, reduzir animações e abrir a ajuda. Em tela larga ficam no pé da barra esquerda; no
  * celular, no fim da página.
  */
+import type { SoundLevel } from "../sound/preferences";
 import { Icon } from "./Icon";
+import { SoundButton } from "./SoundButton";
 
 const STYLES = {
   sidebar: {
@@ -24,12 +26,16 @@ export function SessionButtons({
   onHelp,
   reducedEffects,
   onToggleEffects,
+  soundLevel,
+  onToggleSound,
 }: {
   placement: keyof typeof STYLES;
   onLeave: () => void;
   onHelp: () => void;
   reducedEffects: boolean;
   onToggleEffects: () => void;
+  soundLevel: SoundLevel;
+  onToggleSound: () => void;
 }) {
   const style = STYLES[placement];
   return (
@@ -37,6 +43,7 @@ export function SessionButtons({
       <button onClick={onLeave} className={style.leave}>
         Abandonar Partida
       </button>
+      <SoundButton level={soundLevel} onClick={onToggleSound} className={style.help} />
       <button
         onClick={onToggleEffects}
         aria-label="Reduzir animações"

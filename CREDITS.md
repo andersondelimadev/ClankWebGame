@@ -38,6 +38,11 @@ Os ícones que substituíram os emojis foram desenhados para este projeto (com a
 IA), em SVG, em `scripts/icons/icons.mjs`. Não derivam de arte de terceiros. `npm run icons`
 gera os PNGs em `client/src/assets/icons/`.
 
+## Efeitos de som (próprios)
+
+Sintetizados na hora pela Web Audio a partir de `client/src/sound/recipes.ts`: não há arquivo
+de áudio nem material de terceiros.
+
 ## Assets de terceiros sob licença livre (uso original do projeto, antes da arte oficial)
 
 Os assets abaixo continuam no projeto (placeholders genéricos usados onde a arte oficial
