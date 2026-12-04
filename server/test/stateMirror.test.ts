@@ -79,4 +79,17 @@ describe("espelho do estado", () => {
     expect(target.phase).toBe("ended");
     expect(target.players.get("a")!.finalScore).toBe(12);
   });
+
+  it("entrega a contagem de pontos de cada jogador só no fim, e ela soma a pontuação", () => {
+    const { engine, target, mirror } = setup();
+    mirror.sync();
+    expect(target.players.get("a")!.scoreJson).toBe("");
+    Object.assign(engine.state.players[0], { hasLeftDungeon: true, artifactsCarried: 1, artifactPoints: 7, points: 7, gold: 3 });
+    engine.state.phase = "ended";
+    engine.state.finalScores = { a: 0, b: 0 };
+    mirror.sync();
+    const lines = JSON.parse(target.players.get("a")!.scoreJson) as { kind: string; points: number }[];
+    expect(lines.map((l) => l.kind)).toEqual(expect.arrayContaining(["artifact", "gold", "mastery"]));
+    expect(lines.reduce((sum, l) => sum + l.points, 0)).toBe(7 + 3 + 20);
+  });
 });

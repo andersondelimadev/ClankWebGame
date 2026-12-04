@@ -41,6 +41,8 @@ export class Player extends Schema {
   @type("number") finalScore = -1;
   /** Como a partida acabou para este jogador (`Outcome` do motor); "" antes do fim. */
   @type("string") outcome = "";
+  /** A contagem de pontos (`ScoreLine[]` do motor, em JSON); "" antes do fim. */
+  @type("string") scoreJson = "";
 }
 
 export class ClankRoomState extends Schema {

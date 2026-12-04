@@ -60,7 +60,17 @@ test("dois bots jogam até o fim e a tela final mostra o vencedor", async ({ pag
   await expect(watcher.gameOver).toBeVisible({ timeout: 200_000 });
 
   await expect(page.locator("header").getByText(/Bot [12] venceu com -?\d+ pontos/)).toBeVisible();
-  await expect(page.getByText(/^-?\d+ pts$/)).toHaveCount(2);
+  await expect(page.getByText(/^-?\d+ pts$/).first()).toBeVisible();
+  // A contagem de cada um aparece por inteiro, e o total dela é o placar.
+  const sheets = page.getByRole("article", { name: /^Contagem de pontos de Bot/ });
+  await expect(sheets).toHaveCount(2);
+  for (const sheet of await sheets.all()) {
+    const lines = await sheet.locator("li").all();
+    let sum = 0;
+    for (const item of lines) sum += Number((await item.locator("span.font-mono").innerText()).replace("+", ""));
+    const total = Number((await sheet.getByText(/ pts$/).innerText()).replace(" pts", ""));
+    expect(sum).toBe(total);
+  }
   expect(watcher.errors).toEqual([]);
 });
 

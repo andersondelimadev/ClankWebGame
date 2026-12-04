@@ -29,7 +29,7 @@ test("uma partida inteira contra bots chega à tela final", async ({ page }) => 
   expect((await notices()).some((text) => /nocauteado|escapou/.test(text))).toBe(true);
   // A mesma frase também está no registro de eventos; aqui interessa o destaque do topo.
   await expect(page.locator("header").getByText(/venceu com \d+ pontos/)).toBeVisible();
-  await expect(page.getByText(/^-?\d+ pts$/)).toHaveCount(4);
+  await expect(page.getByText(/^-?\d+ pts$/).first()).toBeVisible();
   expect(ana.errors).toEqual([]);
 
   await page.getByRole("button", { name: "Sair da sala" }).click();

@@ -1,5 +1,5 @@
 /** O que o navegador conhece da sala, e a tradução do estado sincronizado para isso. */
-import type { Outcome, PendingAction, PendingOf } from "@clank/engine";
+import type { Outcome, PendingAction, PendingOf, ScoreLine } from "@clank/engine";
 
 export interface PlayerSnapshot {
   id: string;
@@ -32,6 +32,8 @@ export interface PlayerSnapshot {
   finalScore: number;
   /** Como a partida acabou para o jogador; "" antes do fim. */
   outcome: Outcome | "";
+  /** A contagem de pontos, linha por linha; vazia antes do fim e para quem foi eliminado. */
+  score: ScoreLine[];
 }
 
 export type { ChoiceIcon } from "@clank/engine";
@@ -44,6 +46,15 @@ export type PendingTeleportSnapshot = PendingOf<"teleport">;
 export type PendingDiscardChoiceSnapshot = PendingOf<"discard">;
 /** Pedido de um alvo: carta sua, carta da fileira ou sala. */
 export type PendingPickSnapshot = PendingOf<"pick">;
+
+function parseScore(json: string | undefined): ScoreLine[] {
+  if (!json) return [];
+  try {
+    return JSON.parse(json) as ScoreLine[];
+  } catch {
+    return [];
+  }
+}
 
 function parsePending(json: string): PendingAction | null {
   if (!json) return null;
@@ -108,7 +119,8 @@ export interface RoomSnapshot {
 
 export function toSnapshot(rawState: unknown): RoomSnapshot | null {
   const state = rawState as {
-    players?: Map<string, PlayerSnapshot>;
+    /** No estado de rede a contagem chega em JSON (`scoreJson`); no snapshot, já em linhas. */
+    players?: Map<string, Omit<PlayerSnapshot, "score"> & { scoreJson?: string }>;
     phase: "lobby" | "playing" | "ended";
     log: string[];
     currentPlayerId: string;
@@ -162,6 +174,7 @@ export function toSnapshot(rawState: unknown): RoomSnapshot | null {
       hasLeftDungeon: p.hasLeftDungeon,
       finalScore: p.finalScore,
       outcome: p.outcome ?? "",
+      score: parseScore(p.scoreJson),
     });
   });
   const pending = parsePending(state.pendingJson);

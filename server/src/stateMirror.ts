@@ -2,7 +2,7 @@
  * Espelho: copia o estado do motor para o estado sincronizado com os navegadores e lembra
  * até onde o log e os eventos já foram repassados. Não aplica regra nenhuma.
  */
-import { outcomeOf, type GameEngine, type GameEvent } from "@clank/engine";
+import { outcomeOf, scoreBreakdown, type GameEngine, type GameEvent } from "@clank/engine";
 import { appendLog } from "./roomLog.js";
 import type { ClankRoomState } from "./schema.js";
 
@@ -80,5 +80,6 @@ function copyState(engine: GameEngine, target: ClankRoomState) {
     schemaPlayer.hasLeftDungeon = enginePlayer.hasLeftDungeon;
     schemaPlayer.finalScore = state.finalScores?.[enginePlayer.id] ?? -1;
     schemaPlayer.outcome = state.phase === "ended" ? outcomeOf(enginePlayer) : "";
+    schemaPlayer.scoreJson = state.phase === "ended" ? JSON.stringify(scoreBreakdown(enginePlayer)) : "";
   }
 }

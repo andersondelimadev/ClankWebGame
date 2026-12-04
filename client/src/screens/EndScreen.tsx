@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { Avatar } from "../components/Avatar";
 import type { PlayerSnapshot, RoomSnapshot } from "../net/snapshot";
 import { Icon } from "../components/Icon";
+import { ScoreSheet } from "../components/ScoreSheet";
 
 interface EndScreenProps {
   snapshot: RoomSnapshot;
@@ -30,10 +31,12 @@ export function EndScreen({ snapshot, onLeave }: EndScreenProps) {
   });
   const ranked = [...snapshot.players].sort((a, b) => compareStandings(standing(a), standing(b)));
   const winner = ranked.find((p) => !eliminated(p));
+  const contenders = ranked.filter((p) => !eliminated(p));
+  const tied = contenders.length > 1 && contenders[0].finalScore === contenders[1].finalScore;
 
   return (
     <main className="min-h-dvh flex items-center justify-center bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 px-4 py-[max(1rem,env(safe-area-inset-top))] text-slate-100">
-      <div className="w-full max-w-sm space-y-6">
+      <div className="w-full max-w-3xl space-y-6 py-4">
         <header className="text-center space-y-1">
           <h1 className="text-3xl font-bold tracking-tight text-amber-400">Partida encerrada!</h1>
           <p className="text-sm text-slate-400">
@@ -64,6 +67,24 @@ export function EndScreen({ snapshot, onLeave }: EndScreenProps) {
               </motion.li>
             ))}
           </ul>
+        </section>
+
+        <section aria-labelledby="contagem" className="space-y-3">
+          <div>
+            <h2 id="contagem" className="text-sm font-semibold text-slate-300">
+              Contagem de pontos
+            </h2>
+            <p className="text-xs text-slate-400">
+              {tied
+                ? "Empate no topo: vence quem tem o artefato mais valioso."
+                : "A soma de cada coluna é a pontuação final. Eliminado não pontua."}
+            </p>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2">
+            {ranked.map((p) => (
+              <ScoreSheet key={p.id} player={p} winner={p === winner} />
+            ))}
+          </div>
         </section>
 
         <section className="rounded-2xl bg-slate-900/70 p-4 shadow-xl ring-1 ring-white/10">
