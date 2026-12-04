@@ -1,5 +1,13 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { Player } from "../support/player";
+
+/** As cartas de uma decisão precisam ser grandes o bastante para ler, e dar para ler os nomes. */
+async function expectReadableCards(dialog: Locator) {
+  const art = dialog.locator("button img").first();
+  await expect(art).toBeVisible();
+  expect((await art.boundingBox())!.width).toBeGreaterThanOrEqual(110);
+  await expect(dialog.locator("button").first()).toContainText(/\S+/);
+}
 
 test("teleporte, escolha, descarte e alvo abrem, são respondidos e fecham", async ({ page }) => {
   // "Cobaia" é o nome que o servidor de teste reconhece (ver support/rig.mjs).
@@ -26,6 +34,7 @@ test("teleporte, escolha, descarte e alvo abrem, são respondidos e fecham", asy
   await ana.handCards.last().click();
   await expect(page.getByRole("dialog", { name: "Prestidigitação: descarte uma carta" })).toBeVisible();
   const cards = await ana.handCards.count();
+  await expectReadableCards(ana.decisionDialog);
   await ana.decisionDialog.getByRole("button").first().click();
   await expect(ana.decisionDialog).toBeHidden();
   // Sai uma carta descartada e entram duas.
@@ -34,6 +43,9 @@ test("teleporte, escolha, descarte e alvo abrem, são respondidos e fecham", asy
   await ana.handCards.last().click();
   const target = page.getByRole("dialog", { name: /^Caçador de Tesouros: / });
   await expect(target).toBeVisible();
+  await expectReadableCards(target);
+  // O texto da carta em foco aparece ao lado, em português.
+  await expect(target).toContainText(/para (adquirir|vencer)/);
   const replaced = await target.getByRole("button").first().getAttribute("aria-label");
   await target.getByRole("button").first().click();
   await expect(target).toBeHidden();

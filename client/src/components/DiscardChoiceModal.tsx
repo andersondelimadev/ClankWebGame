@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { motion } from "framer-motion";
-import { cardImageUrl } from "../game/cardImages";
+import { getCard } from "@clank/engine";
 import { cardName } from "../lib/cardName";
 import type { PendingDiscardChoiceSnapshot } from "../net/snapshot";
+import { CardFacts } from "./CardFacts";
+import { CardOption } from "./CardOption";
 
 /**
  * Overlay bloqueante pra "descarte uma carta pra comprar N" (ex: Sleight of Hand) —
@@ -18,6 +21,9 @@ export function DiscardChoiceModal({
   hand: string[];
   onDiscard: (cardId: string) => void;
 }) {
+  const [shown, setShown] = useState(0);
+  const focus = hand[shown];
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -30,38 +36,29 @@ export function DiscardChoiceModal({
         aria-label={`${pending.cardName}: descarte uma carta`}
         initial={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        className="w-full max-w-sm rounded-2xl bg-slate-900 p-5 shadow-2xl ring-1 ring-white/10"
+        className="max-h-[92dvh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-slate-900 p-5 shadow-2xl ring-1 ring-white/10"
       >
         <p className="mb-1 text-xs uppercase tracking-wide text-slate-400">{pending.cardName}</p>
-        <p className="mb-4 text-lg font-bold text-slate-100">
-          {pending.prompt}
-        </p>
-        <div className="flex flex-wrap justify-center gap-2">
-          {hand.map((cardId, i) => {
-            const url = cardImageUrl(cardId);
-            return (
-              <button
+        <p className="mb-4 text-lg font-bold text-slate-100">{pending.prompt}</p>
+        <div className="flex flex-col gap-4 md:flex-row">
+          <div className="grid flex-1 grid-cols-2 content-start gap-2 sm:grid-cols-3">
+            {hand.map((cardId, i) => (
+              <CardOption
                 key={`${cardId}-${i}`}
-                onClick={() => onDiscard(cardId)}
-                className="group flex flex-col items-center gap-1 rounded-lg p-1 active:scale-95"
-              >
-                {url ? (
-                  <img
-                    src={url}
-                    alt={cardName(cardId)}
-                    className="h-28 w-auto rounded-lg ring-1 ring-slate-700 group-hover:ring-2 group-hover:ring-red-400 transition-all"
-                  />
-                ) : (
-                  <div className="flex h-28 w-20 items-center justify-center rounded-lg bg-slate-800 p-1 text-center text-[10px] font-bold text-slate-300 ring-1 ring-slate-700 group-hover:ring-2 group-hover:ring-red-400">
-                    {cardName(cardId)}
-                  </div>
-                )}
-                <span className="text-[10px] font-bold text-red-300 opacity-0 group-hover:opacity-100 transition-opacity">
-                  Descartar
-                </span>
-              </button>
-            );
-          })}
+                cardId={cardId}
+                place="descartar"
+                ariaLabel={`Descartar ${cardName(cardId)}`}
+                accent="red"
+                onChoose={() => onDiscard(cardId)}
+                onShow={() => setShown(i)}
+              />
+            ))}
+          </div>
+          {focus && (
+            <aside aria-live="polite" className="rounded-xl bg-slate-950/60 p-4 md:w-72 md:shrink-0">
+              <CardFacts card={getCard(focus)} />
+            </aside>
+          )}
         </div>
       </motion.div>
     </motion.div>
